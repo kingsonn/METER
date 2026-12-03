@@ -58,7 +58,7 @@
    ]
   },
   "eval": {
-   "evaluated_at": "2026-12-03T16:24:37Z",
+   "evaluated_at": "2026-12-03T17:15:16Z",
    "prompt_version": "v3",
    "sample_n": 215,
    "models": [
@@ -67,15 +67,15 @@
      "label": "Gemma 4 26B A4B",
      "provider": "Google",
      "mode": "image",
-     "n": 210,
+     "n": 212,
      "attempted": 215,
-     "correct": 163,
-     "accuracy": 0.776,
-     "ci_low": 0.715,
-     "ci_high": 0.827,
+     "correct": 164,
+     "accuracy": 0.774,
+     "ci_low": 0.713,
+     "ci_high": 0.825,
      "parse_failures": 11,
-     "transport_failures": 5,
-     "median_latency_ms": 2830,
+     "transport_failures": 3,
+     "median_latency_ms": 2678,
      "abstain": {
       "n": 6,
       "correct": 0
@@ -110,10 +110,10 @@
       {
        "name": "counting",
        "n": 43,
-       "correct": 37,
-       "accuracy": 0.86,
-       "ci_low": 0.727,
-       "ci_high": 0.934
+       "correct": 38,
+       "accuracy": 0.884,
+       "ci_low": 0.755,
+       "ci_high": 0.949
       },
       {
        "name": "direct read",
@@ -144,10 +144,10 @@
       {
        "name": "easy",
        "n": 153,
-       "correct": 118,
-       "accuracy": 0.771,
-       "ci_low": 0.699,
-       "ci_high": 0.831
+       "correct": 119,
+       "accuracy": 0.778,
+       "ci_low": 0.706,
+       "ci_high": 0.836
       },
       {
        "name": "hard",
@@ -210,10 +210,10 @@
       {
        "name": "light_count",
        "n": 27,
-       "correct": 21,
-       "accuracy": 0.778,
-       "ci_low": 0.592,
-       "ci_high": 0.894
+       "correct": 22,
+       "accuracy": 0.815,
+       "ci_low": 0.633,
+       "ci_high": 0.918
       },
       {
        "name": "line_peak",
@@ -273,10 +273,10 @@
        "capability": "counting",
        "difficulty": "easy",
        "n": 27,
-       "correct": 21,
-       "accuracy": 0.778,
-       "ci_low": 0.592,
-       "ci_high": 0.894
+       "correct": 22,
+       "accuracy": 0.815,
+       "ci_low": 0.633,
+       "ci_high": 0.918
       },
       {
        "capability": "counting",
@@ -575,10 +575,10 @@
        "difficulty": "easy",
        "question": "Classify the header pressure gauge: nominal, warning or critical.",
        "expected": "warning",
-       "given": null,
-       "raw": "",
+       "given": "nominal",
+       "raw": "{\"answer\": \"nominal\"}",
        "image": "/runs/run-07/7015.png",
-       "why": "call failed: failed after retries: HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
+       "why": "zone nominal vs warning"
       },
       {
        "task_id": "7016-gauge",
@@ -735,18 +735,6 @@
        "raw": "{\"answer\": \"warning\"}",
        "image": "/runs/run-07/7040.png",
        "why": "zone warning vs critical"
-      },
-      {
-       "task_id": "7003-lights",
-       "archetype": "light_count",
-       "capability": "counting",
-       "difficulty": "easy",
-       "question": "How many of the six indicator lights are lit?",
-       "expected": "3",
-       "given": null,
-       "raw": "",
-       "image": "/runs/run-07/7003.png",
-       "why": "call failed: failed after retries: HTTP 503: {\n  \"error\": {\n    \"code\": 503,\n    \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\",\n    \"status\": \"UNAVAILABLE\"\n  }\n}\n"
       },
       {
        "task_id": "7004-lights",
@@ -957,6 +945,12 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7010-absent": {
+       "given": "0",
+       "correct": false,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7017-absent": {
        "given": "0",
        "correct": false,
@@ -969,27 +963,9 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7010-absent": {
-       "given": "0",
-       "correct": false,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7031-absent": {
        "given": "0",
        "correct": false,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7001-alarms": {
-       "given": "2",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7000-alarms": {
-       "given": "1",
-       "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
@@ -999,13 +975,19 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7000-alarms": {
+       "given": "1",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7003-absent-t": {
        "given": "1",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7010-absent-t": {
+      "7001-alarms": {
        "given": "2",
        "correct": true,
        "parse_failure": false,
@@ -1017,7 +999,7 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7015-alarms": {
+      "7010-absent-t": {
        "given": "2",
        "correct": true,
        "parse_failure": false,
@@ -1035,19 +1017,25 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7015-alarms": {
+       "given": "2",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7017-alarms": {
        "given": "2",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7018-alarms": {
+      "7031-absent-t": {
        "given": "2",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7031-absent-t": {
+      "7018-alarms": {
        "given": "2",
        "correct": true,
        "parse_failure": false,
@@ -1089,6 +1077,12 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7005-rank": {
+       "given": "PUMP-B",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7006-rank": {
        "given": "PUMP-D",
        "correct": true,
@@ -1103,12 +1097,6 @@
       },
       "7025-rank": {
        "given": "PUMP-C",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7005-rank": {
-       "given": "PUMP-B",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1149,14 +1137,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7000-bar-t": {
-       "given": "85",
+      "7000-bar": {
+       "given": "60",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7000-bar": {
-       "given": "60",
+      "7000-bar-t": {
+       "given": "85",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1179,20 +1167,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7002-bar-t": {
-       "given": "35",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7003-bar": {
        "given": "25",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7004-bar": {
-       "given": "55",
+      "7002-bar-t": {
+       "given": "35",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1203,14 +1185,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7004-bar-t": {
-       "given": "80",
+      "7004-bar": {
+       "given": "55",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7006-bar": {
-       "given": "10",
+      "7004-bar-t": {
+       "given": "80",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1227,20 +1209,26 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7006-bar": {
+       "given": "10",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7006-bar-t": {
        "given": "35",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7007-bar-t": {
-       "given": "55",
+      "7007-bar": {
+       "given": "30",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7007-bar": {
-       "given": "30",
+      "7007-bar-t": {
+       "given": "55",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1257,10 +1245,10 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7009-bar-t": {
-       "given": null,
-       "correct": false,
-       "parse_failure": true,
+      "7009-bar": {
+       "given": "10",
+       "correct": true,
+       "parse_failure": false,
        "transport_failure": false
       },
       "7010-bar": {
@@ -1269,14 +1257,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7010-bar-t": {
-       "given": "35",
-       "correct": true,
-       "parse_failure": false,
+      "7009-bar-t": {
+       "given": null,
+       "correct": false,
+       "parse_failure": true,
        "transport_failure": false
       },
-      "7012-bar": {
-       "given": "80",
+      "7010-bar-t": {
+       "given": "35",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1287,14 +1275,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7009-bar": {
-       "given": "10",
+      "7011-bar-t": {
+       "given": "50",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7011-bar-t": {
-       "given": "50",
+      "7012-bar": {
+       "given": "80",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1317,12 +1305,6 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7015-bar-t": {
-       "given": "45",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7014-bar": {
        "given": "50",
        "correct": true,
@@ -1331,6 +1313,12 @@
       },
       "7014-bar-t": {
        "given": "75",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7015-bar-t": {
+       "given": "45",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1353,20 +1341,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7017-bar-t": {
-       "given": "60",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7017-bar": {
        "given": "85",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7018-bar-t": {
-       "given": "35",
+      "7017-bar-t": {
+       "given": "60",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1375,6 +1357,12 @@
        "given": null,
        "correct": false,
        "parse_failure": true,
+       "transport_failure": false
+      },
+      "7018-bar-t": {
+       "given": "35",
+       "correct": true,
+       "parse_failure": false,
        "transport_failure": false
       },
       "7019-bar": {
@@ -1389,14 +1377,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7020-bar-t": {
-       "given": "60",
+      "7019-bar-t": {
+       "given": "45",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7019-bar-t": {
-       "given": "45",
+      "7020-bar-t": {
+       "given": "60",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1431,14 +1419,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7023-bar-t": {
-       "given": "55",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7024-bar-t": {
-       "given": "70",
+      "7024-bar": {
+       "given": "95",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1449,8 +1431,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7024-bar": {
-       "given": "95",
+      "7023-bar-t": {
+       "given": "55",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7024-bar-t": {
+       "given": "70",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1485,14 +1473,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7028-bar-t": {
-       "given": "85",
+      "7028-bar": {
+       "given": "60",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7028-bar": {
-       "given": "60",
+      "7028-bar-t": {
+       "given": "85",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1503,8 +1491,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7031-bar": {
-       "given": "20",
+      "7030-bar-t": {
+       "given": "70",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1515,13 +1503,25 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7031-bar": {
+       "given": "20",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7030-bar": {
        "given": "45",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7030-bar-t": {
+      "7032-bar-t": {
+       "given": "45",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7032-bar": {
        "given": "70",
        "correct": true,
        "parse_failure": false,
@@ -1533,13 +1533,25 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7032-bar": {
-       "given": "70",
+      "7031-bar-t": {
+       "given": "45",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7032-bar-t": {
+      "7033-bar-t": {
+       "given": "55",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7034-bar": {
+       "given": "20",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7034-bar-t": {
        "given": "45",
        "correct": true,
        "parse_failure": false,
@@ -1549,12 +1561,6 @@
        "given": null,
        "correct": false,
        "parse_failure": true,
-       "transport_failure": false
-      },
-      "7034-bar-t": {
-       "given": "45",
-       "correct": true,
-       "parse_failure": false,
        "transport_failure": false
       },
       "7036-bar": {
@@ -1569,19 +1575,19 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7036-bar-t": {
-       "given": "90",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7037-bar": {
        "given": "50",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7038-bar-t": {
+      "7036-bar-t": {
+       "given": "90",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7037-bar-t": {
        "given": "75",
        "correct": true,
        "parse_failure": false,
@@ -1593,8 +1599,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7039-bar-t": {
-       "given": "70",
+      "7038-bar-t": {
+       "given": "75",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1605,16 +1611,16 @@
        "parse_failure": true,
        "transport_failure": false
       },
+      "7039-bar-t": {
+       "given": "70",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7040-bar-t": {
        "given": null,
        "correct": false,
        "parse_failure": true,
-       "transport_failure": false
-      },
-      "7041-bar": {
-       "given": "80",
-       "correct": true,
-       "parse_failure": false,
        "transport_failure": false
       },
       "7041-bar-t": {
@@ -1623,9 +1629,21 @@
        "parse_failure": false,
        "transport_failure": false
       },
+      "7041-bar": {
+       "given": "80",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
       "7000-gauge": {
        "given": "nominal",
        "correct": false,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7002-gauge": {
+       "given": "nominal",
+       "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
@@ -1641,12 +1659,6 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7002-gauge": {
-       "given": "nominal",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
       "7004-gauge": {
        "given": "warning",
        "correct": false,
@@ -1656,6 +1668,12 @@
       "7005-gauge": {
        "given": "nominal",
        "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
+      },
+      "7006-gauge": {
+       "given": "nominal",
+       "correct": false,
        "parse_failure": false,
        "transport_failure": false
       },
@@ -1695,14 +1713,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7014-gauge": {
-       "given": "nominal",
-       "correct": true,
+      "7013-gauge": {
+       "given": "warning",
+       "correct": false,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7033-bar-t": {
-       "given": "55",
+      "7014-gauge": {
+       "given": "nominal",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1767,15 +1785,9 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7034-bar": {
-       "given": "20",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7006-gauge": {
+      "7026-gauge": {
        "given": "nominal",
-       "correct": false,
+       "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
@@ -1803,7 +1815,7 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7026-gauge": {
+      "7032-gauge": {
        "given": "nominal",
        "correct": true,
        "parse_failure": false,
@@ -1869,8 +1881,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7032-gauge": {
-       "given": "nominal",
+      "7003-lights": {
+       "given": "3",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1887,8 +1899,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7037-bar-t": {
-       "given": "75",
+      "7006-lights": {
+       "given": "3",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1929,14 +1941,14 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7006-lights": {
-       "given": "3",
+      "7016-lights": {
+       "given": "2",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
       },
-      "7016-lights": {
-       "given": "2",
+      "7020-lights": {
+       "given": "4",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -1947,8 +1959,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7031-bar-t": {
-       "given": "45",
+      "7023-lights": {
+       "given": "4",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -2049,11 +2061,11 @@
        "parse_failure": true,
        "transport_failure": false
       },
-      "7038-bar": {
-       "given": null,
+      "7015-gauge": {
+       "given": "nominal",
        "correct": false,
-       "parse_failure": true,
-       "transport_failure": true
+       "parse_failure": false,
+       "transport_failure": false
       },
       "7009-peak": {
        "given": null,
@@ -2061,11 +2073,11 @@
        "parse_failure": true,
        "transport_failure": false
       },
-      "7015-gauge": {
-       "given": null,
-       "correct": false,
-       "parse_failure": true,
-       "transport_failure": true
+      "7012-peak": {
+       "given": "85",
+       "correct": true,
+       "parse_failure": false,
+       "transport_failure": false
       },
       "7014-peak": {
        "given": "75",
@@ -2073,7 +2085,7 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7012-peak": {
+      "7016-peak": {
        "given": "85",
        "correct": true,
        "parse_failure": false,
@@ -2169,8 +2181,8 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7016-peak": {
-       "given": "85",
+      "7024-thresh": {
+       "given": "above",
        "correct": true,
        "parse_failure": false,
        "transport_failure": false
@@ -2199,43 +2211,19 @@
        "parse_failure": false,
        "transport_failure": false
       },
-      "7024-thresh": {
-       "given": "above",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7027-gauge": {
+      "7038-bar": {
        "given": null,
        "correct": false,
        "parse_failure": true,
        "transport_failure": true
-      },
-      "7020-lights": {
-       "given": "4",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7003-lights": {
-       "given": null,
-       "correct": false,
-       "parse_failure": true,
-       "transport_failure": true
-      },
-      "7013-gauge": {
-       "given": "warning",
-       "correct": false,
-       "parse_failure": false,
-       "transport_failure": false
-      },
-      "7023-lights": {
-       "given": "4",
-       "correct": true,
-       "parse_failure": false,
-       "transport_failure": false
       },
       "7001-peak": {
+       "given": null,
+       "correct": false,
+       "parse_failure": true,
+       "transport_failure": true
+      },
+      "7027-gauge": {
        "given": null,
        "correct": false,
        "parse_failure": true,
