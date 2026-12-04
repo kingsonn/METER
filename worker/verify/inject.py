@@ -11,7 +11,13 @@ from typing import Any
 from worker.render.scene import render
 from worker.tasks.compile import Task, zone_for
 from worker.verify.oracles import OracleError, oracle_answer
-from worker.world.spec import DashboardSpec, generate_spec
+from worker.world.spec import (
+    PEAK_CLEARANCE,
+    DashboardSpec,
+    axis_frac,
+    frac_value,
+    generate_spec,
+)
 
 
 def _task(arch: str, spec: DashboardSpec, ref: dict, answer: str, answer_type: str, tol: float | None = None) -> Task:
@@ -114,16 +120,43 @@ def mutations(spec: DashboardSpec) -> list[tuple[str, DashboardSpec, Task, Task]
         )
     )
 
-    # 5. series rescaled
+    # 5. series rescaled — no clipping (a clipped plateau hides the interior
+    # marker) and the moved peak must stay clear of the other series, or the
+    # apex is genuinely unreadable and the mutation proves nothing.
     m = spec.model_copy(deep=True)
-    top = max(m.line.series[0].values)
-    chosen = None
-    for factor in (1.6, 0.6, 2.2, 0.4):
-        vals = [max(m.line.min_value, min(m.line.max_value, v * factor)) for v in m.line.series[0].values]
-        if abs(max(vals) - top) > 0.15 * (m.line.max_value - m.line.min_value):
-            chosen = vals
+    L = spec.line
+    base_vals = list(L.series[0].values)
+    top = max(base_vals)
+    others = [list(s.values) for s in L.series[1:]]
+    top_frac = axis_frac(L.axis, L.min_value, L.max_value, top)
+    best: list[float] | None = None
+    best_gap = -1.0
+    for target in (0.55, 0.35, 0.8, 0.25, 0.65, 0.45, 0.15, 0.9, 0.1):
+        tv = frac_value(L.axis, L.min_value, L.max_value, target)
+        vals = [max(L.min_value, v * tv / top) for v in base_vals]
+        peak = max(vals)
+        j = vals.index(peak)
+        peak_frac = axis_frac(L.axis, L.min_value, L.max_value, peak)
+        if abs(peak_frac - top_frac) < 0.15:
+            continue
+        gap = min(
+            (
+                min(
+                    abs(peak_frac - axis_frac(L.axis, L.min_value, L.max_value, o[k]))
+                    for k in (j - 1, j, j + 1)
+                    if 0 <= k < len(o)
+                )
+                for o in others
+            ),
+            default=1.0,
+        )
+        if gap >= PEAK_CLEARANCE:
+            best, best_gap = vals, gap
             break
-    m.line.series[0].values = chosen or m.line.series[0].values
+        if gap > best_gap:
+            best, best_gap = vals, gap
+    if best is not None and best_gap >= PEAK_CLEARANCE:
+        m.line.series[0].values = best
     out.append(
         (
             "series",

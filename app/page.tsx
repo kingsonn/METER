@@ -9,9 +9,9 @@ import { useRun } from "@/lib/use-run";
 const PIPELINE = [
   { key: "world", name: "World spec", detail: "typed, seeded, no image code" },
   { key: "render", name: "Render + registry", detail: "Pillow, 1200×760, element boxes" },
-  { key: "compile", name: "Question compile", detail: "AST → template → typed answer" },
+  { key: "compile", name: "Question compile", detail: "spec → archetype template → typed answer" },
   { key: "oracle", name: "Pixel oracle", detail: "re-derive from PNG only" },
-  { key: "gates", name: "Admission gates", detail: "G1–G5 before shipping" },
+  { key: "gates", name: "Admission gates", detail: "G1–G7 before shipping" },
   { key: "eval", name: "Model eval", detail: "frontier multimodal + baseline" },
 ];
 
@@ -163,8 +163,8 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
           meta={`${totalRejected} of ${run.candidates} candidates`}
           footer={
             <>
-              Every shipped item passed G1–G5. G6 is the text-only check; it is measured after the
-              model run, not at admission.
+              Every shipped item passed G1–G5 and G7. G6 is the text-only check; it is measured after
+              the model run, not at admission.
             </>
           }
         >

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useRun } from "@/lib/use-run";
 
 const TABS = [
   { href: "/", label: "Health board" },
@@ -11,6 +12,8 @@ const TABS = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const run = useRun();
+  const runLabel = run.status === "ready" ? run.data.run.label : null;
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -39,7 +42,7 @@ export function SiteHeader() {
             <span className="dot" data-tone="ok" aria-hidden="true" />
             oracle online
           </span>
-          <span>RUN 07</span>
+          <span>{runLabel ?? "—"}</span>
           <span className="muted">v0.1</span>
         </div>
       </div>

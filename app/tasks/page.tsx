@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState, ErrorState, Panel, Pill, SkeletonBoard } from "@/components/ui";
-import { archetypeLabel, pct } from "@/lib/data";
+import { archetypeLabel, pct, splitLabel } from "@/lib/data";
 import type { RunBundle, Task } from "@/lib/types";
 import { useRun } from "@/lib/use-run";
 
@@ -16,7 +16,7 @@ export default function TasksPage() {
 
 function Explorer({ data }: { data: RunBundle }) {
   const [archetype, setArchetype] = useState<string>("all");
-  const [difficulty, setDifficulty] = useState<string>("all");
+  const [split, setSplit] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(data.tasks[0]?.id ?? null);
   const detailRef = useRef<HTMLDivElement | null>(null);
@@ -32,7 +32,7 @@ function Explorer({ data }: { data: RunBundle }) {
     const q = query.trim().toLowerCase();
     return data.tasks.filter((t) => {
       if (archetype !== "all" && t.archetype !== archetype) return false;
-      if (difficulty !== "all" && t.difficulty !== difficulty) return false;
+      if (split !== "all" && t.split !== split) return false;
       if (!q) return true;
       return (
         t.id.toLowerCase().includes(q) ||
@@ -41,7 +41,7 @@ function Explorer({ data }: { data: RunBundle }) {
         t.capability.toLowerCase().includes(q)
       );
     });
-  }, [data.tasks, archetype, difficulty, query]);
+  }, [data.tasks, archetype, split, query]);
 
   useEffect(() => {
     if (filtered.length && !filtered.some((t) => t.id === selected)) {
@@ -63,7 +63,7 @@ function Explorer({ data }: { data: RunBundle }) {
 
   const reset = () => {
     setArchetype("all");
-    setDifficulty("all");
+    setSplit("all");
     setQuery("");
   };
 
@@ -139,19 +139,21 @@ function Explorer({ data }: { data: RunBundle }) {
                 </button>
               ))}
             </div>
-            <label className="small muted" htmlFor="diff">
-              Difficulty
+            <label className="small muted" htmlFor="split">
+              Split
             </label>
             <select
-              id="diff"
+              id="split"
               className="control"
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value)}
+              value={split}
+              onChange={(e) => setSplit(e.target.value)}
             >
-              <option value="all">All</option>
-              <option value="easy">Easy</option>
-              <option value="medium">Medium</option>
-              <option value="hard">Hard</option>
+              <option value="all">All splits</option>
+              {(data.facets.splits ?? []).map((s) => (
+                <option key={s.name} value={s.name}>
+                  {splitLabel(s.name)} ({s.n})
+                </option>
+              ))}
             </select>
           </div>
 
@@ -196,7 +198,7 @@ function Explorer({ data }: { data: RunBundle }) {
                     <span className="tq">{t.question}</span>
                     <span className="tmeta">{t.capability}</span>
                     <span className="tmeta" style={{ textAlign: "right" }}>
-                      {t.difficulty}
+                      {t.depth === 2 ? "2-hop" : splitLabel(t.split)}
                     </span>
                   </button>
                 ))}
@@ -262,7 +264,7 @@ function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
           {task.id}
         </h2>
         <span>
-          {task.archetype} / {task.difficulty}
+          {task.archetype} / {splitLabel(task.split)}
         </span>
       </div>
       <img
@@ -294,13 +296,32 @@ function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
       <div style={{ padding: "0 12px 12px" }}>
         <dl className="kv">
           <dt>Capability</dt>
-          <dd>{task.capability}</dd>
+          <dd>
+            {task.capability}
+            {task.depth > 1 ? ` · ${task.depth}-hop` : ""}
+          </dd>
+          <dt>Split</dt>
+          <dd>{splitLabel(task.split)}</dd>
           <dt>Tolerance</dt>
           <dd>{task.tolerance === null ? "exact match" : `± ${task.tolerance}`}</dd>
           <dt>Evidence</dt>
           <dd>
             {task.registry.labels} labels · min {task.registry.min_glyph_px}px · contrast ≥{" "}
             {task.registry.min_contrast.toFixed(1)}
+          </dd>
+          <dt>Tier A</dt>
+          <dd>
+            {task.tier_a === "agree" ? (
+              <span className="model-answer ok">re-derived from pixels</span>
+            ) : task.tier_a === "differs" ? (
+              <span className="model-answer bad">differs from Tier B</span>
+            ) : task.tier_a === "not-covered" ? (
+              <span className="muted">not covered (bar label text needs OCR)</span>
+            ) : task.tier_a === "unreadable" ? (
+              <span className="muted">sample unreadable</span>
+            ) : (
+              <span className="muted">not sampled</span>
+            )}
           </dd>
           <dt>Pair</dt>
           <dd>
@@ -330,6 +351,19 @@ function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
             )}
           </dd>
         </dl>
+
+        {task.hops && task.hops.length > 0 ? (
+          <div className="hops" aria-label="Reasoning hops">
+            <p className="eyebrow">Hops{task.program ? ` · ${task.program}` : ""}</p>
+            <ol>
+              {task.hops.map((h) => (
+                <li key={h.hop}>
+                  <span className="muted">{h.question}</span> <strong>{h.answer}</strong>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
 
         <ul className="checks" aria-label="Admission checks">
           {task.checks.map((c) => (

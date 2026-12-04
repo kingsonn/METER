@@ -23,6 +23,7 @@ GATES = [
     ("G4", "Discrimination"),
     ("G5", "Answer balance"),
     ("G6", "Text-only baseline"),
+    ("G7", "Effective question"),
 ]
 
 
@@ -46,6 +47,19 @@ TARGET_PANEL = {
     "line_peak": "line",
     "threshold": "line",
     "abstain": "alarms",
+    "bar_above_peak": "bars",
+    "series_higher_peak": "line",
+    "gauge_gated_rank": "gauge",
+    "alarm_gated_lights": "alarms",
+}
+
+# Compositional items read two panels, so legibility and sufficiency apply to
+# both; the primary panel above is what the question names first.
+TARGET_PANELS = {
+    "bar_above_peak": ["bars", "line"],
+    "series_higher_peak": ["line"],
+    "gauge_gated_rank": ["gauge", "bars"],
+    "alarm_gated_lights": ["alarms", "lights"],
 }
 
 
@@ -62,14 +76,14 @@ def _inside(rect: list[float], panel: list[float], margin: float = 2.0) -> bool:
 
 
 def check_legibility(manifest: dict[str, Any], task: Task) -> GateResult:
-    panel = TARGET_PANEL[task.archetype]
-    rect = manifest["panels"][panel]
+    panels = TARGET_PANELS.get(task.archetype, [TARGET_PANEL[task.archetype]])
+    rects = {p: manifest["panels"][p] for p in panels}
     bad = []
     for el in manifest["elements"]:
         if el["kind"] != "text" or not el.get("text", "").strip():
             continue
-        if el.get("panel") == panel and not _inside(el["rect"], rect, margin=0):
-            bad.append(f"{el['text']!r} outside {panel}")
+        if el.get("panel") in rects and not _inside(el["rect"], rects[el["panel"]], margin=0):
+            bad.append(f"{el['text']!r} outside {el['panel']}")
             continue
         if not el.get("panel"):
             # header chrome: legible but not inside a panel by design
@@ -80,7 +94,7 @@ def check_legibility(manifest: dict[str, Any], task: Task) -> GateResult:
             bad.append(f"{el['text']!r} at {el['font_px']}px")
         if el["contrast"] < MIN_CONTRAST:
             bad.append(f"{el['text']!r} contrast {el['contrast']}")
-    primary = [e for e in manifest["elements"] if e.get("panel") == panel and e["kind"] == "text"]
+    primary = [e for e in manifest["elements"] if e.get("panel") in rects and e["kind"] == "text"]
     for el in primary:
         if el["contrast"] < MIN_CONTRAST_PRIMARY and el["font_px"] >= 11:
             bad.append(f"{el['text']!r} primary contrast {el['contrast']}")
@@ -90,10 +104,23 @@ def check_legibility(manifest: dict[str, Any], task: Task) -> GateResult:
 
 
 def check_sufficiency(manifest: dict[str, Any], task: Task, oracle_error: str | None) -> GateResult:
-    panel = TARGET_PANEL[task.archetype]
+    panels = TARGET_PANELS.get(task.archetype, [TARGET_PANEL[task.archetype]])
+    panel = panels[0]
     rect = manifest["panels"][panel]
     if oracle_error:
         return GateResult("G2", "Evidence sufficiency", False, oracle_error)
+    if task.archetype in TARGET_PANELS:
+        # every hop must have rendered evidence: a blank second panel would make
+        # the second half of the question unanswerable and the item unfair.
+        if task.archetype == "bar_above_peak" and not manifest.get("bars", {}).get("slots"):
+            return GateResult("G2", "Evidence sufficiency", False, "bar panel empty for hop 2")
+        if task.archetype in ("gauge_gated_rank",) and not manifest.get("bars", {}).get("slots"):
+            return GateResult("G2", "Evidence sufficiency", False, "bar panel empty for branch")
+        if task.archetype == "alarm_gated_lights" and not manifest.get("alarms", {}).get("rows"):
+            return GateResult("G2", "Evidence sufficiency", False, "alarm panel empty for condition")
+        if all(p in manifest["panels"] for p in panels):
+            return GateResult("G2", "Evidence sufficiency", True, f"{'+'.join(panels)} evidence present and unclipped")
+        return GateResult("G2", "Evidence sufficiency", False, f"missing panel in {panels}")
     if task.archetype in ("bar_read", "bar_rank"):
         if not manifest.get("bars", {}).get("slots"):
             return GateResult("G2", "Evidence sufficiency", False, "no bar slots rendered")
@@ -147,8 +174,30 @@ def check_provenance(task: Task, oracle_answer: str | None, oracle_error: str | 
     return GateResult("G3", "Dual provenance", ok, detail), prov
 
 
+def check_effective(task: Task, pruned_answers: list[str] | None) -> GateResult:
+    """G7: the text must not contain a clause a shortcut solver can drop.
+
+    For each program with one sub-expression removed, the pruned program is
+    evaluated on the same spec. If any pruned program yields the item's answer,
+    the pruned half of the sentence is decorative and the item is rejected.
+    """
+    if task.program is None:
+        return GateResult("G7", "Effective question", True, "single-hop item; pruning not applicable")
+    if not pruned_answers:
+        return GateResult("G7", "Effective question", False, "no prunable sub-expression")
+    same = [a for a in pruned_answers if a == task.answer]
+    if same:
+        return GateResult(
+            "G7", "Effective question", False, f"pruned program still answers {same[0]!r}; a clause is decorative"
+        )
+    return GateResult(
+        "G7", "Effective question", True, f"{len(pruned_answers)} pruned variants all change the answer"
+    )
+
+
 def evaluate(
-    manifest: dict[str, Any], task: Task, oracle_answer: str | None, oracle_error: str | None
+    manifest: dict[str, Any], task: Task, oracle_answer: str | None, oracle_error: str | None,
+    pruned_answers: list[str] | None = None,
 ) -> tuple[list[GateResult], dict[str, Any]]:
     results = [
         check_legibility(manifest, task),
@@ -156,6 +205,7 @@ def evaluate(
     ]
     prov_gate, prov = check_provenance(task, oracle_answer, oracle_error)
     results.append(prov_gate)
+    results.append(check_effective(task, pruned_answers))
     return results, prov
 
 

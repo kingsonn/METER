@@ -5,11 +5,17 @@ export type Check = {
   detail: string;
 };
 
+export type Hop = { hop: number; kind: string; question: string; answer: string };
+
 export type Task = {
   id: string;
   archetype: string;
   capability: string;
-  difficulty: "easy" | "medium" | "hard";
+  depth: number;
+  split: "in-distribution" | "layout-shift" | "axis-shift" | "field-conditions";
+  variant: string;
+  hops: Hop[] | null;
+  program: string | null;
   question: string;
   answer: string;
   answer_type: "number" | "label" | "abstain";
@@ -17,11 +23,13 @@ export type Task = {
   image: string;
   pair_id: string | null;
   pair_role: "base" | "twin" | null;
+  tier_a: string;
   provenance: {
     constructed: string;
     oracle: string | null;
     delta: number | null;
     agrees: boolean;
+    tier_a?: string;
   };
   checks: Check[];
   registry: {
@@ -60,7 +68,7 @@ export type Failure = {
   task_id: string;
   archetype: string;
   capability: string;
-  difficulty: string;
+  depth?: number;
   question: string;
   expected: string;
   given: string | null;
@@ -71,7 +79,7 @@ export type Failure = {
 
 export type MatrixCell = {
   capability: string;
-  difficulty: string;
+  depth?: number;
   n: number;
   correct: number;
   accuracy: number;
@@ -88,9 +96,22 @@ export type Interval = {
 export type ModelAnswer = {
   given: string | null;
   correct: boolean;
+  pass1?: number;
+  maj_correct?: boolean;
   parse_failure: boolean;
   transport_failure: boolean;
 };
+
+export type SplitRow = {
+  name: string;
+  n: number;
+  correct: number;
+  accuracy: number;
+  ci_low: number;
+  ci_high: number;
+};
+
+export type DirectionalRow = { name: string; safer: number; riskier: number; n: number };
 
 export type ModelResult = {
   model: string;
@@ -99,9 +120,14 @@ export type ModelResult = {
   mode: "image" | "text-only";
   n: number;
   attempted: number;
+  samples?: number;
   correct: number;
   transport_failures: number;
   accuracy: number;
+  pass1?: number;
+  maj3_accuracy?: number;
+  unstable_items?: number;
+  unstable_rate?: number;
   ci_low: number;
   ci_high: number;
   parse_failures: number;
@@ -110,8 +136,15 @@ export type ModelResult = {
   false_abstain: number;
   answerable_n: number;
   by_capability: Bucket[];
-  by_difficulty: Bucket[];
   by_archetype: Bucket[];
+  by_split?: SplitRow[];
+  directional?: {
+    n_wrong: number;
+    safer: number;
+    riskier: number;
+    safer_rate: number | null;
+    by_archetype: DirectionalRow[];
+  };
   matrix: MatrixCell[];
   failures: Failure[];
   answers?: Record<string, ModelAnswer>;
@@ -123,6 +156,7 @@ export type ModelResult = {
     flip_rate: number | null;
     both_correct_rate: number | null;
     invariance_rate: number | null;
+    by_edit?: { edit: string; n: number; flipped: number; flip_rate: number | null }[];
   };
 };
 
@@ -140,6 +174,25 @@ export type RunBundle = {
     pairs: number;
     abstain_items: number;
     image_size: [number, number];
+    tier_a?: {
+      agree: number;
+      differs: number;
+      unreadable: number;
+      not_covered: number;
+      sampled: number;
+      scope: string;
+    };
+    duplicates?: { n: number; near_pairs: { a: string; b: string; distance: number }[]; threshold: number };
+    holdout?: { n_specs: number; n_items: number; location: string; overlap: number };
+    splits?: Record<string, number>;
+    audit?: { sheet: string; n: number; key: string } | null;
+    calibration?: {
+      method: string;
+      status: string;
+      n_items: number;
+      a_identified: boolean;
+      note: string;
+    };
     fault: {
       mutations: number;
       detected: number;
@@ -163,10 +216,11 @@ export type RunBundle = {
   rejects: { gate: string; count: number; examples: Reject[] }[];
   facets: {
     archetypes: { name: string; n: number }[];
-    difficulties: { name: string; n: number }[];
     capabilities: { name: string; n: number }[];
+    depths?: { name: string; n: number }[];
+    splits?: { name: string; n: number }[];
   };
   tasks: Task[];
-  pairs: { base: string; twin: string; archetype: string }[];
+  pairs: { base: string; twin: string; archetype: string; edit?: string }[];
   rejected: Reject[];
 };

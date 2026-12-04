@@ -1,0 +1,68 @@
+{
+ "model": "gemma-4-26b-a4b-it",
+ "prompt_version": "v3",
+ "bundle": "run-07 (215 items, 7000-series ids)",
+ "note": "aggregated from worker/.cache/eval (426 calls, prompt v3); the only model results in the repo. run-08 (8000-series) is unscored. The regression slice is the 288-item private holdout (worker/holdout, 48 specs), deliberately absent from the public JSONL.",
+ "image": {
+  "correct": 164,
+  "n": 212,
+  "accuracy": 0.774,
+  "median_latency_ms": 2678,
+  "p90_latency_ms": 56127
+ },
+ "text_only": {
+  "correct": 6,
+  "n": 214,
+  "accuracy": 0.028,
+  "median_latency_ms": 4102,
+  "p90_latency_ms": 58106
+ },
+ "per_archetype": {
+  "absent": {
+   "image": "0/6",
+   "text": "6/6"
+  },
+  "absent-t": {
+   "image": "6/6",
+   "text": "0/6"
+  },
+  "alarms": {
+   "image": "10/10",
+   "text": "0/10"
+  },
+  "bar": {
+   "image": "36/41",
+   "text": "0/42"
+  },
+  "bar-t": {
+   "image": "40/42",
+   "text": "0/41"
+  },
+  "gauge": {
+   "image": "21/41",
+   "text": "0/42"
+  },
+  "lights": {
+   "image": "22/27",
+   "text": "0/27"
+  },
+  "peak": {
+   "image": "4/14",
+   "text": "0/15"
+  },
+  "rank": {
+   "image": "11/11",
+   "text": "0/11"
+  },
+  "thresh": {
+   "image": "14/14",
+   "text": "0/14"
+  }
+ },
+ "shipping_gate": {
+  "min_accuracy": 0.7,
+  "max_text_only_accuracy": 0.2,
+  "image_passes": true,
+  "text_only_passes": true
+ }
+}

@@ -26,6 +26,21 @@ PANEL_RECTS = {
     "alarms": (598, 482, 586, 262),
 }
 
+# Out-of-distribution layout: same components, different positions. Panels are
+# drawn once at their canonical positions and then moved as whole tiles, so the
+# move is exact (no re-layout inside a panel) and the manifest is translated by
+# the same offset.
+LAYOUTS: dict[str, dict[str, tuple[int, int]]] = {
+    "standard": {},
+    "swapped": {
+        "bars": (584, 0),
+        "line": (-600, 0),
+        "gauge": (868, 0),
+        "lights": (-316, 0),
+        "alarms": (-316, 0),
+    },
+}
+
 # Console-style dark board. Values are chosen for contrast against panel bg.
 PAPER = "#F2EFE8"  # unused on image; kept for parity with the console tokens
 BG = "#0F1216"
@@ -77,14 +92,15 @@ def contrast_ratio(a: str, b: str) -> float:
 
 
 class Scene:
-    def __init__(self, spec: DashboardSpec):
+    def __init__(self, spec: DashboardSpec, rects: dict[str, tuple[int, int, int, int]] | None = None):
         self.spec = spec
+        self.rects = rects or PANEL_RECTS
         self.img = Image.new("RGB", (W, H), BG)
         self.draw = ImageDraw.Draw(self.img)
         self.elements: list[dict[str, Any]] = []
         self.manifest: dict[str, Any] = {
             "canvas": [W, H],
-            "panels": {k: list(v) for k, v in PANEL_RECTS.items()},
+            "panels": {k: list(v) for k, v in self.rects.items()},
             "elements": self.elements,
         }
 
@@ -119,14 +135,14 @@ class Scene:
         return [round(v, 1) for v in box]
 
     def panel(self, name: str, title: str) -> tuple[int, int, int, int]:
-        x, y, w, h = PANEL_RECTS[name]
+        x, y, w, h = self.rects[name]
         self.draw.rectangle([x, y, x + w - 1, y + h - 1], fill=_rgb(PANEL_BG), outline=_rgb(PANEL_BORDER))
         self.text((x + 18, y + 14), title, 12, INK, bold=True, panel=name)
         self.draw.line([x, y + 40, x + w - 1, y + 40], fill=_rgb(PANEL_BORDER))
         return x, y, w, h
 
     def blank(self, name: str) -> None:
-        x, y, w, h = PANEL_RECTS[name]
+        x, y, w, h = self.rects[name]
         self.draw.rectangle([x + 1, y + 41, x + w - 2, y + h - 2], fill=_rgb(PANEL_BG))
         self.text(
             (x + w / 2, y + h / 2 + 10),
@@ -209,15 +225,17 @@ class Scene:
                 return ybot - (math.log(v) - math.log(vmin)) / (math.log(vmax) - math.log(vmin)) * (ybot - ytop)
             return self._y_linear(v, plot, vmax, vmin)
 
-        ticks = (
-            [5, 10, 25, 50, 100, 250, 500] if is_log else [0, 25, 50, 75, 100]
-        )
+        if is_log:
+            ticks = [t for t in (5, 10, 25, 50, 100, 250, 500) if vmin <= t <= vmax]
+            if not ticks:
+                ticks = [vmin, vmax]
+        else:
+            ticks = sorted({round(vmin + i * (vmax - vmin) / 4, 6) for i in range(5)})
         for t in ticks:
-            if t < vmin and is_log:
-                continue
             gy = to_y(t)
             self.draw.line([x0, gy, x1, gy], fill=_rgb(GRID))
-            self.text((x0 - 8, gy), str(t), 10, MUTED, anchor="rm", panel="line")
+            label = f"{t:g}"
+            self.text((x0 - 8, gy), label, 10, MUTED, anchor="rm", panel="line")
         self.text((x0 + 4, 130), "LOG" if is_log else "LINEAR", 10, DIM, panel="line")
 
         # legend: colour swatch + series name (no values)
@@ -439,5 +457,127 @@ class Scene:
         return buf.getvalue(), self.manifest
 
 
-def render(spec: DashboardSpec) -> tuple[bytes, dict[str, Any]]:
-    return Scene(spec).render()
+def degrade(png: bytes, kind: str) -> bytes:
+    """Field-conditions variant of the same spec (answer unchanged).
+
+    These are the conditions a control-room phone screenshot actually arrives
+    in: downscaled, JPEG'd, glared. They are OOD by design and scored as a
+    separate split, never mixed into the clean number.
+    """
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    if kind == "downscale":
+        small = img.resize((img.width * 55 // 100, img.height * 55 // 100), Image.LANCZOS)
+        img = small.resize((img.width, img.height), Image.BILINEAR)
+    elif kind == "jpeg":
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=42)
+        img = Image.open(io.BytesIO(buf.getvalue())).convert("RGB")
+    elif kind == "glare":
+        overlay = Image.new("RGBA", img.size, (255, 255, 255, 0))
+        d = ImageDraw.Draw(overlay)
+        d.polygon([(img.width * 0.42, 0), (img.width * 0.68, 0), (img.width * 0.5, img.height), (img.width * 0.24, img.height)],
+                  fill=(255, 255, 255, 46))
+        img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
+    elif kind == "occlude":
+        d = ImageDraw.Draw(img)
+        d.rectangle([img.width * 0.7, img.height * 0.1, img.width * 0.9, img.height * 0.28], fill=(20, 23, 27))
+    else:
+        raise ValueError(f"unknown degrade kind {kind}")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    return buf.getvalue()
+
+
+def _translate(manifest: dict[str, Any], offsets: dict[str, tuple[int, int]]) -> None:
+    for panel, (dx, dy) in offsets.items():
+        if dx == 0 and dy == 0:
+            continue
+        x, y, w, h = manifest["panels"][panel]
+        manifest["panels"][panel] = [x + dx, y + dy, w, h]
+        for el in manifest["elements"]:
+            if el.get("panel") != panel:
+                continue
+            r = el.get("rect")
+            if r:
+                el["rect"] = [r[0] + dx, r[1] + dy] + list(r[2:])
+            n = el.get("needle")
+            if n:
+                el["needle"] = [n[0] + dx, n[1] + dy, n[2] + dx, n[3] + dy]
+    if "bars" in offsets:
+        dx, dy = offsets["bars"]
+        m = manifest.get("bars")
+        if m:
+            m["plot"] = [m["plot"][0] + dx, m["plot"][1] + dy, m["plot"][2] + dx, m["plot"][3] + dy]
+            m["axis"]["y0"] += dy
+            m["axis"]["y1"] += dy
+            for s in m["slots"]:
+                s["slot"] = [s["slot"][0] + dx, s["slot"][1] + dy, s["slot"][2]]
+    if "line" in offsets:
+        dx, dy = offsets["line"]
+        m = manifest.get("line")
+        if m:
+            m["plot"] = [m["plot"][0] + dx, m["plot"][1] + dy, m["plot"][2] + dx, m["plot"][3] + dy]
+            m["axis"]["ymin"] += dy
+            m["axis"]["ymax"] += dy
+    if "gauge" in offsets:
+        dx, dy = offsets["gauge"]
+        m = manifest.get("gauge")
+        if m:
+            m["centre"] = [m["centre"][0] + dx, m["centre"][1] + dy]
+    if "lights" in offsets:
+        dx, dy = offsets["lights"]
+        m = manifest.get("lights")
+        if m:
+            for c in m["cells"]:
+                c["cell"] = [c["cell"][0] + dx, c["cell"][1] + dy, c["cell"][2], c["cell"][3]]
+                c["lamp"] = [c["lamp"][0] + dx, c["lamp"][1] + dy, c["lamp"][2]]
+    if "alarms" in offsets:
+        dx, dy = offsets["alarms"]
+        m = manifest.get("alarms")
+        if m:
+            for r in m["rows"]:
+                r["row"] = [r["row"][0] + dx, r["row"][1] + dy, r["row"][2], r["row"][3]]
+                r["chip"] = [r["chip"][0] + dx, r["chip"][1] + dy, r["chip"][2], r["chip"][3]]
+
+
+def repanel(img: Image.Image, manifest: dict[str, Any], layout: str) -> Image.Image:
+    offsets = LAYOUTS[layout]
+    if not offsets:
+        return img
+    canvas = Image.new("RGB", (W, H), BG)
+    canvas.paste(img.crop((0, 0, W, HEADER_H + 4)), (0, 0))
+    src = {k: tuple(v) for k, v in manifest["panels"].items()}
+    for name in offsets:
+        x, y, w, h = src[name]
+        dx, dy = offsets[name]
+        canvas.paste(img.crop((x, y, x + w, y + h)), (x + dx, y + dy))
+    draw = ImageDraw.Draw(canvas)
+    for name in offsets:
+        x, y, w, h = src[name]
+        dx, dy = offsets[name]
+        draw.rectangle([x + dx, y + dy, x + dx + w - 1, y + dy + h - 1], outline=_rgb(PANEL_BORDER))
+    _translate(manifest, offsets)
+    return canvas
+
+
+def render(
+    spec: DashboardSpec,
+    *,
+    layout: str = "standard",
+    degrade_kind: str | None = None,
+    axis: str | None = None,
+) -> tuple[bytes, dict[str, Any]]:
+    if axis is not None and axis != spec.line.axis:
+        spec = spec.model_copy(deep=True)
+        spec.line.axis = axis  # type: ignore[assignment]
+    png, manifest = Scene(spec).render()
+    img = repanel(Image.open(io.BytesIO(png)).convert("RGB"), manifest, layout)
+    manifest["layout"] = layout
+    manifest["axis"] = spec.line.axis
+    buf = io.BytesIO()
+    img.save(buf, format="PNG", optimize=True)
+    png = buf.getvalue()
+    if degrade_kind:
+        png = degrade(png, degrade_kind)
+        manifest["degraded"] = degrade_kind
+    return png, manifest

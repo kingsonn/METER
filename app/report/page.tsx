@@ -39,7 +39,7 @@ function Report({ data }: { data: RunBundle }) {
   const matrix = useMemo(() => {
     if (!models.length) return null;
     const caps = Array.from(new Set(models.flatMap((m) => m.by_capability.map((c) => c.name))));
-    const diffs = ["easy", "medium", "hard"];
+    const diffs = ["1-hop", "2-hop"];
     return { caps, diffs };
   }, [models]);
 
@@ -281,7 +281,7 @@ function Report({ data }: { data: RunBundle }) {
 
           <Panel
             index="05"
-            title="Capability × difficulty"
+            title="Capability × depth"
             meta={models[0]?.label ?? ""}
             footer="Cells link to the task explorer. Hover or focus a cell for the interval."
           >
@@ -309,7 +309,7 @@ function Report({ data }: { data: RunBundle }) {
                           </th>
                           {matrix.diffs.map((d) => {
                             const b = models[0].matrix.find(
-                              (x) => x.capability === cap && x.difficulty === d
+                              (x) => x.capability === cap && `${x.depth}-hop` === d
                             );
                             if (!b) {
                               return (

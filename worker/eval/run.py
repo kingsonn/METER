@@ -29,10 +29,17 @@ CACHE = ROOT / "worker" / ".cache" / "eval"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 PROMPT_VERSION = "v3"
 
+# Shipping gate for a prompt or bundle change. Calibrated on the run-07 gemma run
+# (image 0.774, text-only 0.028): an image model must clear the floor, and the same
+# questions with no image must stay near chance, or the wording is leaking the answer.
+SHIP_MIN_ACCURACY = 0.70
+MAX_TEXT_ONLY_ACCURACY = 0.20
+
 LIMITS = [
     "Only Google multimodal models were reachable from this workspace: Groq's catalog here serves no vision model, the connected Anthropic app accepts free-text instructions only, and Gemini 3.1 Pro returned HTTP 429 at setup.",
     "Provider-side 5xx and rate limits are retried; any call that still fails is counted as a parse/transport failure, never as a wrong answer by itself.",
-    "Scores are one response per task at temperature 0. No repeated sampling, so no seed-variance estimate is reported.",
+    "Each item is sampled 3 times at temperature 0.7. pass@1 is the mean over samples, maj@3 is the majority vote, and item variance is the fraction of samples that disagree with each other. Greedy temperature-0 decoding is reported separately where it was run.",
+    "Item difficulty is empirical (single-model, k=3) and labelled provisional. A two-parameter IRT fit needs at least three models on the same items; the bundle carries the fields needed for that fit.",
 ]
 
 MODELS = [
@@ -77,14 +84,14 @@ def _post(url: str, payload: dict[str, Any], timeout: int = 150) -> dict[str, An
         return json.loads(resp.read().decode())
 
 
-def call_gemini(model: str, key: str, prompt: str, image_b64: str | None) -> tuple[str, float, int]:
+def call_gemini(model: str, key: str, prompt: str, image_b64: str | None, temperature: float = 0.0) -> tuple[str, float, int]:
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_b64:
         parts.append({"inline_data": {"mime_type": "image/png", "data": image_b64}})
     payload = {
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {
-            "temperature": 0,
+            "temperature": temperature,
             "maxOutputTokens": 400,
             "responseMimeType": "application/json",
         },
@@ -124,26 +131,30 @@ def evaluate_model(
     *,
     baseline: bool = False,
     concurrency: int = 4,
+    samples: int = 3,
 ) -> dict[str, Any]:
     CACHE.mkdir(parents=True, exist_ok=True)
     results: dict[str, dict[str, Any]] = {}
 
-    def work(task: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-        cache_key = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}|{task['id']}"
+    def one(task: dict[str, Any], s: int) -> dict[str, Any]:
+        cache_key = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}|s{s}|{task['id']}"
         cache_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", cache_key) + ".json")
         if cache_file.exists():
-            return task["id"], json.loads(cache_file.read_text())
+            return json.loads(cache_file.read_text())
         prompt = (BASELINE_INSTRUCTION if baseline else INSTRUCTION).format(question=task["question"])
         image_b64 = None
         if not baseline:
             img_path = PUBLIC / task["image"].lstrip("/")
             image_b64 = base64.b64encode(img_path.read_bytes()).decode()
         try:
-            raw, ms, status = call_gemini(model["id"], key, prompt, image_b64)
+            raw, ms, status = call_gemini(
+                model["id"], key, prompt, image_b64, temperature=0.7 if samples > 1 else 0.0
+            )
             parsed, parse_fail = parse_response(raw)
             correct, why = grade(task, parsed) if parsed else (False, "no parseable answer")
             rec = {
                 "task_id": task["id"],
+                "sample": s,
                 "raw": raw,
                 "parsed": parsed,
                 "parse_failure": parse_fail,
@@ -155,6 +166,7 @@ def evaluate_model(
         except Exception as exc:  # noqa: BLE001
             rec = {
                 "task_id": task["id"],
+                "sample": s,
                 "raw": None,
                 "parsed": None,
                 "parse_failure": True,
@@ -165,10 +177,44 @@ def evaluate_model(
             }
         if rec["status"] == 200:
             cache_file.write_text(json.dumps(rec))
+        return rec
+
+    def work(task: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        runs = [one(task, s) for s in range(samples)]
+        answered = [r for r in runs if r["status"] == 200]
+        votes = [(r["parsed"] or "").strip().lower() for r in answered if r["parsed"]]
+        majority = None
+        if votes:
+            counts: dict[str, int] = {}
+            for v in votes:
+                counts[v] = counts.get(v, 0) + 1
+            majority = max(counts, key=counts.get)
+        maj_correct = bool(
+            majority is not None
+            and any(r["correct"] for r in answered if (r["parsed"] or "").strip().lower() == majority)
+        )
+        pass1 = sum(1 for r in answered if r["correct"]) / max(len(answered), 1)
+        first = runs[0]
+        rec = {
+            "task_id": task["id"],
+            "raw": first["raw"],
+            "parsed": first["parsed"],
+            "parse_failure": first["parse_failure"],
+            "correct": pass1 > 0.5,
+            "pass1": round(pass1, 3),
+            "maj_correct": maj_correct,
+            "agreement": round(max((votes.count(v) for v in set(votes)), default=0) / max(len(votes), 1), 3),
+            "samples_correct": [r["correct"] for r in answered],
+            "why": first["why"],
+            "latency_ms": round(statistics.median([r["latency_ms"] for r in answered]))
+            if answered and all(r["latency_ms"] for r in answered)
+            else None,
+            "status": 200 if answered else 0,
+        }
         return task["id"], rec
 
     with ThreadPoolExecutor(max_workers=concurrency) as pool:
-        futures = {pool.submit(work, t): t for t in tasks}
+        futures = [pool.submit(work, t) for t in tasks]
         done = 0
         for fut in as_completed(futures):
             tid, rec = fut.result()
@@ -181,6 +227,11 @@ def evaluate_model(
     answered = sum(1 for r in results.values() if r["status"] == 200)
     transport_failures = total - answered
     correct = sum(1 for r in results.values() if r["correct"])
+    pass1 = sum(r.get("pass1", 0.0) for r in results.values()) / max(answered, 1)
+    maj_correct = sum(1 for r in results.values() if r.get("maj_correct"))
+    unstable = sum(
+        1 for r in results.values() if 0.0 < sum(r.get("samples_correct") or [0]) < len(r.get("samples_correct") or [0])
+    )
     parse_failures = sum(1 for r in results.values() if r["parse_failure"] and r["status"] == 200)
     lat = [r["latency_ms"] for r in results.values() if r["latency_ms"]]
 
@@ -207,23 +258,49 @@ def evaluate_model(
     caps = sorted({t["capability"] for t in tasks})
     matrix = []
     for cap in caps:
-        for diff in ("easy", "medium", "hard"):
-            rows = [results[t["id"]] for t in tasks if t["capability"] == cap and t["difficulty"] == diff]
-            if not rows:
-                continue
-            ok = sum(1 for r in rows if r["correct"])
-            lo, hi = wilson(ok, len(rows))
-            matrix.append(
-                {
-                    "capability": cap,
-                    "difficulty": diff,
-                    "n": len(rows),
-                    "correct": ok,
-                    "accuracy": round(ok / len(rows), 3),
-                    "ci_low": lo,
-                    "ci_high": hi,
-                }
-            )
+        rows = [results[t["id"]] for t in tasks if t["capability"] == cap]
+        if not rows:
+            continue
+        ok = sum(1 for r in rows if r["correct"])
+        lo, hi = wilson(ok, len(rows))
+        matrix.append(
+            {
+                "capability": cap,
+                "n": len(rows),
+                "correct": ok,
+                "accuracy": round(ok / len(rows), 3),
+                "ci_low": lo,
+                "ci_high": hi,
+            }
+        )
+
+    # directional error: a wrong number that lands on the safer side of the truth
+    # (an "above" read of a value that was actually above, etc.) is a different
+    # failure from a random one, and the assessment's headline finding was that
+    # 19 of 20 threshold errors leaned one way.
+    directional = {"n_wrong": 0, "safer": 0, "riskier": 0, "by_archetype": []}
+    per_arch: dict[str, list[int]] = {}
+    for t in tasks:
+        r = results[t["id"]]
+        if r["correct"] or not r["parsed"]:
+            continue
+        delta = _direction(t, r["parsed"])
+        if delta is None:
+            continue
+        directional["n_wrong"] += 1
+        key = "safer" if delta > 0 else "riskier" if delta < 0 else "flat"
+        if key == "safer":
+            directional["safer"] += 1
+        elif key == "riskier":
+            directional["riskier"] += 1
+        per_arch.setdefault(t["archetype"], [0, 0])
+        per_arch[t["archetype"]][0 if key == "safer" else 1] += 1
+    directional["by_archetype"] = [
+        {"name": k, "safer": v[0], "riskier": v[1], "n": v[0] + v[1]} for k, v in sorted(per_arch.items())
+    ]
+    directional["safer_rate"] = (
+        round(directional["safer"] / directional["n_wrong"], 3) if directional["n_wrong"] else None
+    )
 
     abstain_rows = [results[t["id"]] for t in tasks if t["archetype"] == "abstain"]
     answerable = [results[t["id"]] for t in tasks if t["archetype"] != "abstain"]
@@ -231,6 +308,24 @@ def evaluate_model(
         1 for t in tasks if t["archetype"] != "abstain" and results[t["id"]]["parsed"]
         and "cannot determine" in (results[t["id"]]["parsed"] or "").lower()
     )
+
+    by_split: dict[str, list[dict[str, Any]]] = {}
+    for t in tasks:
+        by_split.setdefault(t.get("split", "in-distribution"), []).append(results[t["id"]])
+    splits = []
+    for name, rows in sorted(by_split.items()):
+        ok = sum(1 for r in rows if r["correct"])
+        lo, hi = wilson(ok, len(rows))
+        splits.append(
+            {
+                "name": name,
+                "n": len(rows),
+                "correct": ok,
+                "accuracy": round(ok / len(rows), 3),
+                "ci_low": lo,
+                "ci_high": hi,
+            }
+        )
 
     failures = []
     for t in tasks:
@@ -241,7 +336,8 @@ def evaluate_model(
                     "task_id": t["id"],
                     "archetype": t["archetype"],
                     "capability": t["capability"],
-                    "difficulty": t["difficulty"],
+                    "depth": t.get("depth", 1),
+                    "split": t.get("split", "in-distribution"),
                     "question": t["question"],
                     "expected": t["answer"],
                     "given": r["parsed"],
@@ -258,8 +354,13 @@ def evaluate_model(
         "mode": "text-only" if baseline else "image",
         "n": answered,
         "attempted": total,
+        "samples": samples,
         "correct": correct,
         "accuracy": round(correct / answered, 3) if answered else 0.0,
+        "pass1": round(pass1, 3),
+        "maj3_accuracy": round(maj_correct / answered, 3) if answered else 0.0,
+        "unstable_items": unstable,
+        "unstable_rate": round(unstable / answered, 3) if answered else 0.0,
         "ci_low": wilson(correct, answered)[0],
         "ci_high": wilson(correct, answered)[1],
         "parse_failures": parse_failures,
@@ -272,12 +373,63 @@ def evaluate_model(
         "false_abstain": false_abstain,
         "answerable_n": len(answerable),
         "by_capability": bucket("capability"),
-        "by_difficulty": bucket("difficulty"),
         "by_archetype": bucket("archetype"),
+        "by_split": splits,
+        "directional": directional,
         "matrix": matrix,
         "failures": failures,
         "results": results,
     }
+
+
+def _direction(task: dict[str, Any], given: Any) -> int | None:
+    """+1 when a wrong answer is on the safer side of the truth, -1 riskier."""
+    if task.get("answer_type") != "number":
+        return None
+    try:
+        truth = float(str(task["answer"]).replace(",", ""))
+        got = float(str(given).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+    if abs(got - truth) < 1e-9:
+        return 0
+    if task.get("archetype") in ("gauge_zone",):
+        return None
+    # higher reading than truth: for throughput/pressure, overstating risk is the
+    # safer error direction; understating is riskier.
+    return 1 if got > truth else -1
+
+
+def calibrate_items(bundle: dict[str, Any], model_result: dict[str, Any]) -> list[dict[str, Any]]:
+    """Provisional per-item difficulty from k samples of one model.
+
+    b is the logit of the empirical error rate with a Jeffreys prior (0.5,0.5),
+    so an all-correct item is capped rather than ±inf. a is left null: it needs
+    at least three models to be identified, and the bundle says so.
+    """
+    rows = []
+    for t in bundle["tasks"]:
+        r = model_result["answers"].get(t["id"])
+        if not r or not r.get("correct") and r.get("given") is None:
+            continue
+        samples = model_result.get("samples_by_task", {}).get(t["id"])
+        if not samples:
+            continue
+        k = sum(1 for s in samples if s)
+        n = len(samples)
+        p = (k + 0.5) / (n + 1.0)
+        b = round(math.log((1 - p) / p), 3)
+        rows.append({"id": t["id"], "n": n, "k": k, "b": b, "a": None})
+    bundle["run"]["calibration"] = {
+        "method": "empirical difficulty, Jeffreys-smoothed logit (1PL-style b)",
+        "status": "provisional",
+        "n_items": len(rows),
+        "a_identified": False,
+        "note": "Discrimination (a) and a real 2PL fit need >=3 models on the same items; "
+        "the fields (k, n, b) are written per item so the fit can be run when they exist.",
+        "items": rows,
+    }
+    return rows
 
 
 def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str, Any]:
@@ -309,12 +461,29 @@ def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str
     }
 
 
+def shipping_gate(image_results: list[dict[str, Any]], baseline: dict[str, Any] | None) -> list[str]:
+    """Reasons this run may not ship. Empty list means it may."""
+    reasons = []
+    for res in image_results:
+        if res["accuracy"] < SHIP_MIN_ACCURACY:
+            reasons.append(
+                f"{res['label']}: accuracy {res['accuracy']:.3f} < {SHIP_MIN_ACCURACY:.2f} floor"
+            )
+    if baseline and baseline["accuracy"] > MAX_TEXT_ONLY_ACCURACY:
+        reasons.append(
+            f"text-only baseline {baseline['accuracy']:.3f} > {MAX_TEXT_ONLY_ACCURACY:.2f} ceiling: "
+            "the questions are answerable without the image"
+        )
+    return reasons
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(m["id"] for m in MODELS))
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--sample", type=int, default=0, help="max items per archetype")
     ap.add_argument("--concurrency", type=int, default=4)
+    ap.add_argument("--samples", type=int, default=3, help="samples per item (1 = single greedy pass)")
     ap.add_argument("--baseline", action="store_true")
     args = ap.parse_args()
 
@@ -340,12 +509,15 @@ def main() -> None:
     model_results = []
     for m in wanted:
         print(f"evaluating {m['id']} on {len(tasks)} tasks", flush=True)
-        res = evaluate_model(m, tasks, key, concurrency=args.concurrency)
+        res = evaluate_model(m, tasks, key, concurrency=args.concurrency, samples=args.samples)
         res["pairs"] = pair_stats(res, bundle)
+        res["samples_by_task"] = {tid: r.get("samples_correct", []) for tid, r in res["results"].items()}
         res["answers"] = {
             tid: {
                 "given": r["parsed"],
                 "correct": r["correct"],
+                "pass1": r.get("pass1"),
+                "maj_correct": r.get("maj_correct"),
                 "parse_failure": r["parse_failure"],
                 "transport_failure": r["status"] != 200,
             }
@@ -353,6 +525,8 @@ def main() -> None:
         }
         res.pop("results", None)
         model_results.append(res)
+        if len(model_results) == 1:
+            calibrate_items(bundle, res)
         bundle["run"]["eval"] = {
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "prompt_version": PROMPT_VERSION,
@@ -385,6 +559,20 @@ def main() -> None:
 
     bundle_path.write_text(json.dumps(bundle, indent=1))
     print("wrote", bundle_path)
+
+    blocked = shipping_gate(model_results, bundle["run"].get("baseline"))
+    bundle["run"]["eval"]["shipping_gate"] = {
+        "min_accuracy": SHIP_MIN_ACCURACY,
+        "max_text_only_accuracy": MAX_TEXT_ONLY_ACCURACY,
+        "blocked_by": blocked,
+        "passed": not blocked,
+    }
+    bundle_path.write_text(json.dumps(bundle, indent=1))
+    if blocked:
+        for reason in blocked:
+            print("GATE FAIL:", reason, flush=True)
+        raise SystemExit(1)
+    print(f"shipping gate passed (accuracy >= {SHIP_MIN_ACCURACY:.2f})", flush=True)
 
 
 if __name__ == "__main__":

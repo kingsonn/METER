@@ -12,9 +12,12 @@ from typing import Any
 
 from worker.gates.admission import GATES, balance, evaluate, first_failure
 from worker.render.scene import H, W, render
-from worker.tasks.compile import Task, abstain_task, compile_tasks
+from worker.tasks.compile import Task, abstain_task, compile_tasks, frame_of
+from worker.tasks import ir
+from worker.verify.dedupe import audit_sheet, dhash, hamming, near_duplicates
 from worker.verify.inject import run_fault_injection
 from worker.verify.oracles import OracleError, oracle_answer
+from worker.verify.tiera import oracle_answer_tier_a, tier_a_covered
 from worker.world.spec import DashboardSpec, generate_spec, twin_spec
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +25,10 @@ PUBLIC = ROOT / "public"
 
 
 def answer_for(spec: DashboardSpec, task: Task) -> str:
+    from worker.tasks.ir import spec_answer
+
+    if task.program is not None:
+        return spec_answer(task.program, spec)
     t = task.archetype
     if t == "bar_read":
         item = next(b for b in spec.bars.items if b.label == task.ref["bar"])
@@ -44,10 +51,17 @@ def answer_for(spec: DashboardSpec, task: Task) -> str:
     raise ValueError(t)
 
 
-def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec, Task]:
+def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec, Task, str]:
+    """Minimal-edit twin: one field moved, the answer must flip.
+
+    ``edit_kind`` records what the edit was, so the eval can report directional
+    error separately for boundary edits (gauge moved 0.8 units across a zone
+    edge, peak moved one gridline) and structural edits.
+    """
     r = random.Random(seed * 104729 + 3)
     m = spec.model_copy(deep=True)
     t = task.archetype
+    kind = "structural"
     if t == "bar_read":
         idx = [b.label for b in m.bars.items].index(task.ref["bar"])
         v = m.bars.items[idx].value
@@ -62,7 +76,12 @@ def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec,
     elif t == "gauge_zone":
         g = m.gauge
         cur = answer_for(m, task)
-        if cur == "nominal":
+        if r.random() < 0.5:
+            # boundary twin: cross the nearest zone edge by under one unit
+            edge = g.nominal_max if cur == "nominal" else g.warning_max
+            g.value = edge + 0.6 if cur != "critical" else edge - 0.6
+            kind = "boundary"
+        elif cur == "nominal":
             g.value = (g.nominal_max + g.warning_max) / 2
         elif cur == "warning":
             g.value = min(95.0, g.warning_max + 8)
@@ -79,13 +98,18 @@ def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec,
         else:
             m.alarms[idx].severity = other_sev  # type: ignore[assignment]
     elif t == "line_peak":
-        top = max(m.line.series[0].values)
         vmax = m.line.max_value
-        for factor in (1.5, 0.6, 1.9, 0.45):
-            vals = [max(m.line.min_value, min(vmax, v * factor)) for v in m.line.series[0].values]
-            if abs(max(vals) - top) > 0.1 * vmax:
-                m.line.series[0].values = vals
-                break
+        step = max(5.0, (vmax - m.line.min_value) * 0.05)
+        top = max(m.line.series[0].values)
+        if r.random() < 0.5:
+            # one gridline: the exact failure mode a marker-radius read makes
+            vals = [max(m.line.min_value, min(vmax, v + step if top + step <= vmax else v - step)) for v in m.line.series[0].values]
+            kind = "gridline"
+        else:
+            vals = [max(m.line.min_value, min(vmax, v * 1.5)) for v in m.line.series[0].values]
+        m.line.series[0].values = vals
+        if abs(max(vals) - int(round(top / 5) * 5)) < 5:
+            m.line.series[0].values = [max(m.line.min_value, min(vmax, v * 1.7)) for v in m.line.series[0].values]
     elif t == "threshold":
         top = max(m.line.series[0].values)
         cur = answer_for(m, task)
@@ -94,14 +118,44 @@ def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec,
         m.line.threshold = round(target / 5) * 5
     elif t == "abstain":
         m.blank_panel = None
+    elif t == "bar_above_peak":
+        peak = max(m.line.series[0].values)
+        for factor in (1.25, 0.75, 1.5, 0.5):
+            m.line.series[0].values = [
+                max(m.line.min_value, min(m.line.max_value, v * factor)) for v in m.line.series[0].values
+            ]
+            if answer_for(m, task) != task.answer:
+                break
+    elif t == "series_higher_peak":
+        a = max(m.line.series[0].values)
+        b = max(m.line.series[1].values)
+        m.line.series[1].values = [min(m.line.max_value, v * (a / max(b, 1e-6)) * 1.15) for v in m.line.series[1].values]
+    elif t == "gauge_gated_rank":
+        g = m.gauge
+        g.value = g.warning_max + 8 if g.value < g.warning_max else g.nominal_max / 2
+        kind = "boundary"
+    elif t == "alarm_gated_lights":
+        crit = sum(1 for a in m.alarms if a.severity == "CRIT")
+        warn = sum(1 for a in m.alarms if a.severity == "WARN")
+        if crit > warn:
+            idx = next((i for i, a in enumerate(m.alarms) if a.severity == "CRIT"), None)
+            if idx is not None:
+                m.alarms[idx].severity = "WARN"  # type: ignore[assignment]
+        else:
+            idx = next((i for i, a in enumerate(m.alarms) if a.severity == "WARN"), None)
+            if idx is not None:
+                m.alarms[idx].severity = "CRIT"  # type: ignore[assignment]
+        if answer_for(m, task) == task.answer:
+            m.lights[0].on = not m.lights[0].on
     twin = task.model_copy(deep=True)
     twin.id = f"{task.id}-t"
     twin.spec_seed = m.seed
-    twin.image_key = f"{task.image_key}-t"
+    twin.image_key = f"{task.image_key}-t-{task.archetype}"
     twin.pair_id = task.id
     twin.pair_role = "twin"
+    twin.frame = task.frame
     twin.answer = answer_for(m, twin)
-    return m, twin
+    return m, twin, kind
 
 
 def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> dict[str, Any]:
@@ -110,39 +164,78 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
     if img_dir.exists():
         shutil.rmtree(img_dir)
     img_dir.mkdir(parents=True, exist_ok=True)
+    holdout_dir = ROOT / "worker" / "holdout"
+    if holdout_dir.exists():
+        shutil.rmtree(holdout_dir)
+    holdout_dir.mkdir(parents=True, exist_ok=True)
 
     candidates: list[dict[str, Any]] = []
     images: dict[str, tuple[bytes, dict[str, Any]]] = {}
+    specs_by_image: dict[str, DashboardSpec] = {}
     gate_fail: Counter[str] = Counter()
     rejects: list[dict[str, Any]] = []
     pairs: list[dict[str, Any]] = []
     gen_tasks: list[Task] = []
+    splits: dict[str, int] = Counter()
+    holdout_tasks: list[dict[str, Any]] = []
+    holdout_hashes: dict[str, str] = {}
+
+    spec_mix = ("standard", "standard", "standard", "standard", "layout", "axis", "degraded")
 
     for i in range(n_specs):
         seed = run_seed * 1000 + i
+        held_out = i % 5 == 4
         spec = generate_spec(seed)
-        png, manifest = render(spec)
-        images[str(seed)] = (png, manifest)
+        clean_png, clean_man = render(spec)
         tasks = compile_tasks(spec, seed)
 
-        # one minimal-edit twin per spec, on a task type that supports it
-        pair_task = next((t for t in tasks if t.archetype in ("bar_read", "gauge_zone", "light_count", "alarm_count", "line_peak", "threshold")), tasks[0])
-        twin_spec, twin_task = twin_for(spec, pair_task, seed + 1)
-        pair_task.pair_id = twin_task.id
-        pair_task.pair_role = "base"
-        tp, tm = render(twin_spec)
-        images[twin_task.image_key] = (tp, tm)
-        pairs.append({"base": pair_task.id, "twin": twin_task.id, "archetype": pair_task.archetype})
-        gen_tasks.append(twin_task)
+        if held_out:
+            # private split: rendered, hashed, never published
+            for t in tasks:
+                holdout_hashes[t.id] = dhash(clean_png)
+            (holdout_dir / f"{seed}.png").write_bytes(clean_png)
+            holdout_tasks.extend(
+                {
+                    "id": t.id,
+                    "archetype": t.archetype,
+                    "question": t.question,
+                    "answer": t.answer,
+                    "image": f"{seed}.png",
+                }
+                for t in tasks
+            )
+            continue
 
-        gen_tasks.extend(tasks)
+        images[str(seed)] = (clean_png, clean_man)
+        specs_by_image[str(seed)] = spec
+        for t in tasks:
+            gen_tasks.append(t)
+
+        # a twin for every single-hop and every compositional item
+        twin_budget = rng.random() < 0.85
+        if twin_budget:
+            for t in tasks:
+                try:
+                    twin_spec, twin_task, edit_kind = twin_for(spec, t, seed + t.id.__hash__() % 997)
+                except (ValueError, StopIteration):
+                    continue
+                tp, tm = render(twin_spec)
+                images[twin_task.image_key] = (tp, tm)
+                specs_by_image[twin_task.image_key] = twin_spec
+                t.pair_id = t.id
+                t.pair_role = "base"
+                pairs.append({"base": t.id, "twin": twin_task.id, "archetype": t.archetype, "edit": edit_kind})
+                gen_tasks.append(twin_task)
 
         # abstention items: blank the alarm panel, and ship the answerable twin
         if i % 7 == 3:
             ab = abstain_task(spec, seed)
+            ab.pair_id = ab.id
+            ab.pair_role = "base"
             blank_spec = spec.model_copy(deep=True)
             blank_spec.blank_panel = "alarms"
             images[ab.image_key] = render(blank_spec)
+            specs_by_image[ab.image_key] = blank_spec
             gen_tasks.append(ab)
             countable = spec.model_copy(deep=True)
             countable.blank_panel = None
@@ -157,10 +250,65 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             ct.tolerance = 0.0
             ct.answer = str(sum(1 for a in countable.alarms if a.severity == ab.ref["severity"]))
             images[ct.image_key] = render(countable)
+            specs_by_image[ct.image_key] = countable
             gen_tasks.append(ct)
-            pairs.append({"base": ab.id, "twin": ct.id, "archetype": "abstain"})
+            pairs.append({"base": ab.id, "twin": ct.id, "archetype": "abstain", "edit": "panel-restored"})
+
+        # out-of-distribution splits, same spec, same answers
+        mix = spec_mix[i % len(spec_mix)]
+        if mix != "standard" and (i % 6 == 0 or i % 9 == 0 or i % 11 == 0):
+            sampled = [t for t in tasks if t.pair_role in (None, "base")]
+            if mix == "degraded":
+                kind = ["downscale", "jpeg", "glare"][i % 3]
+                dp, dm = render(spec, degrade_kind=kind)
+                for t in sampled:
+                    clone = t.model_copy(deep=True)
+                    clone.id = f"{t.id}-ood"
+                    clone.image_key = f"{seed}-d"
+                    clone.pair_id = t.id
+                    clone.pair_role = "twin"
+                    clone.split = "field-conditions"
+                    clone.variant = kind
+                    gen_tasks.append(clone)
+                    splits["field-conditions"] += 1
+                images[f"{seed}-d"] = (dp, dm)
+                specs_by_image[f"{seed}-d"] = spec
+            elif mix == "layout":
+                lp, lm = render(spec, layout="swapped")
+                for t in sampled:
+                    clone = t.model_copy(deep=True)
+                    clone.id = f"{t.id}-ood"
+                    clone.image_key = f"{seed}-l"
+                    clone.pair_id = t.id
+                    clone.pair_role = "twin"
+                    clone.split = "layout-shift"
+                    gen_tasks.append(clone)
+                    splits["layout-shift"] += 1
+                images[f"{seed}-l"] = (lp, lm)
+                specs_by_image[f"{seed}-l"] = spec
+            else:
+                other = "log" if spec.line.axis == "linear" else "linear"
+                ap, am = render(spec, axis=other)
+                fr = dict(spec.line and frame_of(spec))
+                fr["line_scale"] = other
+                for t in sampled:
+                    if t.archetype not in ("line_peak", "threshold", "series_higher_peak"):
+                        continue
+                    clone = t.model_copy(deep=True)
+                    clone.id = f"{t.id}-ood"
+                    clone.image_key = f"{seed}-a"
+                    clone.pair_id = t.id
+                    clone.pair_role = "twin"
+                    clone.split = "axis-shift"
+                    clone.frame = fr
+                    gen_tasks.append(clone)
+                    splits["axis-shift"] += 1
+                images[f"{seed}-a"] = (ap, am)
+                specs_by_image[f"{seed}-a"] = spec.model_copy(deep=True)
+                specs_by_image[f"{seed}-a"].line.axis = other
 
     # gate every candidate
+    tier_a_stat: Counter[str] = Counter()
     for task in gen_tasks:
         png, manifest = images[task.image_key]
         oracle: str | None = None
@@ -169,13 +317,40 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             oracle = oracle_answer(png, manifest, task)
         except OracleError as exc:
             err = str(exc)
-        results, prov = evaluate(manifest, task, oracle, err)
+        pruned = None
+        if task.program is not None:
+            try:
+                pruned = ir.prune_answers(task.program, specs_by_image.get(task.image_key) or generate_spec(task.spec_seed))
+            except Exception:  # noqa: BLE001
+                pruned = None
+        results, prov = evaluate(manifest, task, oracle, err, pruned)
+
+        # Tier-A audit: a calibration-light re-derivation, run on a sample.
+        # It is reported, never used to admit: coverage is partial by design.
+        tier_a: str = "not-sampled"
+        if task.image_key.endswith(("-t", "-d", "-l", "-a")) is False and int(task.spec_seed) % 4 == 0:
+            if tier_a_covered(task.archetype):
+                try:
+                    ta = oracle_answer_tier_a(png, manifest, task)
+                    tier_a = "agree" if ta == task.answer else "differs"
+                    prov["tier_a"] = ta
+                except OracleError as exc:
+                    tier_a = "unreadable"
+                    prov["tier_a"] = str(exc)[:80]
+            else:
+                tier_a = "not-covered"
+        tier_a_stat[tier_a] += 1
+
         texts = [e for e in manifest["elements"] if e["kind"] == "text"]
         rec = {
             "id": task.id,
             "archetype": task.archetype,
             "capability": task.capability,
-            "difficulty": task.difficulty,
+            "depth": task.depth,
+            "split": task.split,
+            "variant": task.variant,
+            "hops": task.hops,
+            "program": ir.render_program(task.program) if task.program is not None else None,
             "question": task.question,
             "answer": task.answer,
             "answer_type": task.answer_type,
@@ -184,6 +359,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             "pair_id": task.pair_id,
             "pair_role": task.pair_role,
             "provenance": prov,
+            "tier_a": tier_a,
             "checks": [r.to_dict() for r in results],
             "registry": {
                 "elements": len(manifest["elements"]),
@@ -241,21 +417,39 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             kept_recs[tid]["status"] = "rejected"
 
     tasks_out = [kept_recs[t.id] for t in balanced]
-    tasks_out.sort(key=lambda r: (r["archetype"], r["difficulty"], r["id"]))
+    tasks_out.sort(key=lambda r: (r["archetype"], r.get("split", ""), r["id"]))
+
+    # pairing is a claim about the shipped set: only a task whose partner also
+    # shipped may say so. A base whose twin was rejected, or a twin whose base
+    # was, is published as an unpaired item instead of a broken half-pair.
+    surviving_pairs = [p for p in pairs if p["base"] in kept_ids and p["twin"] in kept_ids]
+    paired_bases = {p["base"] for p in surviving_pairs}
+    for rec in tasks_out:
+        if rec["pair_role"] == "base" and rec["id"] not in paired_bases:
+            rec["pair_id"] = rec["pair_role"] = None
+        elif rec["pair_role"] == "twin" and rec["pair_id"] not in kept_ids:
+            rec["pair_id"] = rec["pair_role"] = None
 
     for key, (png, _m) in images.items():
-        if any(r["image"].endswith(f"/{key}.png") for r in tasks_out) or True:
+        if any(r["image"].endswith(f"/{key}.png") for r in tasks_out):
             (img_dir / f"{key}.png").write_bytes(png)
 
     # fault injection on a sample of specs
     fault = run_fault_injection([run_seed * 1000 + i for i in range(fault_seeds)])
 
     by_arch = Counter(t["archetype"] for t in tasks_out)
-    by_diff = Counter(t["difficulty"] for t in tasks_out)
+    by_depth = Counter(f"{t['depth']}-hop" for t in tasks_out)
+    by_split = Counter(t.get("split", "in-distribution") for t in tasks_out)
     caps = Counter(t["capability"] for t in tasks_out)
 
     total = len(gen_tasks)
     admitted = len(tasks_out)
+
+    # duplicate check across the published set
+    idx = {k: dhash(png) for k, (png, _m) in images.items() if any(r["image"].endswith(f"/{k}.png") for r in tasks_out)}
+    dupes = near_duplicates(idx, threshold=3)
+    holdout_index = {k: v for k, v in holdout_hashes.items()}
+
     gates = []
     for gid, name in GATES:
         if gid == "G6":
@@ -285,9 +479,25 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             )
             if admitted
             else 0.0,
-            "pairs": sum(1 for t in tasks_out if t.get("pair_role") == "base"),
+            "pairs": len(surviving_pairs),
             "abstain_items": by_arch.get("abstain", 0),
             "fault": fault,
+            "tier_a": {
+                "agree": tier_a_stat.get("agree", 0),
+                "differs": tier_a_stat.get("differs", 0),
+                "unreadable": tier_a_stat.get("unreadable", 0),
+                "not_covered": tier_a_stat.get("not-covered", 0),
+                "sampled": tier_a_stat.get("agree", 0) + tier_a_stat.get("differs", 0),
+                "scope": "sample: specs whose seed % 4 == 0; panel hint + axis frame only",
+            },
+            "duplicates": {"n": len(dupes), "near_pairs": dupes[:10], "threshold": 3},
+            "holdout": {
+                "n_specs": (n_specs // 5),
+                "n_items": len(holdout_tasks),
+                "location": "worker/holdout (not published)",
+                "overlap": len([1 for h in holdout_index.values() if any(hamming(h, v) <= 3 for v in idx.values())]),
+            },
+            "splits": dict(by_split),
             "eval": None,
             "baseline": None,
             "image_size": [W, H],
@@ -296,16 +506,24 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
         "rejects": _reject_summary(rejects),
         "facets": {
             "archetypes": [{"name": k, "n": v} for k, v in by_arch.most_common()],
-            "difficulties": [{"name": k, "n": v} for k, v in by_diff.most_common()],
+            "depths": [{"name": k, "n": v} for k, v in sorted(by_depth.items())],
             "capabilities": [{"name": k, "n": v} for k, v in caps.most_common()],
+            "splits": [{"name": k, "n": v} for k, v in by_split.most_common()],
         },
         "tasks": tasks_out,
-        "pairs": [p for p in pairs if p["base"] in kept_ids and p["twin"] in kept_ids],
+        "pairs": surviving_pairs,
         "rejected": [
             {"task_id": r["task_id"], "archetype": r["archetype"], "gate": r["gate"], "detail": r["detail"]}
             for r in rejects[:80]
         ],
     }
+    (ROOT / "worker" / "holdout" / "index.json").write_text(
+        json.dumps({"items": holdout_tasks, "hashes": holdout_hashes}, indent=1)
+    )
+    try:
+        bundle["run"]["audit"] = audit_sheet(bundle, ROOT / "public" / "data" / "audit")
+    except (KeyError, ValueError):
+        bundle["run"]["audit"] = None
     write_bundle(bundle)
     return bundle
 
@@ -313,11 +531,12 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
 def _gate_detail(gid: str) -> str:
     return {
         "G1": "All labels >=10px, within panel, contrast >=3.0 (primary >=4.5)",
-        "G2": "Target element present, unclipped, and the oracle can read it",
+        "G2": "Every hop's evidence present, unclipped, and the oracle can read it",
         "G3": "Constructed answer equals pixel-derived answer within tolerance",
         "G4": "Minimal-edit twin flips the answer",
         "G5": "No single answer exceeds 45% of its archetype",
         "G6": "Text-only accuracy must stay near chance",
+        "G7": "No pruned program (drop a clause / force the other branch) reproduces the answer",
     }.get(gid, "")
 
 
@@ -349,8 +568,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Verity task factory")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
-    b.add_argument("--run-id", default="run-07")
-    b.add_argument("--specs", type=int, default=42)
+    b.add_argument("--run-id", default="run-08")
+    b.add_argument("--specs", type=int, default=210)
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--fault-seeds", type=int, default=12)
     args = ap.parse_args()

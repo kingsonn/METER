@@ -26,7 +26,10 @@ Two facts frame everything else:
 1. **One model ran.** Gemma 4 26B A4B, image mode. Not a frontier model, not two models.
    `limits` in `run.json` records why: Groq's catalog here serves no vision model, the connected
    Anthropic app accepts free text only, Gemini 3.1 Pro returned HTTP 429 at setup.
-2. **The set is small.** 215 items, 96 PNGs, 48 twin pairs, one seed.
+2. **The set grew; the model numbers did not follow it.** `run-08` ships 1,973 items (240 specs,
+   853 pairs), but the only model scores in the repo are still the `run-07` ones (212 scored of 215).
+   Every model number below is therefore a `run-07` measurement on a superseded bundle, and any
+   dashboard count that says 1,973 is describing the factory, not an evaluation.
 
 ---
 
@@ -42,7 +45,7 @@ that answer it, and you can prove that a model reading only the question text ca
 That is the whole thesis. It is not "a new VQA benchmark" — it is "a benchmark whose ground truth
 carries a receipt".
 
-Scale of the codebase: **2,467 lines of Python across 16 files** in `worker/`, plus **1,718 lines**
+Scale of the codebase: **4,212 lines of Python across 19 files** in `worker/`, plus **1,823 lines**
 of TypeScript/TSX for the site.
 
 ---
@@ -154,12 +157,18 @@ under `worker/.cache/eval/` so a rerun is free. CIs are Wilson intervals. Pair s
 computed per model. Failures are stored with a human reason — *"gave a definite answer to an
 unanswerable item"* — not just a wrong/right flag.
 
+A run now ends with a shipping gate (`shipping_gate` in the bundle, exit code 1 when blocked):
+image accuracy must be **≥ 0.70** and the text-only baseline **≤ 0.20**. The floors are calibrated
+on the run-07 gemma run (0.774 / 0.028), not invented: the first says the vision model is doing
+better than guessing on this set, the second says the questions are not answerable from wording
+alone. Both are constants at the top of `run.py`; change them only with the run that justifies it.
+
 ### 2.8 The site — `app/`, `components/`, `lib/` (1,718 lines)
 
 Four routes: `/` (overview), `/tasks` (browsable gallery with the base/twin PNG pair side by
-side), `/report` (the eval report: accuracy, CIs, capability matrix, failure examples), `/diag`
-(internal state). Static bundle is 0.3 MB of JSON, so the whole thing renders without a server
-round trip.
+side), `/report` (the eval report: accuracy, CIs, capability matrix, failure examples). `/diag`
+was removed; the bundle it exposed is served at `/data/run.json`. Static bundle is 0.3 MB of JSON,
+so the whole thing renders without a server round trip.
 
 ---
 
@@ -177,11 +186,14 @@ yet enforce what it claims. **Not started** = no code.
 | Answer balance enforced (G5) | No answer string dominates a family above 45% | 7 rejects with named reasons | Only alarm_count trips it; other families never approach the cap |
 | Twin discrimination (G4) | Each pair has a single-element edit that changes the truth | 48 pairs, 42 bar + 6 abstain | Twin pairs exist for only 2 of 8 archetypes |
 | Fault-injection harness | 6 mutation classes × 14, with clean-control runs | 84/84 detected, 84/84 clean | Same-geometry mutations; no blur/glare/scale axis |
-| Text-only exploitability measured | Same questions, no image | 6/214 = **2.8%** | Measured, not enforced: G6 cannot reject an item |
+| Text-only exploitability measured | Same questions, no image | 6/214 = **2.8%** | Per-item G6 still cannot reject; the run-level gate now blocks shipping above 20% (§2.7) |
 | Capability + difficulty facets | 7 capabilities, 3 difficulty bands, cross matrix | `facets`, `matrix` in `run.json` | Difficulty labels do not track measured difficulty — see §3.4 |
 | Eval runner with caching + CIs | Wilson intervals, parse-failure accounting, per-pair stats | 215 attempts, 212 scored, 11 parse fail, 3 transport fail | One model, one sample, temperature 0 only |
 
 ### 3.2 Partial
+
+Status note: this table describes `run-07` (215 items). The `run-08` build below replaced most of
+these gaps — see §3.5 for the shipped-now list with its evidence.
 
 | Item | Claim | Reality | Why it matters |
 |---|---|---|---|
@@ -234,6 +246,42 @@ by this bundle.
 **Half the families are saturated.** `alarm_count` 16/16, `threshold` 14/14, `bar_rank` 11/11,
 `bar_read` 76/84 (90.5%). Four of eight archetypes give no headroom. The informative families are
 `gauge_zone` (50.0%), `line_peak` (26.7%) and `abstain` (0/6).
+
+### 3.5 What `run-08` actually shipped (verified from `public/data/run.json`)
+
+| Workstream | State in `run-08` | Evidence |
+|---|---|---|
+| Scale (§4.1) | 240 specs → 2,299 candidates → **1,973 admitted**, 858 yield | `run.specs/candidates/admitted/yield` |
+| Twins for every archetype | **853 pairs**; a twin is emitted per item, edits recorded per pair | `run.pairs`, `pairs[].edit` |
+| OOD splits (§4.2) | 1,894 in-distribution / 41 field-conditions / 32 layout-shift / 6 axis-shift | `run.splits` |
+| Program IR + compositional items (§4.8) | 531 depth-3 and 77 depth-2 items, each with `program` and `hops` | `tasks[].program`, `tasks[].hops` |
+| G7 effective-question gate | live; rejected 5 candidates | `gates[].id == "G7"` |
+| Tier-A oracle (§4.4) | 356 sampled, **341 agree**, 15 differ, 4 unreadable; scope: panel hint + axis frame only | `run.tier_a` |
+| Fault injection (§2.4) | **72/72 detected**, **72/72 clean**, all six mutation kinds at 1.0 | `run.fault` |
+| Private holdout (§4.7) | 48 specs, 288 items, written to `worker/holdout` and not published | `run.holdout` |
+| Near-duplicate check | 2,984 renders hashed; the flagged pairs are all base↔twin pairs of the same spec, i.e. the edit working as designed | `run.duplicates.near_pairs[].distance ≤ 3` |
+| Human audit (§4.5) | **still external**: sheet exported to `public/data/audit/`, nobody has judged it | `audit-sheet.csv` |
+
+Two honest caveats on that table. The holdout's dHash overlap is **54 of 288** holdout renders
+within distance 3 of a published image: the holdout tests unseen *seeds*, not unseen *visual
+content*, because every spec shares the same panel layout. And the Tier-A numbers describe a
+sample of seeds where `seed % 4 == 0`, not the whole bundle.
+
+The fault gate caught two real defects while this was being built, both since fixed: the series
+mutation clipped its peak into a flat plateau (making the apex marker invisible), and the two
+series' peaks were allowed to coincide (making the topmost stroke unattributable). The spec now
+keeps the queried peak 0.07 of the axis clear of the other series, the mutation never clips, and
+the oracle refuses an apex whose marker disc is incomplete instead of reporting the visible
+sub-pixel.
+
+A third defect came out of the page check, not the gates: the pairing label lied in both
+directions. The 27 abstention bases never had `pair_role` set (so the explorer called them
+"unpaired" while their twin shipped), and 23 composite bases kept `pair_role = "base"` after their
+twin was rejected at a gate (so the explorer called them "paired" with no partner anywhere). The
+bundle now publishes `pair_role` only after the pair survives admission — `worker/cli.py`
+reconciles records against the surviving pair list and takes `run.pairs` from that list, not from
+a count of roles. Rebuilding the same seed gives 1,973 admitted and 853 pairs, and every published
+"paired" item now has a partner in the bundle.
 
 ---
 

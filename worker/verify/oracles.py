@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 from worker.tasks.compile import Task
+from worker.tasks.ir import pixel_value
 
 
 class OracleError(RuntimeError):
@@ -86,7 +87,27 @@ def _value_at(arr: np.ndarray, manifest: dict[str, Any], series: str) -> float:
     # radius above the data point's centre. The window extends above the plot
     # so a peak near the axis maximum is not cut off.
     top = int(ys.min())
-    y = top - 6 + line.get("marker_radius", 3) + ytop
+    # A marker drawn under the other series' line is only partly visible: its
+    # silhouette starts mid-disc, so reading the topmost pixel would report a
+    # value the raster does not actually support. Check that a complete disc
+    # sits under the apex run; if none does, refuse instead of guessing.
+    radius = int(line.get("marker_radius", 3))
+    rows, cols = sub.shape[:2]
+    apex_cols = xs[ys == top]
+    lo, hi = int(apex_cols.min()), int(apex_cols.max())
+    cx = None
+    for cand in sorted({lo, hi, (lo + hi) // 2}):
+        cy = top + radius
+        disc = m[
+            max(cy - radius - 1, 0) : min(cy + radius + 2, rows),
+            max(cand - radius - 1, 0) : min(cand + radius + 2, cols),
+        ]
+        if disc.sum() >= 0.5 * math.pi * radius * radius:
+            cx = cand
+            break
+    if cx is None:
+        raise OracleError(f"{series} peak marker is clipped by another series")
+    y = top + radius + ytop - 6
     if y <= ytop:
         return float(vmax)
     frac = (ymin - y) / (ymin - ymax)
@@ -167,9 +188,81 @@ def _alarms_present(arr: np.ndarray, manifest: dict[str, Any]) -> bool:
     return False
 
 
+class ManifestReader:
+    """Reader interface over calibrated geometry, used by the program evaluator."""
+
+    def __init__(self, arr: np.ndarray, manifest: dict[str, Any]):
+        self.arr = arr
+        self.manifest = manifest
+        self._bars: dict[str, float] | None = None
+
+    def bars(self) -> dict[str, float]:
+        if self._bars is None:
+            self._bars = _bar_values(self.arr, self.manifest)
+        return self._bars
+
+    def __call__(self, op: str, node: dict[str, Any]) -> Any:
+        if op == "read_bar":
+            vals = self.bars()
+            if node["bar"] not in vals:
+                raise OracleError(f"bar {node['bar']} not found")
+            return int(round(vals[node["bar"]] / 5) * 5)
+        if op == "rank_bar":
+            vals = self.bars()
+            if len(vals) < 6:
+                raise OracleError("not all bars found")
+            key = max if node.get("order", "max") == "max" else min
+            return key(vals, key=vals.get)  # type: ignore[arg-type]
+        if op == "line_peak":
+            return int(round(_value_at(self.arr, self.manifest, node["series"]) / 5) * 5)
+        if op == "count_lights":
+            return _lit_lights(self.arr, self.manifest)
+        if op == "lights_off":
+            return 6 - _lit_lights(self.arr, self.manifest)
+        if op == "count_alarms":
+            if not _alarms_present(self.arr, self.manifest):
+                raise OracleError("alarm panel is blank")
+            return _chip_count(self.arr, self.manifest, node["severity"])
+        if op == "count_bars_above":
+            cut = pixel_value(node["value"], self)
+            return sum(1 for v in self.bars().values() if int(round(v / 5) * 5) > cut)
+        if op == "gauge_zone":
+            return _gauge_zone(self.arr, self.manifest)
+        if op == "threshold_check":
+            return _threshold_verdict(self.arr, self.manifest, node["series"])
+        raise OracleError(f"no reader for {op}")
+
+
+def _threshold_verdict(arr: np.ndarray, manifest: dict[str, Any], series: str) -> str:
+    ty = _threshold_y(arr, manifest)
+    line = manifest["line"]
+    x0, ytop, x1, ybot = line["plot"]
+    entry = next((s for s in line["series"] if s["name"] == series), None)
+    if entry is None:
+        raise OracleError(f"series {series} not in calibration")
+    sub = arr[int(ytop) : int(ybot), int(x0) : int(x1)]
+    m = _mask(sub, entry["colour"])
+    ys, _ = np.where(m)
+    if ys.size == 0:
+        raise OracleError("series pixels not found")
+    return "above" if float(ys.min()) + ytop < ty else "below"
+
+
+def oracle_program(png: bytes, manifest: dict[str, Any], program: dict[str, Any], reader_cls=None) -> str:
+    from worker.tasks.ir import pixel_value
+
+    arr = _arr(png)
+    reader = (reader_cls or ManifestReader)(arr, manifest)
+    v = pixel_value(program, reader)
+    return str(int(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
+
+
 def oracle_answer(png: bytes, manifest: dict[str, Any], task: Task) -> str:
     arr = _arr(png)
     kind = task.archetype
+
+    if task.program is not None:
+        return oracle_program(png, manifest, task.program)
 
     if kind == "abstain":
         if _alarms_present(arr, manifest):

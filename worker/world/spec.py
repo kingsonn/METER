@@ -96,6 +96,55 @@ def _rng(seed: int):
     return random.Random(seed)
 
 
+PEAK_CLEARANCE = 0.07  # axis fraction; ~18 px of the 260 px plot area
+
+
+def axis_frac(axis: str, vmin: float, vmax: float, v: float) -> float:
+    import math
+
+    if axis == "log":
+        return (math.log(v) - math.log(vmin)) / (math.log(vmax) - math.log(vmin))
+    return (v - vmin) / (vmax - vmin)
+
+
+def frac_value(axis: str, vmin: float, vmax: float, f: float) -> float:
+    import math
+
+    f = min(1.0, max(0.0, f))
+    if axis == "log":
+        return math.exp(math.log(vmin) + f * (math.log(vmax) - math.log(vmin)))
+    return vmin + f * (vmax - vmin)
+
+
+def peak_is_clear(axis: str, vmin: float, vmax: float, peak: float, other: list[float], j: int) -> bool:
+    """True when the other series stays a readable distance from the peak at j.
+
+    Two markers at the same height leave the topmost stroke pixel unattributable,
+    so a peak next to the other series is not a fair question.
+    """
+    fa = axis_frac(axis, vmin, vmax, peak)
+    for k in (j - 1, j, j + 1):
+        if 0 <= k < len(other):
+            if abs(fa - axis_frac(axis, vmin, vmax, other[k])) < PEAK_CLEARANCE:
+                return False
+    return True
+
+
+def _separate_peaks(spans: list[list[float]], axis: str, vmin: float, vmax: float) -> None:
+    for _ in range(3):
+        for a, b in ((0, 1), (1, 0)):
+            j = max(range(len(spans[a])), key=lambda i: spans[a][i])
+            fa = axis_frac(axis, vmin, vmax, spans[a][j])
+            for k in (j - 1, j, j + 1):
+                if not (0 <= k < len(spans[b])):
+                    continue
+                fb = axis_frac(axis, vmin, vmax, spans[b][k])
+                if abs(fa - fb) >= PEAK_CLEARANCE:
+                    continue
+                target = fa + PEAK_CLEARANCE if fa + PEAK_CLEARANCE <= 1.0 else fa - PEAK_CLEARANCE
+                spans[b][k] = frac_value(axis, vmin, vmax, target)
+
+
 def generate_spec(seed: int) -> DashboardSpec:
     r = _rng(seed)
     # Bar values are multiples of 5 with a >=10 gap so ranking is never a tie
@@ -133,6 +182,10 @@ def generate_spec(seed: int) -> DashboardSpec:
             seq.append(max(vmin, min(vmax, base + drift + jitter)))
         seq[r.randrange(4, 9)] = min(vmax, max(seq) * r.uniform(1.02, 1.12))
         spans.append(seq)
+    # A peak is only readable if the other series does not run through it: two
+    # markers at the same height make the topmost-pixel oracle (and a human)
+    # unable to tell which value is on top. Keep the peak clear on both sides.
+    _separate_peaks(spans, axis, vmin, vmax)
     # Alternate which side of the peak the limit sits on, so "above"/"below"
     # is balanced by construction.
     # For "below" seeds, keep the peak well under the axis ceiling so a limit
@@ -142,6 +195,9 @@ def generate_spec(seed: int) -> DashboardSpec:
         if cur > vmax * 0.6:
             factor = (vmax * 0.55) / cur
             spans[0] = [max(vmin, v * factor) for v in spans[0]]
+    # The rescale above moves the peak, so re-clear it: otherwise A lands back
+    # on B at the same index and the peak marker is half-covered.
+    _separate_peaks(spans, axis, vmin, vmax)
     top = max(spans[0])
     if seed % 2 == 0:
         threshold = round(max(vmin + 10, top * r.uniform(0.72, 0.88)) / 5) * 5

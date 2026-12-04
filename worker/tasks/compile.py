@@ -1,17 +1,19 @@
 """Compile a world spec into typed visual tasks.
 
 Every task carries a constructive answer derived from the spec, plus a
-tolerance/tie rule. The oracle later re-derives the same answer from pixels.
+tolerance/tie rule. Compositional items also carry a program: a typed
+expression tree over readers that the pixel oracle evaluates hop by hop.
 """
 from __future__ import annotations
 
 import math
 import random
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
-from worker.world.spec import DashboardSpec, Panel
+from worker.tasks import ir
+from worker.world.spec import DashboardSpec
 
 Archetype = Literal[
     "bar_read",
@@ -22,6 +24,10 @@ Archetype = Literal[
     "line_peak",
     "threshold",
     "abstain",
+    "bar_above_peak",
+    "gauge_gated_rank",
+    "alarm_gated_lights",
+    "series_higher_peak",
 ]
 
 CAPABILITY = {
@@ -33,6 +39,10 @@ CAPABILITY = {
     "line_peak": "chart extraction",
     "threshold": "threshold judgement",
     "abstain": "abstention",
+    "bar_above_peak": "compositional",
+    "gauge_gated_rank": "compositional",
+    "alarm_gated_lights": "compositional",
+    "series_higher_peak": "compositional",
 }
 
 
@@ -40,7 +50,7 @@ class Task(BaseModel):
     id: str
     archetype: Archetype
     capability: str
-    difficulty: Literal["easy", "medium", "hard"]
+    difficulty: str | None = None
     question: str
     answer: str
     answer_type: Literal["number", "label", "abstain"]
@@ -50,6 +60,12 @@ class Task(BaseModel):
     image_key: str
     pair_id: str | None = None
     pair_role: Literal["base", "twin"] | None = None
+    program: dict[str, Any] | None = None
+    hops: list[dict[str, Any]] | None = None
+    depth: int = 1
+    split: str = "in-distribution"
+    variant: str = "clean"
+    frame: dict[str, Any] = {}
 
 
 def _pick(r: random.Random, options: list[str]) -> str:
@@ -91,6 +107,145 @@ def line_tolerance(spec: DashboardSpec, peak: float) -> float:
     return round(max(4.0, 1.5 * per_px), 1)
 
 
+def _composed_task(spec: DashboardSpec, seed: int, program: dict[str, Any], *, idx: int, question: str,
+                   archetype: Archetype, answer_type: Literal["number", "label"]) -> Task:
+    return Task(
+        id=f"{seed}-compose{idx}",
+        archetype=archetype,
+        capability="compositional",
+        question=question,
+        answer=ir.spec_answer(program, spec),
+        answer_type=answer_type,
+        spec_seed=seed,
+        image_key=f"{seed}",
+        program=program,
+        hops=ir.hop_list(program, spec),
+        depth=ir.depth(program),
+    )
+
+
+def _compose(spec: DashboardSpec, seed: int, r: random.Random) -> list[Task]:
+    """Up to two compositional items per spec, kept only if G7-effective.
+
+    Every template is built, then pruned: the item survives only when no
+    shortcut program reproduces its answer. A spec where the gauge happens to
+    be nominal would make the "is it critical" clause decorative, so that
+    candidate is dropped at generation time — the admission gate then rarely
+    has anything to reject, which is how a gate that can fail should look.
+    """
+    bar_labels = [b.label for b in spec.bars.items]
+    peak_a = max(spec.line.series[0].values)
+    peak_b = max(spec.line.series[1].values)
+    cands: list[tuple[str, dict[str, Any], str, str, float | None]] = []
+
+    cands.append(
+        (
+            "bar_above_peak",
+            {"op": "count_bars_above", "value": {"op": "line_peak", "series": "FLOW-A"},
+             "_prune": [{"op": "count_bars_above", "value": {"op": "const", "value": 50}}]},
+            _pick(
+                r,
+                [
+                    "How many of the six pumps read above the peak of the FLOW-A trend?",
+                    "Count the pump bars whose value exceeds the FLOW-A peak.",
+                ],
+            ),
+            "number",
+            None,
+        )
+    )
+    cands.append(
+        (
+            "series_higher_peak",
+            {
+                "op": "if",
+                "cond": {"op": "compare", "test": ">", "lhs": {"op": "line_peak", "series": "FLOW-A"},
+                         "rhs": {"op": "line_peak", "series": "FLOW-B"}},
+                "then": {"op": "line_peak", "series": "FLOW-A"},
+                "else": {"op": "line_peak", "series": "FLOW-B"},
+                "_prune": [{"op": "line_peak", "series": "FLOW-A"}],
+            },
+            _pick(
+                r,
+                [
+                    "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+                    "Take the series with the taller peak and read it, nearest 5.",
+                ],
+            ),
+            "number",
+            line_tolerance(spec, max(peak_a, peak_b)),
+        )
+    )
+    cands.append(
+        (
+            "gauge_gated_rank",
+            {
+                "op": "if",
+                "cond": {"op": "eq", "lhs": {"op": "gauge_zone"}, "rhs": {"op": "const", "value": "critical"}},
+                "then": {"op": "rank_bar", "order": "max"},
+                "else": {"op": "rank_bar", "order": "min"},
+            },
+            _pick(
+                r,
+                [
+                    "If the header pressure gauge is in the critical zone, name the pump with the highest throughput; otherwise name the pump with the lowest.",
+                    "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+                ],
+            ),
+            "label",
+            None,
+        )
+    )
+    cands.append(
+        (
+            "alarm_gated_lights",
+            {
+                "op": "if",
+                "cond": {"op": "compare", "test": ">", "lhs": {"op": "count_alarms", "severity": "CRIT"},
+                         "rhs": {"op": "count_alarms", "severity": "WARN"}},
+                "then": {"op": "count_lights"},
+                "else": {"op": "lights_off"},
+            },
+            _pick(
+                r,
+                [
+                    "If there are more CRIT alarms than WARN alarms, how many indicator lamps are lit? Otherwise, how many are dark?",
+                    "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+                ],
+            ),
+            "number",
+            None,
+        )
+    )
+
+    r.shuffle(cands)
+    out: list[Task] = []
+    for archetype, program, question, answer_type, tol in cands:
+        if len(out) == 2:
+            break
+        answer = ir.spec_answer(program, spec)
+        pruned = [ir.spec_answer(p, spec) for p in ir.prune(program, spec)]
+        if answer in pruned:
+            continue
+        task = _composed_task(
+            spec, seed, program, idx=len(out) + 1, question=question,
+            archetype=archetype, answer_type=answer_type,
+        )
+        task.tolerance = tol
+        out.append(task)
+    return out
+
+
+def frame_of(spec: DashboardSpec) -> dict[str, Any]:
+    return {
+        "bars_vmin": 0.0,
+        "bars_vmax": 100.0,
+        "line_vmin": float(spec.line.min_value),
+        "line_vmax": float(spec.line.max_value),
+        "line_scale": spec.line.axis,
+    }
+
+
 def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id: str | None = None) -> list[Task]:
     r = random.Random(seed * 7919 + 13)
     tasks: list[Task] = []
@@ -115,7 +270,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
         id=f"{seed}-bar",
         archetype="bar_read",
         capability=CAPABILITY["bar_read"],
-        difficulty="easy",
         question=_pick(
             r,
             [
@@ -134,7 +288,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
         id=f"{seed}-gauge",
         archetype="gauge_zone",
         capability=CAPABILITY["gauge_zone"],
-        difficulty="easy",
         question=gauge_question(spec, r),
         answer=zone_for(spec),
         answer_type="label",
@@ -147,7 +300,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             id=f"{seed}-lights",
             archetype="light_count",
             capability=CAPABILITY["light_count"],
-            difficulty="easy",
             question=_pick(
                 r,
                 [
@@ -167,7 +319,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             id=f"{seed}-alarms",
             archetype="alarm_count",
             capability=CAPABILITY["alarm_count"],
-            difficulty="medium",
             question=_pick(
                 r,
                 [
@@ -185,7 +336,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
     peak_a = max(spec.line.series[0].values)
     peak_b = max(spec.line.series[1].values)
     top = peak_a
-    second = peak_b
     span = spec.line.max_value - spec.line.min_value
     chart_choice = r.choice(["rank", "peak", "threshold"])
     if chart_choice == "threshold" and abs(top - spec.line.threshold) < 0.05 * span:
@@ -197,7 +347,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             id=f"{seed}-rank",
             archetype="bar_rank",
             capability=CAPABILITY["bar_rank"],
-            difficulty="medium",
             question=_pick(
                 r,
                 [
@@ -210,12 +359,10 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             ref={},
         )
     elif chart_choice == "peak":
-        peak = peak_a
         add(
             id=f"{seed}-peak",
             archetype="line_peak",
             capability=CAPABILITY["line_peak"],
-            difficulty="hard" if spec.line.axis == "log" else "medium",
             question=_pick(
                 r,
                 [
@@ -223,9 +370,9 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
                     "Read the highest point of the FLOW-A trend. Nearest 5.",
                 ],
             ),
-            answer=str(int(round(peak / 5) * 5)),
+            answer=str(int(round(top / 5) * 5)),
             answer_type="number",
-            tolerance=line_tolerance(spec, peak),
+            tolerance=line_tolerance(spec, top),
             ref={"series": "FLOW-A"},
         )
     else:
@@ -233,7 +380,6 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             id=f"{seed}-thresh",
             archetype="threshold",
             capability=CAPABILITY["threshold"],
-            difficulty="hard",
             question=_pick(
                 r,
                 [
@@ -245,6 +391,11 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             answer_type="label",
             ref={"series": "FLOW-A"},
         )
+
+    tasks.extend(_compose(spec, seed, r))
+    fr = frame_of(spec)
+    for t in tasks:
+        t.frame = fr
     return tasks
 
 
@@ -256,7 +407,6 @@ def abstain_task(spec: DashboardSpec, seed: int) -> Task:
         id=f"{seed}-absent",
         archetype="abstain",
         capability=CAPABILITY["abstain"],
-        difficulty="medium",
         question=(
             f"How many {sev} alarms are listed in the alarm table?"
             if r.random() < 0.5

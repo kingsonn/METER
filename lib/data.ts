@@ -15,8 +15,18 @@ export function pct(n: number, digits = 0): string {
   return `${(n * 100).toFixed(digits)}%`;
 }
 
+export function splitLabel(s: string): string {
+  const map: Record<string, string> = {
+    "in-distribution": "In-distribution",
+    "layout-shift": "Layout shift",
+    "axis-shift": "Axis shift",
+    "field-conditions": "Field conditions",
+  };
+  return map[s] ?? s;
+}
+
 export function card(t: Task): string {
-  return t.difficulty;
+  return t.split;
 }
 
 export function toneFor(rate: number): "ok" | "warn" | "crit" {
@@ -45,6 +55,10 @@ export function archetypeLabel(a: string): string {
     line_peak: "Series peak",
     threshold: "Threshold",
     abstain: "Abstain",
+    bar_above_peak: "Composite: count above peak",
+    series_higher_peak: "Composite: taller series",
+    gauge_gated_rank: "Composite: gauge-gated rank",
+    alarm_gated_lights: "Composite: alarm-gated lamps",
   };
   return map[a] ?? a;
 }
