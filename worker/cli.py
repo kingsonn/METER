@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import shutil
@@ -10,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from worker.gates.admission import GATES, balance, evaluate, first_failure
+from worker.gates.admission import GATES, balance, balance_shipped, evaluate, first_failure
 from worker.render.scene import H, W, render
 from worker.tasks.compile import Task, abstain_task, compile_tasks, frame_of
 from worker.tasks import ir
@@ -22,6 +23,16 @@ from worker.world.spec import DashboardSpec, generate_spec, twin_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
+
+
+def stable_seed(text: str) -> int:
+    """Process-independent seed for a task id.
+
+    ``str.__hash__`` is salted per interpreter, so seeding generation from it
+    made the shipped bundle depend on PYTHONHASHSEED. A digest is stable across
+    processes and machines.
+    """
+    return int.from_bytes(hashlib.sha256(text.encode()).digest()[:4], "big")
 
 
 def answer_for(spec: DashboardSpec, task: Task) -> str:
@@ -158,13 +169,20 @@ def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec,
     return m, twin, kind
 
 
-def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> dict[str, Any]:
+def build(
+    run_id: str,
+    n_specs: int,
+    run_seed: int,
+    fault_seeds: int = 12,
+    out_path: Path | None = None,
+    images_root: Path | None = None,
+) -> dict[str, Any]:
     rng = random.Random(run_seed)
-    img_dir = PUBLIC / "runs" / run_id
+    img_dir = (images_root or (PUBLIC / "runs")) / run_id
     if img_dir.exists():
         shutil.rmtree(img_dir)
     img_dir.mkdir(parents=True, exist_ok=True)
-    holdout_dir = ROOT / "worker" / "holdout"
+    holdout_dir = (images_root / "holdout") if images_root else (ROOT / "worker" / "holdout")
     if holdout_dir.exists():
         shutil.rmtree(holdout_dir)
     holdout_dir.mkdir(parents=True, exist_ok=True)
@@ -173,6 +191,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
     images: dict[str, tuple[bytes, dict[str, Any]]] = {}
     specs_by_image: dict[str, DashboardSpec] = {}
     gate_fail: Counter[str] = Counter()
+    drop_reason: dict[str, str] = {}
     rejects: list[dict[str, Any]] = []
     pairs: list[dict[str, Any]] = []
     gen_tasks: list[Task] = []
@@ -216,7 +235,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
         if twin_budget:
             for t in tasks:
                 try:
-                    twin_spec, twin_task, edit_kind = twin_for(spec, t, seed + t.id.__hash__() % 997)
+                    twin_spec, twin_task, edit_kind = twin_for(spec, t, seed + stable_seed(t.id) % 997)
                 except (ValueError, StopIteration):
                     continue
                 tp, tm = render(twin_spec)
@@ -266,7 +285,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
                     clone.id = f"{t.id}-ood"
                     clone.image_key = f"{seed}-d"
                     clone.pair_id = t.id
-                    clone.pair_role = "twin"
+                    clone.pair_role = "ood_clone"
                     clone.split = "field-conditions"
                     clone.variant = kind
                     gen_tasks.append(clone)
@@ -280,7 +299,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
                     clone.id = f"{t.id}-ood"
                     clone.image_key = f"{seed}-l"
                     clone.pair_id = t.id
-                    clone.pair_role = "twin"
+                    clone.pair_role = "ood_clone"
                     clone.split = "layout-shift"
                     gen_tasks.append(clone)
                     splits["layout-shift"] += 1
@@ -298,7 +317,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
                     clone.id = f"{t.id}-ood"
                     clone.image_key = f"{seed}-a"
                     clone.pair_id = t.id
-                    clone.pair_role = "twin"
+                    clone.pair_role = "ood_clone"
                     clone.split = "axis-shift"
                     clone.frame = fr
                     gen_tasks.append(clone)
@@ -308,7 +327,6 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
                 specs_by_image[f"{seed}-a"].line.axis = other
 
     # gate every candidate
-    tier_a_stat: Counter[str] = Counter()
     for task in gen_tasks:
         png, manifest = images[task.image_key]
         oracle: str | None = None
@@ -339,7 +357,6 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
                     prov["tier_a"] = str(exc)[:80]
             else:
                 tier_a = "not-covered"
-        tier_a_stat[tier_a] += 1
 
         texts = [e for e in manifest["elements"] if e["kind"] == "text"]
         rec = {
@@ -372,7 +389,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
         fail = first_failure(results)
         if fail is not None:
             rec["status"] = "rejected"
-            gate_fail[fail.gate] += 1
+            drop_reason[task.id] = fail.gate
             rejects.append({"task_id": task.id, "archetype": task.archetype, "gate": fail.gate, "detail": fail.detail})
         else:
             candidates.append((task, rec))
@@ -386,7 +403,7 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             twin_t, _ = admitted_map[p["twin"]]
             if base_t.answer == twin_t.answer:
                 drop.update({p["base"], p["twin"]})
-                gate_fail["G4"] += 2
+                drop_reason[p["base"]] = drop_reason[p["twin"]] = "G4"
                 rejects.append(
                     {
                         "task_id": p["base"],
@@ -399,18 +416,31 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
     kept_tasks = [t for t, rec in candidates if t.id not in drop]
     kept_recs = {rec["id"]: rec for t, rec in candidates if t.id not in drop}
 
-    # answer balance per archetype — twins follow their base rather than being
-    # re-sampled, so a pair is either shipped whole or not at all.
-    base_tasks = [t for t in kept_tasks if t.pair_role != "twin"]
-    twin_tasks = [t for t in kept_tasks if t.pair_role == "twin"]
+    # answer balance per archetype — twins and OOD clones follow their base
+    # rather than being re-sampled, so a pair is either shipped whole or not at all.
+    base_tasks = [t for t in kept_tasks if t.pair_role not in ("twin", "ood_clone")]
+    followers = [t for t in kept_tasks if t.pair_role in ("twin", "ood_clone")]
     balanced, balance_rejects = balance(base_tasks)
     for br in balance_rejects:
-        gate_fail["G5"] += 1
+        drop_reason[br["task_id"]] = "G5"
         rejects.append(
             {"task_id": br["task_id"], "archetype": br["archetype"], "gate": "G5", "detail": br["detail"]}
         )
     kept_ids = {t.id for t in balanced}
-    kept_ids |= {t.id for t in twin_tasks if t.pair_id in kept_ids}
+    kept_ids |= {t.id for t in followers if t.pair_id in kept_ids}
+    # Twins and clones can push a shipped archetype past the cap that was applied
+    # to its bases, so re-check the assembled set and drop whole pairs to fix it.
+    kept_ids, shipped_rejects = balance_shipped([t for t in kept_tasks if t.id in kept_ids])
+    for br in shipped_rejects:
+        drop_reason[br["task_id"]] = "G5"
+        rejects.append(
+            {"task_id": br["task_id"], "archetype": br["archetype"], "gate": "G5", "detail": br["detail"]}
+        )
+    # a follower whose base was dropped leaves with it: attribute it to the same
+    # gate so the per-gate reject counts add up to the number of dropped tasks.
+    for t in kept_tasks:
+        if t.id not in kept_ids and t.id not in drop_reason:
+            drop_reason[t.id] = drop_reason.get(t.pair_id or "", "G5")
     balanced = [t for t in kept_tasks if t.id in kept_ids]
     for tid in kept_recs:
         if tid not in kept_ids:
@@ -446,10 +476,26 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
     admitted = len(tasks_out)
 
     # duplicate check across the published set
-    idx = {k: dhash(png) for k, (png, _m) in images.items() if any(r["image"].endswith(f"/{k}.png") for r in tasks_out)}
+    published_keys = {k for k in images if any(r["image"].endswith(f"/{k}.png") for r in tasks_out)}
+    idx = {k: dhash(images[k][0]) for k in published_keys}
     dupes = near_duplicates(idx, threshold=3)
-    holdout_index = {k: v for k, v in holdout_hashes.items()}
 
+    # holdout isolation: an item whose image is within dhash <= 3 of a published
+    # image is not a contamination control, so it leaves the private split.
+    published_hashes = list(idx.values())
+    holdout_index = {
+        k: h for k, h in holdout_hashes.items() if not any(hamming(h, v) <= 3 for v in published_hashes)
+    }
+    if len(holdout_index) != len(holdout_hashes):
+        kept_specs = {t["image"].rsplit(".", 1)[0] for t in holdout_tasks if t["id"] in holdout_index}
+        for png in holdout_dir.glob("*.png"):
+            if png.stem not in kept_specs:
+                png.unlink()
+        holdout_tasks = [t for t in holdout_tasks if t["id"] in holdout_index]
+
+    # one ledger for every dropped task: the per-gate counts, the total and the
+    # published log all come from it, so they reconcile by construction.
+    gate_fail = Counter(drop_reason.values())
     gates = []
     for gid, name in GATES:
         if gid == "G6":
@@ -472,6 +518,8 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             "seed": run_seed,
             "specs": n_specs,
             "candidates": total,
+            "images": len(published_keys),
+            "images_rendered": len(images),
             "admitted": admitted,
             "yield": round(admitted / total, 3) if total else 0.0,
             "oracle_agreement": round(
@@ -482,20 +530,17 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
             "pairs": len(surviving_pairs),
             "abstain_items": by_arch.get("abstain", 0),
             "fault": fault,
-            "tier_a": {
-                "agree": tier_a_stat.get("agree", 0),
-                "differs": tier_a_stat.get("differs", 0),
-                "unreadable": tier_a_stat.get("unreadable", 0),
-                "not_covered": tier_a_stat.get("not-covered", 0),
-                "sampled": tier_a_stat.get("agree", 0) + tier_a_stat.get("differs", 0),
-                "scope": "sample: specs whose seed % 4 == 0; panel hint + axis frame only",
-            },
-            "duplicates": {"n": len(dupes), "near_pairs": dupes[:10], "threshold": 3},
+            "tier_a": _tier_a_summary(tasks_out),
+            "duplicates": _duplicate_summary(dupes, surviving_pairs, tasks_out),
             "holdout": {
-                "n_specs": (n_specs // 5),
+                "n_specs": n_specs // 5,
                 "n_items": len(holdout_tasks),
+                "excluded_near_duplicate": len(holdout_hashes) - len(holdout_index),
                 "location": "worker/holdout (not published)",
-                "overlap": len([1 for h in holdout_index.values() if any(hamming(h, v) <= 3 for v in idx.values())]),
+                "overlap": len(
+                    [1 for h in holdout_index.values() if any(hamming(h, v) <= 3 for v in idx.values())]
+                ),
+                "max_hamming": 3,
             },
             "splits": dict(by_split),
             "eval": None,
@@ -512,19 +557,19 @@ def build(run_id: str, n_specs: int, run_seed: int, fault_seeds: int = 12) -> di
         },
         "tasks": tasks_out,
         "pairs": surviving_pairs,
-        "rejected": [
-            {"task_id": r["task_id"], "archetype": r["archetype"], "gate": r["gate"], "detail": r["detail"]}
-            for r in rejects[:80]
-        ],
+        "rejected": _reject_sample(rejects),
     }
-    (ROOT / "worker" / "holdout" / "index.json").write_text(
-        json.dumps({"items": holdout_tasks, "hashes": holdout_hashes}, indent=1)
+    bundle["run"]["rejected_total"] = len(drop_reason)
+    bundle["run"]["rejected_published"] = len(bundle["rejected"])
+    (holdout_dir / "index.json").write_text(
+        json.dumps({"items": holdout_tasks, "hashes": holdout_index}, indent=1)
     )
     try:
-        bundle["run"]["audit"] = audit_sheet(bundle, ROOT / "public" / "data" / "audit")
+        audit_dir = (out_path.parent / "audit") if out_path else (PUBLIC / "data" / "audit")
+        bundle["run"]["audit"] = audit_sheet(bundle, audit_dir)
     except (KeyError, ValueError):
         bundle["run"]["audit"] = None
-    write_bundle(bundle)
+    write_bundle(bundle, out_path)
     return bundle
 
 
@@ -534,10 +579,37 @@ def _gate_detail(gid: str) -> str:
         "G2": "Every hop's evidence present, unclipped, and the oracle can read it",
         "G3": "Constructed answer equals pixel-derived answer within tolerance",
         "G4": "Minimal-edit twin flips the answer",
-        "G5": "No single answer exceeds 45% of its archetype",
+        "G5": "No single answer exceeds max(2 items, 45% of its archetype)",
         "G6": "Text-only accuracy must stay near chance",
         "G7": "No pruned program (drop a clause / force the other branch) reproduces the answer",
     }.get(gid, "")
+
+
+def _reject_sample(rejects: list[dict[str, Any]], per_gate: int = 12) -> list[dict[str, Any]]:
+    """A published log that keeps every gate visible.
+
+    A flat cut put G5 rows past the end, so the board showed no G5 reason at all.
+    Round-robin across gates keeps the first rows representative of every gate,
+    then a per-gate cap bounds the total.
+    """
+    by_gate: dict[str, list[dict[str, Any]]] = {}
+    for r in rejects:
+        by_gate.setdefault(r["gate"], []).append(r)
+    queues = {gid: by_gate[gid][:per_gate] for gid in sorted(by_gate)}
+    out: list[dict[str, Any]] = []
+    while any(queues.values()):
+        for gid in sorted(queues):
+            if queues[gid]:
+                r = queues[gid].pop(0)
+                out.append(
+                    {
+                        "task_id": r["task_id"],
+                        "archetype": r["archetype"],
+                        "gate": r["gate"],
+                        "detail": r["detail"],
+                    }
+                )
+    return out
 
 
 def _reject_summary(rejects: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -557,8 +629,54 @@ def _reject_summary(rejects: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return out
 
 
-def write_bundle(bundle: dict[str, Any]) -> Path:
-    path = PUBLIC / "data" / "run.json"
+def _tier_a_summary(tasks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Tier-A agreement measured on the shipped set, with its coverage ratio."""
+    counts = Counter(t["tier_a"] for t in tasks)
+    agree = counts.get("agree", 0)
+    differs = counts.get("differs", 0)
+    compared = agree + differs
+    return {
+        "agree": agree,
+        "differs": differs,
+        "unreadable": counts.get("unreadable", 0),
+        "not_covered": counts.get("not-covered", 0),
+        "not_sampled": counts.get("not-sampled", 0),
+        "compared": compared,
+        "admitted": len(tasks),
+        "coverage": round(compared / len(tasks), 3) if tasks else 0.0,
+        "scope": "shipped tasks; sample of specs whose seed % 4 == 0; panel hint + axis frame only",
+    }
+
+
+def _duplicate_summary(
+    dupes: list[dict[str, Any]], pairs: list[dict[str, Any]], tasks: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Near-duplicate report that states what the sample is and what it means.
+
+    ``dupes`` keys are image stems; ``pairs`` holds task ids. Map pairs through
+    each task's published image so the two namespaces can be compared.
+    """
+    stem = {t["id"]: Path(t["image"]).stem for t in tasks}
+    pair_keys = {
+        frozenset((stem[p["base"]], stem[p["twin"]]))
+        for p in pairs
+        if p["base"] in stem and p["twin"] in stem
+    }
+    confirmed = [d for d in dupes if frozenset((d["a"], d["b"])) in pair_keys]
+    return {
+        "n": len(dupes),
+        "threshold": 3,
+        "published_pairs": len(confirmed),
+        "not_published_pairs": len(dupes) - len(confirmed),
+        "sample": dupes[:10],
+        "sample_of": f"first {min(10, len(dupes))} of {len(dupes)}",
+        "enforced": False,
+        "note": "reported only: no gate rejects a near-duplicate image",
+    }
+
+
+def write_bundle(bundle: dict[str, Any], path: Path | None = None) -> Path:
+    path = path or (PUBLIC / "data" / "run.json")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(bundle, indent=1))
     return path
@@ -572,9 +690,18 @@ def main() -> None:
     b.add_argument("--specs", type=int, default=210)
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--fault-seeds", type=int, default=12)
+    b.add_argument("--out", type=Path, default=None, help="bundle path (default public/data/run.json)")
+    b.add_argument("--images-dir", type=Path, default=None, help="image root (default public/runs)")
     args = ap.parse_args()
     if args.cmd == "build":
-        bundle = build(args.run_id, args.specs, args.seed, args.fault_seeds)
+        bundle = build(
+            args.run_id,
+            args.specs,
+            args.seed,
+            args.fault_seeds,
+            out_path=args.out,
+            images_root=args.images_dir,
+        )
         r = bundle["run"]
         print(
             json.dumps(

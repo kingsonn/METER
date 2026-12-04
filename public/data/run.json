@@ -2,14 +2,16 @@
  "run": {
   "id": "run-08",
   "label": "RUN 08",
-  "created_at": "2026-12-03T22:34:56+00:00",
+  "created_at": "2026-12-04T09:56:57+00:00",
   "seed": 8,
   "specs": 240,
   "candidates": 2299,
-  "admitted": 1973,
-  "yield": 0.858,
+  "images": 1096,
+  "images_rendered": 1251,
+  "admitted": 1971,
+  "yield": 0.857,
   "oracle_agreement": 1.0,
-  "pairs": 853,
+  "pairs": 854,
   "abstain_items": 27,
   "fault": {
    "mutations": 72,
@@ -58,16 +60,22 @@
    ]
   },
   "tier_a": {
-   "agree": 341,
-   "differs": 15,
-   "unreadable": 4,
-   "not_covered": 180,
-   "sampled": 356,
-   "scope": "sample: specs whose seed % 4 == 0; panel hint + axis frame only"
+   "agree": 266,
+   "differs": 10,
+   "unreadable": 1,
+   "not_covered": 177,
+   "not_sampled": 1517,
+   "compared": 276,
+   "admitted": 1971,
+   "coverage": 0.14,
+   "scope": "shipped tasks; sample of specs whose seed % 4 == 0; panel hint + axis frame only"
   },
   "duplicates": {
-   "n": 2984,
-   "near_pairs": [
+   "n": 2994,
+   "threshold": 3,
+   "published_pairs": 771,
+   "not_published_pairs": 2223,
+   "sample": [
     {
      "a": "8000",
      "b": "8000-t-alarm_count",
@@ -119,19 +127,23 @@
      "distance": 1
     }
    ],
-   "threshold": 3
+   "sample_of": "first 10 of 2994",
+   "enforced": false,
+   "note": "reported only: no gate rejects a near-duplicate image"
   },
   "holdout": {
    "n_specs": 48,
-   "n_items": 288,
+   "n_items": 234,
+   "excluded_near_duplicate": 54,
    "location": "worker/holdout (not published)",
-   "overlap": 54
+   "overlap": 0,
+   "max_hamming": 3
   },
   "splits": {
-   "in-distribution": 1894,
+   "in-distribution": 1893,
    "field-conditions": 41,
    "layout-shift": 32,
-   "axis-shift": 6
+   "axis-shift": 5
   },
   "eval": null,
   "baseline": null,
@@ -139,6 +151,8 @@
    1200,
    760
   ],
+  "rejected_total": 328,
+  "rejected_published": 59,
   "audit": {
    "sheet": "data/audit/audit-sheet.csv",
    "n": 30,
@@ -161,20 +175,20 @@
   {
    "id": "G3",
    "name": "Dual provenance",
-   "rejected": 22,
+   "rejected": 24,
    "detail": "Constructed answer equals pixel-derived answer within tolerance"
   },
   {
    "id": "G4",
    "name": "Discrimination",
-   "rejected": 212,
+   "rejected": 217,
    "detail": "Minimal-edit twin flips the answer"
   },
   {
    "id": "G5",
    "name": "Answer balance",
-   "rejected": 28,
-   "detail": "No single answer exceeds 45% of its archetype"
+   "rejected": 48,
+   "detail": "No single answer exceeds max(2 items, 45% of its archetype)"
   },
   {
    "id": "G6",
@@ -252,7 +266,7 @@
   },
   {
    "gate": "G3",
-   "count": 22,
+   "count": 21,
    "examples": [
     {
      "task_id": "8013-compose2-t",
@@ -273,10 +287,10 @@
      "detail": "constructed PUMP-D / oracle PUMP-E"
     },
     {
-     "task_id": "8041-compose2-t",
-     "archetype": "gauge_gated_rank",
+     "task_id": "8041-peak-t",
+     "archetype": "line_peak",
      "gate": "G3",
-     "detail": "constructed PUMP-E / oracle PUMP-F"
+     "detail": "constructed 80 / oracle 85 / delta 5.00 (tol 4.0)"
     }
    ]
   },
@@ -312,7 +326,7 @@
   },
   {
    "gate": "G5",
-   "count": 28,
+   "count": 30,
    "examples": [
     {
      "task_id": "8140-alarms",
@@ -419,13 +433,13 @@
    },
    {
     "name": "threshold",
-    "n": 6
+    "n": 4
    }
   ],
   "depths": [
    {
     "name": "1-hop",
-    "n": 1365
+    "n": 1363
    },
    {
     "name": "2-hop",
@@ -467,13 +481,13 @@
    },
    {
     "name": "threshold judgement",
-    "n": 6
+    "n": 4
    }
   ],
   "splits": [
    {
     "name": "in-distribution",
-    "n": 1894
+    "n": 1893
    },
    {
     "name": "field-conditions",
@@ -485,7 +499,7 @@
    },
    {
     "name": "axis-shift",
-    "n": 6
+    "n": 5
    }
   ]
  },
@@ -2050,7 +2064,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8027-d.png",
    "pair_id": "8027-alarms",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "1",
     "oracle": "1",
@@ -2107,7 +2121,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8090-d.png",
    "pair_id": "8090-alarms",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "2",
     "oracle": "2",
@@ -9958,7 +9972,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "1",
     "oracle": "1",
@@ -10034,7 +10048,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8027-d.png",
    "pair_id": "8027-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "1",
     "oracle": "1",
@@ -10110,7 +10124,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8216-d.png",
    "pair_id": "8216-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "4",
     "oracle": "4",
@@ -20091,7 +20105,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "2",
     "oracle": "2",
@@ -25489,7 +25503,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-rank",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-B",
     "oracle": "PUMP-B",
@@ -25546,7 +25560,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8090-d.png",
    "pair_id": "8090-rank",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-E",
     "oracle": "PUMP-E",
@@ -32899,7 +32913,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8011-l.png",
    "pair_id": "8011-rank",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-F",
     "oracle": "PUMP-F",
@@ -32956,7 +32970,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8060-l.png",
    "pair_id": "8060-rank",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-C",
     "oracle": "PUMP-C",
@@ -33013,7 +33027,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8102-l.png",
    "pair_id": "8102-rank",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -33070,7 +33084,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "75",
     "oracle": "75",
@@ -33127,7 +33141,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8027-d.png",
    "pair_id": "8027-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "10",
     "oracle": "10",
@@ -33184,7 +33198,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8048-d.png",
    "pair_id": "8048-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "45",
     "oracle": "45",
@@ -33241,7 +33255,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "95",
     "oracle": "95",
@@ -33298,7 +33312,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8090-d.png",
    "pair_id": "8090-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "70",
     "oracle": "70",
@@ -33355,7 +33369,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8132-d.png",
    "pair_id": "8132-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "30",
     "oracle": "30",
@@ -33412,7 +33426,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8153-d.png",
    "pair_id": "8153-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "25",
     "oracle": "25",
@@ -33469,7 +33483,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8216-d.png",
    "pair_id": "8216-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "55",
     "oracle": "55",
@@ -53761,7 +53775,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8011-l.png",
    "pair_id": "8011-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "55",
     "oracle": "55",
@@ -53818,7 +53832,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8018-l.png",
    "pair_id": "8018-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "95",
     "oracle": "95",
@@ -53875,7 +53889,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8060-l.png",
    "pair_id": "8060-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "70",
     "oracle": "70",
@@ -53932,7 +53946,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8081-l.png",
    "pair_id": "8081-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "30",
     "oracle": "30",
@@ -53989,7 +54003,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8088-l.png",
    "pair_id": "8088-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "55",
     "oracle": "55",
@@ -54046,7 +54060,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8102-l.png",
    "pair_id": "8102-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "70",
     "oracle": "70",
@@ -54103,7 +54117,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8165-l.png",
    "pair_id": "8165-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "75",
     "oracle": "75",
@@ -54160,7 +54174,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8186-l.png",
    "pair_id": "8186-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "40",
     "oracle": "40",
@@ -54217,7 +54231,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8207-l.png",
    "pair_id": "8207-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "75",
     "oracle": "75",
@@ -54274,7 +54288,7 @@
    "tolerance": 3.0,
    "image": "/runs/run-08/8228-l.png",
    "pair_id": "8228-bar",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "45",
     "oracle": "45",
@@ -54344,7 +54358,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-B",
     "oracle": "PUMP-B",
@@ -54414,7 +54428,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8027-d.png",
    "pair_id": "8027-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -54484,7 +54498,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8048-d.png",
    "pair_id": "8048-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -54554,7 +54568,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-F",
     "oracle": "PUMP-F",
@@ -54624,7 +54638,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8090-d.png",
    "pair_id": "8090-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-E",
     "oracle": "PUMP-E",
@@ -54694,7 +54708,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8132-d.png",
    "pair_id": "8132-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-F",
     "oracle": "PUMP-F",
@@ -54764,7 +54778,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8153-d.png",
    "pair_id": "8153-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-C",
     "oracle": "PUMP-C",
@@ -71564,7 +71578,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8011-l.png",
    "pair_id": "8011-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-C",
     "oracle": "PUMP-C",
@@ -71634,7 +71648,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8018-l.png",
    "pair_id": "8018-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-F",
     "oracle": "PUMP-F",
@@ -71704,7 +71718,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8060-l.png",
    "pair_id": "8060-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-C",
     "oracle": "PUMP-C",
@@ -71774,7 +71788,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8081-l.png",
    "pair_id": "8081-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -71844,7 +71858,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8088-l.png",
    "pair_id": "8088-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -71914,7 +71928,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8102-l.png",
    "pair_id": "8102-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-A",
     "oracle": "PUMP-A",
@@ -71984,7 +71998,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8165-l.png",
    "pair_id": "8165-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-C",
     "oracle": "PUMP-C",
@@ -72054,7 +72068,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8207-l.png",
    "pair_id": "8207-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-F",
     "oracle": "PUMP-F",
@@ -72124,7 +72138,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8228-l.png",
    "pair_id": "8228-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "PUMP-D",
     "oracle": "PUMP-D",
@@ -72181,7 +72195,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -72238,7 +72252,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8027-d.png",
    "pair_id": "8027-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -72295,7 +72309,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8048-d.png",
    "pair_id": "8048-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "warning",
     "oracle": "warning",
@@ -72352,7 +72366,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "nominal",
     "oracle": "nominal",
@@ -72409,7 +72423,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8090-d.png",
    "pair_id": "8090-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -72466,7 +72480,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8132-d.png",
    "pair_id": "8132-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -72523,7 +72537,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8153-d.png",
    "pair_id": "8153-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "warning",
     "oracle": "warning",
@@ -72580,7 +72594,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8216-d.png",
    "pair_id": "8216-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -72690,18 +72704,18 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8000-t-gauge_zone.png",
    "pair_id": "8000-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -72721,7 +72735,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -72976,15 +72990,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8003-t-gauge_zone.png",
    "pair_id": "8003-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -73006,7 +73020,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -73204,15 +73218,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8006-t-gauge_zone.png",
    "pair_id": "8006-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -73234,7 +73248,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -73720,18 +73734,18 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8012-t-gauge_zone.png",
    "pair_id": "8012-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true,
-    "tier_a": "warning"
+    "tier_a": "nominal"
    },
    "tier_a": "agree",
    "checks": [
@@ -73751,7 +73765,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -73949,15 +73963,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8015-t-gauge_zone.png",
    "pair_id": "8015-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -73979,7 +73993,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -75036,15 +75050,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8027-t-gauge_zone.png",
    "pair_id": "8027-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -75066,7 +75080,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -75781,18 +75795,18 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8036-t-gauge_zone.png",
    "pair_id": "8036-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true,
-    "tier_a": "warning"
+    "tier_a": "nominal"
    },
    "tier_a": "agree",
    "checks": [
@@ -75812,7 +75826,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -76296,15 +76310,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8042-t-gauge_zone.png",
    "pair_id": "8042-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -76326,7 +76340,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -77439,15 +77453,15 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8057-t-gauge_zone.png",
    "pair_id": "8057-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -77469,7 +77483,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -77668,18 +77682,18 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8060-t-gauge_zone.png",
    "pair_id": "8060-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -77699,7 +77713,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -78182,15 +78196,15 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8066-t-gauge_zone.png",
    "pair_id": "8066-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -78212,7 +78226,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -78755,18 +78769,18 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8072-t-gauge_zone.png",
    "pair_id": "8072-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -78786,7 +78800,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -79271,15 +79285,15 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8078-t-gauge_zone.png",
    "pair_id": "8078-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -79301,7 +79315,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -79501,15 +79515,15 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8081-t-gauge_zone.png",
    "pair_id": "8081-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -79531,7 +79545,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -80760,18 +80774,18 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8096-t-gauge_zone.png",
    "pair_id": "8096-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true,
-    "tier_a": "warning"
+    "tier_a": "nominal"
    },
    "tier_a": "agree",
    "checks": [
@@ -80791,7 +80805,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -81561,15 +81575,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8105-t-gauge_zone.png",
    "pair_id": "8105-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -81591,7 +81605,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -82133,15 +82147,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8111-t-gauge_zone.png",
    "pair_id": "8111-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -82163,7 +82177,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -84194,15 +84208,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8135-t-gauge_zone.png",
    "pair_id": "8135-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -84224,7 +84238,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -86713,15 +86727,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8165-t-gauge_zone.png",
    "pair_id": "8165-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -86743,7 +86757,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -87056,18 +87070,18 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8168-t-gauge_zone.png",
    "pair_id": "8168-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true,
-    "tier_a": "warning"
+    "tier_a": "nominal"
    },
    "tier_a": "agree",
    "checks": [
@@ -87087,7 +87101,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -88088,18 +88102,18 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8180-t-gauge_zone.png",
    "pair_id": "8180-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -88119,7 +88133,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -88602,15 +88616,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8186-t-gauge_zone.png",
    "pair_id": "8186-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -88632,7 +88646,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -89175,18 +89189,18 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8192-t-gauge_zone.png",
    "pair_id": "8192-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -89206,7 +89220,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -89807,15 +89821,15 @@
    "hops": null,
    "program": null,
    "question": "Is the header pressure gauge nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8201-t-gauge_zone.png",
    "pair_id": "8201-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -89837,7 +89851,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -90436,15 +90450,15 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8210-t-gauge_zone.png",
    "pair_id": "8210-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -90466,7 +90480,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -90952,18 +90966,18 @@
    "hops": null,
    "program": null,
    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8216-t-gauge_zone.png",
    "pair_id": "8216-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true,
-    "tier_a": "nominal"
+    "tier_a": "warning"
    },
    "tier_a": "agree",
    "checks": [
@@ -90983,7 +90997,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -91468,15 +91482,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8222-t-gauge_zone.png",
    "pair_id": "8222-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -91498,7 +91512,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -91696,15 +91710,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "warning",
+   "answer": "nominal",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8225-t-gauge_zone.png",
    "pair_id": "8225-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "warning",
-    "oracle": "warning",
+    "constructed": "nominal",
+    "oracle": "nominal",
     "delta": 0,
     "agrees": true
    },
@@ -91726,7 +91740,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed warning / oracle warning"
+     "detail": "constructed nominal / oracle nominal"
     },
     {
      "gate": "G7",
@@ -92211,15 +92225,15 @@
    "hops": null,
    "program": null,
    "question": "Classify the header pressure gauge: nominal, warning or critical.",
-   "answer": "nominal",
+   "answer": "warning",
    "answer_type": "label",
    "tolerance": null,
    "image": "/runs/run-08/8231-t-gauge_zone.png",
    "pair_id": "8231-gauge",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "nominal",
-    "oracle": "nominal",
+    "constructed": "warning",
+    "oracle": "warning",
     "delta": 0,
     "agrees": true
    },
@@ -92241,7 +92255,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed nominal / oracle nominal"
+     "detail": "constructed warning / oracle warning"
     },
     {
      "gate": "G7",
@@ -92961,7 +92975,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8011-l.png",
    "pair_id": "8011-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "warning",
     "oracle": "warning",
@@ -93018,7 +93032,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8018-l.png",
    "pair_id": "8018-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93075,7 +93089,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8060-l.png",
    "pair_id": "8060-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93132,7 +93146,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8081-l.png",
    "pair_id": "8081-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93189,7 +93203,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8088-l.png",
    "pair_id": "8088-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "nominal",
     "oracle": "nominal",
@@ -93246,7 +93260,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8102-l.png",
    "pair_id": "8102-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93303,7 +93317,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8165-l.png",
    "pair_id": "8165-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93360,7 +93374,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8186-l.png",
    "pair_id": "8186-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93417,7 +93431,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8207-l.png",
    "pair_id": "8207-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "critical",
     "oracle": "critical",
@@ -93474,7 +93488,7 @@
    "tolerance": null,
    "image": "/runs/run-08/8228-l.png",
    "pair_id": "8228-gauge",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "warning",
     "oracle": "warning",
@@ -93531,7 +93545,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "5",
     "oracle": "5",
@@ -93588,7 +93602,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8048-d.png",
    "pair_id": "8048-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "3",
     "oracle": "3",
@@ -93645,7 +93659,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8055-d.png",
    "pair_id": "8055-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "4",
     "oracle": "4",
@@ -93702,7 +93716,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8132-d.png",
    "pair_id": "8132-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "2",
     "oracle": "2",
@@ -93759,7 +93773,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8153-d.png",
    "pair_id": "8153-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "3",
     "oracle": "3",
@@ -93816,7 +93830,7 @@
    "tolerance": 0.0,
    "image": "/runs/run-08/8216-d.png",
    "pair_id": "8216-lights",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "2",
     "oracle": "2",
@@ -106244,7 +106258,7 @@
    "tolerance": 4.0,
    "image": "/runs/run-08/8117-a.png",
    "pair_id": "8117-peak",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "55",
     "oracle": "55",
@@ -106287,63 +106301,6 @@
    "status": "admitted"
   },
   {
-   "id": "8138-peak-ood",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "axis-shift",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "500",
-   "answer_type": "number",
-   "tolerance": 13.3,
-   "image": "/runs/run-08/8138-a.png",
-   "pair_id": "8138-peak",
-   "pair_role": "twin",
-   "provenance": {
-    "constructed": "500",
-    "oracle": "500",
-    "delta": 0.0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 500 / oracle 500 / delta 0.00 (tol 13.3)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 73,
-    "labels": 59,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
    "id": "8222-peak-ood",
    "archetype": "line_peak",
    "capability": "chart extraction",
@@ -106358,7 +106315,7 @@
    "tolerance": 8.1,
    "image": "/runs/run-08/8222-a.png",
    "pair_id": "8222-peak",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "305",
     "oracle": "305",
@@ -106415,7 +106372,7 @@
    "tolerance": 4.0,
    "image": "/runs/run-08/8006-d.png",
    "pair_id": "8006-peak",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "80",
     "oracle": "80",
@@ -106638,15 +106595,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "100",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8006-t-line_peak.png",
    "pair_id": "8006-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "100",
-    "oracle": "100",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -106668,7 +106625,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -106809,15 +106766,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8013-t-line_peak.png",
    "pair_id": "8013-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -106839,7 +106796,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -106923,15 +106880,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "95",
+   "answer": "100",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8018-t-line_peak.png",
    "pair_id": "8018-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "95",
-    "oracle": "95",
+    "constructed": "100",
+    "oracle": "100",
     "delta": 0.0,
     "agrees": true
    },
@@ -106953,7 +106910,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 95 / oracle 95 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -107037,15 +106994,15 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "85",
+   "answer": "60",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8021-t-line_peak.png",
    "pair_id": "8021-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "85",
-    "oracle": "85",
+    "constructed": "60",
+    "oracle": "60",
     "delta": 0.0,
     "agrees": true
    },
@@ -107067,7 +107024,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -107437,18 +107394,18 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "100",
+   "answer": "90",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8032-t-line_peak.png",
    "pair_id": "8032-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "100",
-    "oracle": "100",
+    "constructed": "90",
+    "oracle": "90",
     "delta": 0.0,
     "agrees": true,
-    "tier_a": "100"
+    "tier_a": "90"
    },
    "tier_a": "agree",
    "checks": [
@@ -107468,7 +107425,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 90 / oracle 90 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -107553,18 +107510,18 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "500",
+   "answer": "460",
    "answer_type": "number",
    "tolerance": 11.6,
    "image": "/runs/run-08/8036-t-line_peak.png",
    "pair_id": "8036-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "500",
-    "oracle": "500",
-    "delta": 0.0,
+    "constructed": "460",
+    "oracle": "465",
+    "delta": 5.0,
     "agrees": true,
-    "tier_a": "475"
+    "tier_a": "465"
    },
    "tier_a": "differs",
    "checks": [
@@ -107584,7 +107541,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 500 / oracle 500 / delta 0.00 (tol 11.6)"
+     "detail": "constructed 460 / oracle 465 / delta 5.00 (tol 11.6)"
     },
     {
      "gate": "G7",
@@ -107673,8 +107630,8 @@
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8041.png",
-   "pair_id": "8041-peak",
-   "pair_role": "base",
+   "pair_id": null,
+   "pair_role": null,
    "provenance": {
     "constructed": "55",
     "oracle": "55",
@@ -107700,63 +107657,6 @@
      "name": "Dual provenance",
      "passed": true,
      "detail": "constructed 55 / oracle 55 / delta 0.00 (tol 4.0)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 73,
-    "labels": 59,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
-   "id": "8041-peak-t",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "60",
-   "answer_type": "number",
-   "tolerance": 4.0,
-   "image": "/runs/run-08/8041-t-line_peak.png",
-   "pair_id": "8041-peak",
-   "pair_role": "twin",
-   "provenance": {
-    "constructed": "60",
-    "oracle": "60",
-    "delta": 0.0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -108126,16 +108026,16 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "475",
+   "answer": "500",
    "answer_type": "number",
    "tolerance": 12.0,
    "image": "/runs/run-08/8066-t-line_peak.png",
    "pair_id": "8066-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "475",
-    "oracle": "485",
-    "delta": 10.0,
+    "constructed": "500",
+    "oracle": "500",
+    "delta": 0.0,
     "agrees": true
    },
    "tier_a": "not-sampled",
@@ -108156,7 +108056,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 475 / oracle 485 / delta 10.00 (tol 12.0)"
+     "detail": "constructed 500 / oracle 500 / delta 0.00 (tol 12.0)"
     },
     {
      "gate": "G7",
@@ -108873,15 +108773,15 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8107-t-line_peak.png",
    "pair_id": "8107-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -108903,7 +108803,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -108987,15 +108887,15 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8117-t-line_peak.png",
    "pair_id": "8117-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -109017,7 +108917,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -109158,15 +109058,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "310",
+   "answer": "430",
    "answer_type": "number",
    "tolerance": 7.6,
    "image": "/runs/run-08/8123-t-line_peak.png",
    "pair_id": "8123-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "310",
-    "oracle": "315",
+    "constructed": "430",
+    "oracle": "435",
     "delta": 5.0,
     "agrees": true
    },
@@ -109188,7 +109088,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 310 / oracle 315 / delta 5.00 (tol 7.6)"
+     "detail": "constructed 430 / oracle 435 / delta 5.00 (tol 7.6)"
     },
     {
      "gate": "G7",
@@ -109320,122 +109220,6 @@
    "status": "admitted"
   },
   {
-   "id": "8128-peak",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "100",
-   "answer_type": "number",
-   "tolerance": 4.0,
-   "image": "/runs/run-08/8128.png",
-   "pair_id": "8128-peak",
-   "pair_role": "base",
-   "provenance": {
-    "constructed": "100",
-    "oracle": "100",
-    "delta": 0.0,
-    "agrees": true,
-    "tier_a": "100"
-   },
-   "tier_a": "agree",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 73,
-    "labels": 59,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
-   "id": "8128-peak-t",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "95",
-   "answer_type": "number",
-   "tolerance": 4.0,
-   "image": "/runs/run-08/8128-t-line_peak.png",
-   "pair_id": "8128-peak",
-   "pair_role": "twin",
-   "provenance": {
-    "constructed": "95",
-    "oracle": "95",
-    "delta": 0.0,
-    "agrees": true,
-    "tier_a": "95"
-   },
-   "tier_a": "agree",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 95 / oracle 95 / delta 0.00 (tol 4.0)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 73,
-    "labels": 59,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
    "id": "8131-peak",
    "archetype": "line_peak",
    "capability": "chart extraction",
@@ -109449,8 +109233,8 @@
    "answer_type": "number",
    "tolerance": 7.3,
    "image": "/runs/run-08/8131.png",
-   "pair_id": null,
-   "pair_role": null,
+   "pair_id": "8131-peak",
+   "pair_role": "base",
    "provenance": {
     "constructed": "275",
     "oracle": "280",
@@ -109493,7 +109277,7 @@
    "status": "admitted"
   },
   {
-   "id": "8138-peak",
+   "id": "8131-peak-t",
    "archetype": "line_peak",
    "capability": "chart extraction",
    "depth": 1,
@@ -109502,73 +109286,16 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "500",
+   "answer": "300",
    "answer_type": "number",
-   "tolerance": 13.3,
-   "image": "/runs/run-08/8138.png",
-   "pair_id": "8138-peak",
-   "pair_role": "base",
-   "provenance": {
-    "constructed": "500",
-    "oracle": "500",
-    "delta": 0.0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 500 / oracle 500 / delta 0.00 (tol 13.3)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 75,
-    "labels": 61,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
-   "id": "8138-peak-t",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "475",
-   "answer_type": "number",
-   "tolerance": 13.3,
-   "image": "/runs/run-08/8138-t-line_peak.png",
-   "pair_id": "8138-peak",
+   "tolerance": 7.3,
+   "image": "/runs/run-08/8131-t-line_peak.png",
+   "pair_id": "8131-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "475",
-    "oracle": "485",
-    "delta": 10.0,
+    "constructed": "300",
+    "oracle": "305",
+    "delta": 5.0,
     "agrees": true
    },
    "tier_a": "not-sampled",
@@ -109589,7 +109316,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 475 / oracle 485 / delta 10.00 (tol 13.3)"
+     "detail": "constructed 300 / oracle 305 / delta 5.00 (tol 7.3)"
     },
     {
      "gate": "G7",
@@ -109678,8 +109405,8 @@
    "answer_type": "number",
    "tolerance": 7.3,
    "image": "/runs/run-08/8141.png",
-   "pair_id": "8141-peak",
-   "pair_role": "base",
+   "pair_id": null,
+   "pair_role": null,
    "provenance": {
     "constructed": "275",
     "oracle": "280",
@@ -109705,63 +109432,6 @@
      "name": "Dual provenance",
      "passed": true,
      "detail": "constructed 275 / oracle 280 / delta 5.00 (tol 7.3)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 75,
-    "labels": 61,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
-   "id": "8141-peak-t",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "300",
-   "answer_type": "number",
-   "tolerance": 7.3,
-   "image": "/runs/run-08/8141-t-line_peak.png",
-   "pair_id": "8141-peak",
-   "pair_role": "twin",
-   "provenance": {
-    "constructed": "300",
-    "oracle": "305",
-    "delta": 5.0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 300 / oracle 305 / delta 5.00 (tol 7.3)"
     },
     {
      "gate": "G7",
@@ -109836,6 +109506,122 @@
    "status": "admitted"
   },
   {
+   "id": "8156-peak",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+   "answer": "100",
+   "answer_type": "number",
+   "tolerance": 4.0,
+   "image": "/runs/run-08/8156.png",
+   "pair_id": "8156-peak",
+   "pair_role": "base",
+   "provenance": {
+    "constructed": "100",
+    "oracle": "100",
+    "delta": 0.0,
+    "agrees": true,
+    "tier_a": "100"
+   },
+   "tier_a": "agree",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 73,
+    "labels": 59,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8156-peak-t",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+   "answer": "95",
+   "answer_type": "number",
+   "tolerance": 4.0,
+   "image": "/runs/run-08/8156-t-line_peak.png",
+   "pair_id": "8156-peak",
+   "pair_role": "twin",
+   "provenance": {
+    "constructed": "95",
+    "oracle": "95",
+    "delta": 0.0,
+    "agrees": true,
+    "tier_a": "95"
+   },
+   "tier_a": "agree",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 95 / oracle 95 / delta 0.00 (tol 4.0)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 73,
+    "labels": 59,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
    "id": "8162-peak",
    "archetype": "line_peak",
    "capability": "chart extraction",
@@ -109902,15 +109688,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "95",
+   "answer": "100",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8162-t-line_peak.png",
    "pair_id": "8162-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "95",
-    "oracle": "95",
+    "constructed": "100",
+    "oracle": "100",
     "delta": 0.0,
     "agrees": true
    },
@@ -109932,7 +109718,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 95 / oracle 95 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -109963,8 +109749,8 @@
    "answer_type": "number",
    "tolerance": 7.3,
    "image": "/runs/run-08/8163.png",
-   "pair_id": null,
-   "pair_role": null,
+   "pair_id": "8163-peak",
+   "pair_role": "base",
    "provenance": {
     "constructed": "275",
     "oracle": "280",
@@ -109990,6 +109776,63 @@
      "name": "Dual provenance",
      "passed": true,
      "detail": "constructed 275 / oracle 280 / delta 5.00 (tol 7.3)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 75,
+    "labels": 61,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8163-peak-t",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+   "answer": "300",
+   "answer_type": "number",
+   "tolerance": 7.3,
+   "image": "/runs/run-08/8163-t-line_peak.png",
+   "pair_id": "8163-peak",
+   "pair_role": "twin",
+   "provenance": {
+    "constructed": "300",
+    "oracle": "305",
+    "delta": 5.0,
+    "agrees": true
+   },
+   "tier_a": "not-sampled",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 300 / oracle 305 / delta 5.00 (tol 7.3)"
     },
     {
      "gate": "G7",
@@ -110073,15 +109916,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "85",
+   "answer": "60",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8165-t-line_peak.png",
    "pair_id": "8165-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "85",
-    "oracle": "85",
+    "constructed": "60",
+    "oracle": "60",
     "delta": 0.0,
     "agrees": true
    },
@@ -110103,7 +109946,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -110187,15 +110030,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "100",
+   "answer": "90",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8166-t-line_peak.png",
    "pair_id": "8166-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "100",
-    "oracle": "100",
+    "constructed": "90",
+    "oracle": "90",
     "delta": 0.0,
     "agrees": true
    },
@@ -110217,7 +110060,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 90 / oracle 90 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -110418,18 +110261,18 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "80",
+   "answer": "100",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8172-t-line_peak.png",
    "pair_id": "8172-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "80",
-    "oracle": "80",
+    "constructed": "100",
+    "oracle": "100",
     "delta": 0.0,
     "agrees": true,
-    "tier_a": "80"
+    "tier_a": "100"
    },
    "tier_a": "agree",
    "checks": [
@@ -110449,7 +110292,123 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 80 / oracle 80 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 73,
+    "labels": 59,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8176-peak",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "answer": "100",
+   "answer_type": "number",
+   "tolerance": 4.0,
+   "image": "/runs/run-08/8176.png",
+   "pair_id": "8176-peak",
+   "pair_role": "base",
+   "provenance": {
+    "constructed": "100",
+    "oracle": "100",
+    "delta": 0.0,
+    "agrees": true,
+    "tier_a": "100"
+   },
+   "tier_a": "agree",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 100 / oracle 100 / delta 0.00 (tol 4.0)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 73,
+    "labels": 59,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8176-peak-t",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "answer": "95",
+   "answer_type": "number",
+   "tolerance": 4.0,
+   "image": "/runs/run-08/8176-t-line_peak.png",
+   "pair_id": "8176-peak",
+   "pair_role": "twin",
+   "provenance": {
+    "constructed": "95",
+    "oracle": "95",
+    "delta": 0.0,
+    "agrees": true,
+    "tier_a": "95"
+   },
+   "tier_a": "agree",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 95 / oracle 95 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -110649,15 +110608,15 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8191-t-line_peak.png",
    "pair_id": "8191-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -110679,7 +110638,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -110934,15 +110893,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8205-t-line_peak.png",
    "pair_id": "8205-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -110964,7 +110923,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -111117,9 +111076,9 @@
     "oracle": "100",
     "delta": 0.0,
     "agrees": true,
-    "tier_a": "100"
+    "tier_a": "series pixels not found"
    },
-   "tier_a": "agree",
+   "tier_a": "unreadable",
    "checks": [
     {
      "gate": "G1",
@@ -111221,15 +111180,15 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "60",
+   "answer": "85",
    "answer_type": "number",
    "tolerance": 4.0,
    "image": "/runs/run-08/8221-t-line_peak.png",
    "pair_id": "8221-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "60",
-    "oracle": "60",
+    "constructed": "85",
+    "oracle": "85",
     "delta": 0.0,
     "agrees": true
    },
@@ -111251,7 +111210,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 60 / oracle 60 / delta 0.00 (tol 4.0)"
+     "detail": "constructed 85 / oracle 85 / delta 0.00 (tol 4.0)"
     },
     {
      "gate": "G7",
@@ -111335,15 +111294,15 @@
    "hops": null,
    "program": null,
    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
-   "answer": "330",
+   "answer": "455",
    "answer_type": "number",
    "tolerance": 8.1,
    "image": "/runs/run-08/8222-t-line_peak.png",
    "pair_id": "8222-peak",
    "pair_role": "twin",
    "provenance": {
-    "constructed": "330",
-    "oracle": "335",
+    "constructed": "455",
+    "oracle": "460",
     "delta": 5.0,
     "agrees": true
    },
@@ -111365,7 +111324,7 @@
      "gate": "G3",
      "name": "Dual provenance",
      "passed": true,
-     "detail": "constructed 330 / oracle 335 / delta 5.00 (tol 8.1)"
+     "detail": "constructed 455 / oracle 460 / delta 5.00 (tol 8.1)"
     },
     {
      "gate": "G7",
@@ -111383,7 +111342,7 @@
    "status": "admitted"
   },
   {
-   "id": "8230-peak",
+   "id": "8235-peak",
    "archetype": "line_peak",
    "capability": "chart extraction",
    "depth": 1,
@@ -111392,11 +111351,125 @@
    "hops": null,
    "program": null,
    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "answer": "275",
+   "answer_type": "number",
+   "tolerance": 7.3,
+   "image": "/runs/run-08/8235.png",
+   "pair_id": "8235-peak",
+   "pair_role": "base",
+   "provenance": {
+    "constructed": "275",
+    "oracle": "280",
+    "delta": 5.0,
+    "agrees": true
+   },
+   "tier_a": "not-sampled",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 275 / oracle 280 / delta 5.00 (tol 7.3)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 75,
+    "labels": 61,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8235-peak-t",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "answer": "300",
+   "answer_type": "number",
+   "tolerance": 7.3,
+   "image": "/runs/run-08/8235-t-line_peak.png",
+   "pair_id": "8235-peak",
+   "pair_role": "twin",
+   "provenance": {
+    "constructed": "300",
+    "oracle": "305",
+    "delta": 5.0,
+    "agrees": true
+   },
+   "tier_a": "not-sampled",
+   "checks": [
+    {
+     "gate": "G1",
+     "name": "Legibility",
+     "passed": true,
+     "detail": "all labels within panel, >=10px, contrast >=3.0"
+    },
+    {
+     "gate": "G2",
+     "name": "Evidence sufficiency",
+     "passed": true,
+     "detail": "line evidence present and unclipped"
+    },
+    {
+     "gate": "G3",
+     "name": "Dual provenance",
+     "passed": true,
+     "detail": "constructed 300 / oracle 305 / delta 5.00 (tol 7.3)"
+    },
+    {
+     "gate": "G7",
+     "name": "Effective question",
+     "passed": true,
+     "detail": "single-hop item; pruning not applicable"
+    }
+   ],
+   "registry": {
+    "elements": 75,
+    "labels": 61,
+    "min_glyph_px": 10,
+    "min_contrast": 3.75
+   },
+   "status": "admitted"
+  },
+  {
+   "id": "8238-peak",
+   "archetype": "line_peak",
+   "capability": "chart extraction",
+   "depth": 1,
+   "split": "in-distribution",
+   "variant": "clean",
+   "hops": null,
+   "program": null,
+   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
    "answer": "100",
    "answer_type": "number",
    "tolerance": 4.0,
-   "image": "/runs/run-08/8230.png",
-   "pair_id": "8230-peak",
+   "image": "/runs/run-08/8238.png",
+   "pair_id": "8238-peak",
    "pair_role": "base",
    "provenance": {
     "constructed": "100",
@@ -111440,7 +111513,7 @@
    "status": "admitted"
   },
   {
-   "id": "8230-peak-t",
+   "id": "8238-peak-t",
    "archetype": "line_peak",
    "capability": "chart extraction",
    "depth": 1,
@@ -111448,12 +111521,12 @@
    "variant": "clean",
    "hops": null,
    "program": null,
-   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
    "answer": "95",
    "answer_type": "number",
    "tolerance": 4.0,
-   "image": "/runs/run-08/8230-t-line_peak.png",
-   "pair_id": "8230-peak",
+   "image": "/runs/run-08/8238-t-line_peak.png",
+   "pair_id": "8238-peak",
    "pair_role": "twin",
    "provenance": {
     "constructed": "95",
@@ -111497,63 +111570,6 @@
    "status": "admitted"
   },
   {
-   "id": "8235-peak",
-   "archetype": "line_peak",
-   "capability": "chart extraction",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
-   "answer": "275",
-   "answer_type": "number",
-   "tolerance": 7.3,
-   "image": "/runs/run-08/8235.png",
-   "pair_id": null,
-   "pair_role": null,
-   "provenance": {
-    "constructed": "275",
-    "oracle": "280",
-    "delta": 5.0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed 275 / oracle 280 / delta 5.00 (tol 7.3)"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 75,
-    "labels": 61,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
    "id": "8096-compose1-ood",
    "archetype": "series_higher_peak",
    "capability": "compositional",
@@ -111587,7 +111603,7 @@
    "tolerance": 11.2,
    "image": "/runs/run-08/8096-a.png",
    "pair_id": "8096-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "420",
     "oracle": "420",
@@ -111663,7 +111679,7 @@
    "tolerance": 12.3,
    "image": "/runs/run-08/8180-a.png",
    "pair_id": "8180-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "465",
     "oracle": "465",
@@ -111739,7 +111755,7 @@
    "tolerance": 4.0,
    "image": "/runs/run-08/8187-a.png",
    "pair_id": "8187-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "95",
     "oracle": "95",
@@ -111815,7 +111831,7 @@
    "tolerance": 12.9,
    "image": "/runs/run-08/8048-d.png",
    "pair_id": "8048-compose2",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "485",
     "oracle": "485",
@@ -111891,7 +111907,7 @@
    "tolerance": 4.0,
    "image": "/runs/run-08/8132-d.png",
    "pair_id": "8132-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "100",
     "oracle": "100",
@@ -111967,7 +111983,7 @@
    "tolerance": 4.0,
    "image": "/runs/run-08/8153-d.png",
    "pair_id": "8153-compose1",
-   "pair_role": "twin",
+   "pair_role": "ood_clone",
    "provenance": {
     "constructed": "100",
     "oracle": "100",
@@ -122671,120 +122687,6 @@
     "min_contrast": 3.75
    },
    "status": "admitted"
-  },
-  {
-   "id": "8142-thresh",
-   "archetype": "threshold",
-   "capability": "threshold judgement",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "Does the FLOW-A series rise above the threshold line? Answer above or below.",
-   "answer": "above",
-   "answer_type": "label",
-   "tolerance": null,
-   "image": "/runs/run-08/8142.png",
-   "pair_id": null,
-   "pair_role": null,
-   "provenance": {
-    "constructed": "above",
-    "oracle": "above",
-    "delta": 0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed above / oracle above"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 73,
-    "labels": 59,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
-  },
-  {
-   "id": "8211-thresh",
-   "archetype": "threshold",
-   "capability": "threshold judgement",
-   "depth": 1,
-   "split": "in-distribution",
-   "variant": "clean",
-   "hops": null,
-   "program": null,
-   "question": "Is the FLOW-A peak above the red threshold line? Answer above or below.",
-   "answer": "below",
-   "answer_type": "label",
-   "tolerance": null,
-   "image": "/runs/run-08/8211.png",
-   "pair_id": null,
-   "pair_role": null,
-   "provenance": {
-    "constructed": "below",
-    "oracle": "below",
-    "delta": 0,
-    "agrees": true
-   },
-   "tier_a": "not-sampled",
-   "checks": [
-    {
-     "gate": "G1",
-     "name": "Legibility",
-     "passed": true,
-     "detail": "all labels within panel, >=10px, contrast >=3.0"
-    },
-    {
-     "gate": "G2",
-     "name": "Evidence sufficiency",
-     "passed": true,
-     "detail": "line evidence present and unclipped"
-    },
-    {
-     "gate": "G3",
-     "name": "Dual provenance",
-     "passed": true,
-     "detail": "constructed below / oracle below"
-    },
-    {
-     "gate": "G7",
-     "name": "Effective question",
-     "passed": true,
-     "detail": "single-hop item; pruning not applicable"
-    }
-   ],
-   "registry": {
-    "elements": 75,
-    "labels": 61,
-    "min_glyph_px": 10,
-    "min_contrast": 3.75
-   },
-   "status": "admitted"
   }
  ],
  "pairs": [
@@ -122798,7 +122700,7 @@
    "base": "8000-gauge",
    "twin": "8000-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8000-alarms",
@@ -122822,7 +122724,7 @@
    "base": "8002-gauge",
    "twin": "8002-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8002-lights",
@@ -122852,7 +122754,7 @@
    "base": "8003-gauge",
    "twin": "8003-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8003-alarms",
@@ -122930,7 +122832,7 @@
    "base": "8006-gauge",
    "twin": "8006-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8006-lights",
@@ -122942,7 +122844,7 @@
    "base": "8006-peak",
    "twin": "8006-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8006-compose1",
@@ -123020,7 +122922,7 @@
    "base": "8011-gauge",
    "twin": "8011-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8011-lights",
@@ -123056,7 +122958,7 @@
    "base": "8012-gauge",
    "twin": "8012-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8012-lights",
@@ -123104,7 +123006,7 @@
    "base": "8013-peak",
    "twin": "8013-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8013-compose1",
@@ -123122,7 +123024,7 @@
    "base": "8015-gauge",
    "twin": "8015-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8015-lights",
@@ -123188,7 +123090,7 @@
    "base": "8017-gauge",
    "twin": "8017-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8017-alarms",
@@ -123242,7 +123144,7 @@
    "base": "8018-peak",
    "twin": "8018-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8018-compose1",
@@ -123302,7 +123204,7 @@
    "base": "8021-peak",
    "twin": "8021-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8021-compose1",
@@ -123326,7 +123228,7 @@
    "base": "8022-gauge",
    "twin": "8022-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8022-alarms",
@@ -123422,7 +123324,7 @@
    "base": "8027-gauge",
    "twin": "8027-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8027-alarms",
@@ -123488,7 +123390,7 @@
    "base": "8031-gauge",
    "twin": "8031-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8031-lights",
@@ -123536,7 +123438,7 @@
    "base": "8032-peak",
    "twin": "8032-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8032-compose1",
@@ -123578,7 +123480,7 @@
    "base": "8035-gauge",
    "twin": "8035-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8035-lights",
@@ -123608,7 +123510,7 @@
    "base": "8036-gauge",
    "twin": "8036-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8036-alarms",
@@ -123620,7 +123522,7 @@
    "base": "8036-peak",
    "twin": "8036-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8036-compose2",
@@ -123698,19 +123600,13 @@
    "base": "8041-gauge",
    "twin": "8041-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8041-alarms",
    "twin": "8041-alarms-t",
    "archetype": "alarm_count",
    "edit": "structural"
-  },
-  {
-   "base": "8041-peak",
-   "twin": "8041-peak-t",
-   "archetype": "line_peak",
-   "edit": "gridline"
   },
   {
    "base": "8041-compose1",
@@ -123728,7 +123624,7 @@
    "base": "8042-gauge",
    "twin": "8042-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8042-alarms",
@@ -123800,7 +123696,7 @@
    "base": "8046-gauge",
    "twin": "8046-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8046-alarms",
@@ -123998,7 +123894,7 @@
    "base": "8057-gauge",
    "twin": "8057-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8057-alarms",
@@ -124034,7 +123930,7 @@
    "base": "8058-gauge",
    "twin": "8058-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8058-alarms",
@@ -124058,7 +123954,7 @@
    "base": "8060-gauge",
    "twin": "8060-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8060-alarms",
@@ -124118,7 +124014,7 @@
    "base": "8062-gauge",
    "twin": "8062-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8062-lights",
@@ -124184,7 +124080,7 @@
    "base": "8066-gauge",
    "twin": "8066-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8066-lights",
@@ -124196,7 +124092,7 @@
    "base": "8066-peak",
    "twin": "8066-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8066-compose1",
@@ -124256,7 +124152,7 @@
    "base": "8068-gauge",
    "twin": "8068-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8068-lights",
@@ -124304,7 +124200,7 @@
    "base": "8070-peak",
    "twin": "8070-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8070-compose1",
@@ -124328,7 +124224,7 @@
    "base": "8071-gauge",
    "twin": "8071-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8071-lights",
@@ -124364,7 +124260,7 @@
    "base": "8072-gauge",
    "twin": "8072-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8072-lights",
@@ -124502,7 +124398,7 @@
    "base": "8078-gauge",
    "twin": "8078-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8078-alarms",
@@ -124556,7 +124452,7 @@
    "base": "8081-gauge",
    "twin": "8081-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8081-lights",
@@ -124586,7 +124482,7 @@
    "base": "8082-gauge",
    "twin": "8082-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8082-alarms",
@@ -124724,7 +124620,7 @@
    "base": "8088-peak",
    "twin": "8088-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8088-compose1",
@@ -124778,7 +124674,7 @@
    "base": "8091-gauge",
    "twin": "8091-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8091-lights",
@@ -124874,7 +124770,7 @@
    "base": "8096-gauge",
    "twin": "8096-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8096-lights",
@@ -124970,7 +124866,7 @@
    "base": "8100-gauge",
    "twin": "8100-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8100-lights",
@@ -124982,7 +124878,7 @@
    "base": "8100-peak",
    "twin": "8100-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8100-compose1",
@@ -125006,7 +124902,7 @@
    "base": "8101-gauge",
    "twin": "8101-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8101-lights",
@@ -125066,7 +124962,7 @@
    "base": "8103-gauge",
    "twin": "8103-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8103-lights",
@@ -125096,7 +124992,7 @@
    "base": "8105-gauge",
    "twin": "8105-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8105-lights",
@@ -125126,7 +125022,7 @@
    "base": "8106-gauge",
    "twin": "8106-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8106-lights",
@@ -125162,7 +125058,7 @@
    "base": "8107-gauge",
    "twin": "8107-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8107-lights",
@@ -125174,7 +125070,7 @@
    "base": "8107-peak",
    "twin": "8107-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8107-compose1",
@@ -125270,7 +125166,7 @@
    "base": "8111-gauge",
    "twin": "8111-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8111-lights",
@@ -125402,7 +125298,7 @@
    "base": "8116-gauge",
    "twin": "8116-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8116-alarms",
@@ -125450,7 +125346,7 @@
    "base": "8117-peak",
    "twin": "8117-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8117-compose1",
@@ -125474,7 +125370,7 @@
    "base": "8118-gauge",
    "twin": "8118-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8118-lights",
@@ -125588,7 +125484,7 @@
    "base": "8123-peak",
    "twin": "8123-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8123-compose1",
@@ -125606,7 +125502,7 @@
    "base": "8125-gauge",
    "twin": "8125-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8125-lights",
@@ -125690,19 +125586,13 @@
    "base": "8128-gauge",
    "twin": "8128-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8128-alarms",
    "twin": "8128-alarms-t",
    "archetype": "alarm_count",
    "edit": "structural"
-  },
-  {
-   "base": "8128-peak",
-   "twin": "8128-peak-t",
-   "archetype": "line_peak",
-   "edit": "gridline"
   },
   {
    "base": "8128-compose1",
@@ -125756,13 +125646,19 @@
    "base": "8131-gauge",
    "twin": "8131-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8131-alarms",
    "twin": "8131-alarms-t",
    "archetype": "alarm_count",
    "edit": "structural"
+  },
+  {
+   "base": "8131-peak",
+   "twin": "8131-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
   },
   {
    "base": "8131-compose2",
@@ -125816,7 +125712,7 @@
    "base": "8135-gauge",
    "twin": "8135-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8135-lights",
@@ -125846,7 +125742,7 @@
    "base": "8136-gauge",
    "twin": "8136-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8136-lights",
@@ -125885,12 +125781,6 @@
    "edit": "structural"
   },
   {
-   "base": "8138-peak",
-   "twin": "8138-peak-t",
-   "archetype": "line_peak",
-   "edit": "gridline"
-  },
-  {
    "base": "8138-compose1",
    "twin": "8138-compose1-t",
    "archetype": "alarm_gated_lights",
@@ -125913,12 +125803,6 @@
    "twin": "8141-lights-t",
    "archetype": "light_count",
    "edit": "structural"
-  },
-  {
-   "base": "8141-peak",
-   "twin": "8141-peak-t",
-   "archetype": "line_peak",
-   "edit": "gridline"
   },
   {
    "base": "8141-compose1",
@@ -126086,7 +125970,7 @@
    "base": "8151-gauge",
    "twin": "8151-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8151-compose2",
@@ -126104,7 +125988,7 @@
    "base": "8152-gauge",
    "twin": "8152-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8152-lights",
@@ -126134,7 +126018,7 @@
    "base": "8153-gauge",
    "twin": "8153-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8153-lights",
@@ -126158,7 +126042,7 @@
    "base": "8155-gauge",
    "twin": "8155-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8155-lights",
@@ -126195,6 +126079,12 @@
    "twin": "8156-lights-t",
    "archetype": "light_count",
    "edit": "structural"
+  },
+  {
+   "base": "8156-peak",
+   "twin": "8156-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
   },
   {
    "base": "8156-compose1",
@@ -126260,7 +126150,7 @@
    "base": "8158-gauge",
    "twin": "8158-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8158-alarms",
@@ -126350,7 +126240,7 @@
    "base": "8162-peak",
    "twin": "8162-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8162-compose2",
@@ -126368,13 +126258,19 @@
    "base": "8163-gauge",
    "twin": "8163-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8163-alarms",
    "twin": "8163-alarms-t",
    "archetype": "alarm_count",
    "edit": "structural"
+  },
+  {
+   "base": "8163-peak",
+   "twin": "8163-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
   },
   {
    "base": "8163-compose1",
@@ -126398,13 +126294,13 @@
    "base": "8165-gauge",
    "twin": "8165-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8165-peak",
    "twin": "8165-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8165-compose1",
@@ -126422,7 +126318,7 @@
    "base": "8166-gauge",
    "twin": "8166-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8166-lights",
@@ -126434,7 +126330,7 @@
    "base": "8166-peak",
    "twin": "8166-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8166-compose1",
@@ -126470,7 +126366,7 @@
    "base": "8168-gauge",
    "twin": "8168-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8168-peak",
@@ -126488,7 +126384,7 @@
    "base": "8170-gauge",
    "twin": "8170-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8170-lights",
@@ -126560,7 +126456,7 @@
    "base": "8172-peak",
    "twin": "8172-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8172-compose1",
@@ -126584,7 +126480,7 @@
    "base": "8173-gauge",
    "twin": "8173-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8173-lights",
@@ -126647,6 +126543,12 @@
    "edit": "structural"
   },
   {
+   "base": "8176-peak",
+   "twin": "8176-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
+  },
+  {
    "base": "8177-bar",
    "twin": "8177-bar-t",
    "archetype": "bar_read",
@@ -126692,7 +126594,7 @@
    "base": "8178-gauge",
    "twin": "8178-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8178-lights",
@@ -126722,7 +126624,7 @@
    "base": "8180-gauge",
    "twin": "8180-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8180-lights",
@@ -126824,7 +126726,7 @@
    "base": "8185-gauge",
    "twin": "8185-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8185-rank",
@@ -126854,7 +126756,7 @@
    "base": "8186-gauge",
    "twin": "8186-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8186-lights",
@@ -126944,7 +126846,7 @@
    "base": "8190-gauge",
    "twin": "8190-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8190-lights",
@@ -126980,7 +126882,7 @@
    "base": "8191-peak",
    "twin": "8191-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8191-compose1",
@@ -127004,7 +126906,7 @@
    "base": "8192-gauge",
    "twin": "8192-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8192-lights",
@@ -127040,7 +126942,7 @@
    "base": "8193-gauge",
    "twin": "8193-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8193-rank",
@@ -127124,7 +127026,7 @@
    "base": "8201-gauge",
    "twin": "8201-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8201-lights",
@@ -127190,7 +127092,7 @@
    "base": "8205-gauge",
    "twin": "8205-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8205-alarms",
@@ -127202,7 +127104,7 @@
    "base": "8205-peak",
    "twin": "8205-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8205-compose1",
@@ -127232,7 +127134,7 @@
    "base": "8208-gauge",
    "twin": "8208-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8208-lights",
@@ -127268,7 +127170,7 @@
    "base": "8210-gauge",
    "twin": "8210-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8210-lights",
@@ -127304,7 +127206,7 @@
    "base": "8212-gauge",
    "twin": "8212-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8212-alarms",
@@ -127316,7 +127218,7 @@
    "base": "8212-peak",
    "twin": "8212-peak-t",
    "archetype": "line_peak",
-   "edit": "structural"
+   "edit": "gridline"
   },
   {
    "base": "8212-compose1",
@@ -127406,7 +127308,7 @@
    "base": "8216-gauge",
    "twin": "8216-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8216-lights",
@@ -127430,7 +127332,7 @@
    "base": "8217-gauge",
    "twin": "8217-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8217-lights",
@@ -127490,7 +127392,7 @@
    "base": "8221-gauge",
    "twin": "8221-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8221-lights",
@@ -127502,7 +127404,7 @@
    "base": "8221-peak",
    "twin": "8221-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8221-compose1",
@@ -127526,7 +127428,7 @@
    "base": "8222-gauge",
    "twin": "8222-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8222-lights",
@@ -127538,7 +127440,7 @@
    "base": "8222-peak",
    "twin": "8222-peak-t",
    "archetype": "line_peak",
-   "edit": "gridline"
+   "edit": "structural"
   },
   {
    "base": "8222-compose2",
@@ -127556,7 +127458,7 @@
    "base": "8223-gauge",
    "twin": "8223-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8223-lights",
@@ -127592,7 +127494,7 @@
    "base": "8225-gauge",
    "twin": "8225-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8225-lights",
@@ -127622,7 +127524,7 @@
    "base": "8226-gauge",
    "twin": "8226-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8226-rank",
@@ -127658,7 +127560,7 @@
    "base": "8228-gauge",
    "twin": "8228-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8228-lights",
@@ -127691,12 +127593,6 @@
    "edit": "structural"
   },
   {
-   "base": "8230-peak",
-   "twin": "8230-peak-t",
-   "archetype": "line_peak",
-   "edit": "gridline"
-  },
-  {
    "base": "8230-compose2",
    "twin": "8230-compose2-t",
    "archetype": "gauge_gated_rank",
@@ -127712,7 +127608,7 @@
    "base": "8231-gauge",
    "twin": "8231-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8231-lights",
@@ -127742,7 +127638,7 @@
    "base": "8232-gauge",
    "twin": "8232-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8232-lights",
@@ -127796,13 +127692,19 @@
    "base": "8235-gauge",
    "twin": "8235-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "structural"
+   "edit": "boundary"
   },
   {
    "base": "8235-lights",
    "twin": "8235-lights-t",
    "archetype": "light_count",
    "edit": "structural"
+  },
+  {
+   "base": "8235-peak",
+   "twin": "8235-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
   },
   {
    "base": "8235-compose1",
@@ -127826,7 +127728,7 @@
    "base": "8236-gauge",
    "twin": "8236-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8236-lights",
@@ -127892,13 +127794,19 @@
    "base": "8238-gauge",
    "twin": "8238-gauge-t",
    "archetype": "gauge_zone",
-   "edit": "boundary"
+   "edit": "structural"
   },
   {
    "base": "8238-lights",
    "twin": "8238-lights-t",
    "archetype": "light_count",
    "edit": "structural"
+  },
+  {
+   "base": "8238-peak",
+   "twin": "8238-peak-t",
+   "archetype": "line_peak",
+   "edit": "gridline"
   },
   {
    "base": "8238-compose1",
@@ -127909,22 +127817,16 @@
  ],
  "rejected": [
   {
-   "task_id": "8010-compose1-t",
-   "archetype": "bar_above_peak",
-   "gate": "G7",
-   "detail": "pruned program still answers '2'; a clause is decorative"
-  },
-  {
    "task_id": "8011-lights-ood",
    "archetype": "light_count",
    "gate": "G1",
    "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
   },
   {
-   "task_id": "8011-compose1-ood",
-   "archetype": "series_higher_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+   "task_id": "8027-thresh-ood",
+   "archetype": "threshold",
+   "gate": "G2",
+   "detail": "threshold line not found"
   },
   {
    "task_id": "8013-compose2-t",
@@ -127933,25 +127835,31 @@
    "detail": "constructed PUMP-C / oracle PUMP-D"
   },
   {
-   "task_id": "8018-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
+   "task_id": "8000-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
   },
   {
-   "task_id": "8018-peak-ood",
-   "archetype": "line_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+   "task_id": "8140-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
   },
   {
-   "task_id": "8018-compose2-ood",
+   "task_id": "8010-compose1-t",
+   "archetype": "bar_above_peak",
+   "gate": "G7",
+   "detail": "pruned program still answers '2'; a clause is decorative"
+  },
+  {
+   "task_id": "8011-compose1-ood",
    "archetype": "series_higher_peak",
    "gate": "G1",
    "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
   },
   {
-   "task_id": "8027-thresh-ood",
+   "task_id": "8048-thresh-ood",
    "archetype": "threshold",
    "gate": "G2",
    "detail": "threshold line not found"
@@ -127963,10 +127871,106 @@
    "detail": "constructed PUMP-B / oracle PUMP-A"
   },
   {
+   "task_id": "8000-compose2",
+   "archetype": "series_higher_peak",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8142-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8055-compose2-t",
+   "archetype": "bar_above_peak",
+   "gate": "G7",
+   "detail": "pruned program still answers '3'; a clause is decorative"
+  },
+  {
+   "task_id": "8018-lights-ood",
+   "archetype": "light_count",
+   "gate": "G1",
+   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
+  },
+  {
+   "task_id": "8132-thresh-ood",
+   "archetype": "threshold",
+   "gate": "G2",
+   "detail": "threshold line not found"
+  },
+  {
    "task_id": "8037-compose2-t",
    "archetype": "gauge_gated_rank",
    "gate": "G3",
    "detail": "constructed PUMP-D / oracle PUMP-E"
+  },
+  {
+   "task_id": "8002-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8143-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8085-compose2-t",
+   "archetype": "bar_above_peak",
+   "gate": "G7",
+   "detail": "pruned program still answers '4'; a clause is decorative"
+  },
+  {
+   "task_id": "8018-peak-ood",
+   "archetype": "line_peak",
+   "gate": "G1",
+   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+  },
+  {
+   "task_id": "8147-compose1-t",
+   "archetype": "series_higher_peak",
+   "gate": "G2",
+   "detail": "FLOW-A peak marker is clipped by another series"
+  },
+  {
+   "task_id": "8041-peak-t",
+   "archetype": "line_peak",
+   "gate": "G3",
+   "detail": "constructed 80 / oracle 85 / delta 5.00 (tol 4.0)"
+  },
+  {
+   "task_id": "8008-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8145-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8166-compose2-t",
+   "archetype": "bar_above_peak",
+   "gate": "G7",
+   "detail": "pruned program still answers '2'; a clause is decorative"
+  },
+  {
+   "task_id": "8018-compose2-ood",
+   "archetype": "series_higher_peak",
+   "gate": "G1",
+   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+  },
+  {
+   "task_id": "8153-thresh-ood",
+   "archetype": "threshold",
+   "gate": "G2",
+   "detail": "threshold line not found"
   },
   {
    "task_id": "8041-compose2-t",
@@ -127975,13 +127979,19 @@
    "detail": "constructed PUMP-E / oracle PUMP-F"
   },
   {
-   "task_id": "8048-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G2",
-   "detail": "threshold line not found"
+   "task_id": "8008-compose1",
+   "archetype": "bar_above_peak",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
   },
   {
-   "task_id": "8055-compose2-t",
+   "task_id": "8151-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8171-compose2-t",
    "archetype": "bar_above_peak",
    "gate": "G7",
    "detail": "pruned program still answers '3'; a clause is decorative"
@@ -127993,28 +128003,10 @@
    "detail": "'Room humidity drift' outside alarms; 'OPEN' outside alarms; 'Vibration above limit' outside alarms"
   },
   {
-   "task_id": "8060-compose1-ood",
-   "archetype": "bar_above_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '10' outside line"
-  },
-  {
-   "task_id": "8081-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
-  },
-  {
-   "task_id": "8081-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8081-compose1-ood",
+   "task_id": "8165-compose2-t",
    "archetype": "series_higher_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+   "gate": "G2",
+   "detail": "FLOW-A peak marker is clipped by another series"
   },
   {
    "task_id": "8082-peak",
@@ -128023,28 +128015,22 @@
    "detail": "constructed 70 / oracle 75 / delta 5.00 (tol 4.0)"
   },
   {
-   "task_id": "8085-compose2-t",
-   "archetype": "bar_above_peak",
-   "gate": "G7",
-   "detail": "pruned program still answers '4'; a clause is decorative"
+   "task_id": "8010-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
   },
   {
-   "task_id": "8088-alarms-ood",
+   "task_id": "8160-alarms",
    "archetype": "alarm_count",
-   "gate": "G1",
-   "detail": "'Filter differential' outside alarms; 'OPEN' outside alarms; 'Coolant pressure low' outside alarms"
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
   },
   {
-   "task_id": "8088-peak-ood",
-   "archetype": "line_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8088-compose2-ood",
+   "task_id": "8060-compose1-ood",
    "archetype": "bar_above_peak",
    "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '10' outside line"
   },
   {
    "task_id": "8102-compose2",
@@ -128053,20 +128039,44 @@
    "detail": "constructed 90 / oracle 95 / delta 5.00 (tol 4.0)"
   },
   {
+   "task_id": "8016-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8165-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8081-lights-ood",
+   "archetype": "light_count",
+   "gate": "G1",
+   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
+  },
+  {
    "task_id": "8102-compose2-t",
    "archetype": "series_higher_peak",
    "gate": "G3",
    "detail": "constructed 95 / oracle 100 / delta 5.00 (tol 4.0)"
   },
   {
-   "task_id": "8102-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
+   "task_id": "8020-thresh",
+   "archetype": "threshold",
+   "gate": "G4",
+   "detail": "twin did not change the answer"
   },
   {
-   "task_id": "8102-compose2-ood",
-   "archetype": "series_higher_peak",
+   "task_id": "8167-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8081-thresh-ood",
+   "archetype": "threshold",
    "gate": "G1",
    "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
   },
@@ -128077,256 +128087,28 @@
    "detail": "constructed 90 / oracle 95 / delta 5.00 (tol 4.0)"
   },
   {
-   "task_id": "8126-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-D / oracle PUMP-C"
-  },
-  {
-   "task_id": "8131-peak-t",
-   "archetype": "line_peak",
-   "gate": "G3",
-   "detail": "constructed 410 / oracle 385 / delta 25.00 (tol 7.3)"
-  },
-  {
-   "task_id": "8132-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G2",
-   "detail": "threshold line not found"
-  },
-  {
-   "task_id": "8136-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-A / oracle PUMP-C"
-  },
-  {
-   "task_id": "8143-peak-t",
-   "archetype": "line_peak",
-   "gate": "G3",
-   "detail": "constructed 410 / oracle 420 / delta 10.00 (tol 7.3)"
-  },
-  {
-   "task_id": "8147-compose1-t",
-   "archetype": "series_higher_peak",
-   "gate": "G2",
-   "detail": "FLOW-A peak marker is clipped by another series"
-  },
-  {
-   "task_id": "8153-compose2-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-E / oracle PUMP-C"
-  },
-  {
-   "task_id": "8153-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G2",
-   "detail": "threshold line not found"
-  },
-  {
-   "task_id": "8161-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-D / oracle PUMP-F"
-  },
-  {
-   "task_id": "8163-peak-t",
-   "archetype": "line_peak",
-   "gate": "G3",
-   "detail": "constructed 410 / oracle 420 / delta 10.00 (tol 7.3)"
-  },
-  {
-   "task_id": "8165-compose2-t",
-   "archetype": "series_higher_peak",
-   "gate": "G2",
-   "detail": "FLOW-A peak marker is clipped by another series"
-  },
-  {
-   "task_id": "8165-alarms-ood",
-   "archetype": "alarm_count",
-   "gate": "G1",
-   "detail": "'Room humidity drift' outside alarms; 'OPEN' outside alarms; 'Coolant pressure low' outside alarms"
-  },
-  {
-   "task_id": "8165-peak-ood",
-   "archetype": "line_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8165-compose2-ood",
-   "archetype": "series_higher_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8166-compose2-t",
-   "archetype": "bar_above_peak",
-   "gate": "G7",
-   "detail": "pruned program still answers '2'; a clause is decorative"
-  },
-  {
-   "task_id": "8171-compose2-t",
-   "archetype": "bar_above_peak",
-   "gate": "G7",
-   "detail": "pruned program still answers '3'; a clause is decorative"
-  },
-  {
-   "task_id": "8175-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-F / oracle PUMP-A"
-  },
-  {
-   "task_id": "8176-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-F / oracle PUMP-A"
-  },
-  {
-   "task_id": "8185-compose2-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-D / oracle PUMP-A"
-  },
-  {
-   "task_id": "8186-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
-  },
-  {
-   "task_id": "8186-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8186-compose1-ood",
-   "archetype": "alarm_gated_lights",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
-  },
-  {
-   "task_id": "8186-compose2-ood",
-   "archetype": "bar_above_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8207-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
-  },
-  {
-   "task_id": "8207-peak-ood",
-   "archetype": "line_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8207-compose2-ood",
-   "archetype": "series_higher_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8228-compose1-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-C / oracle PUMP-D"
-  },
-  {
-   "task_id": "8228-lights-ood",
-   "archetype": "light_count",
-   "gate": "G1",
-   "detail": "'INDICATORS / 6' outside lights; 'PWR' outside lights; 'HYD' outside lights"
-  },
-  {
-   "task_id": "8228-thresh-ood",
-   "archetype": "threshold",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8228-compose2-ood",
-   "archetype": "series_higher_peak",
-   "gate": "G1",
-   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
-  },
-  {
-   "task_id": "8233-compose2-t",
-   "archetype": "gauge_gated_rank",
-   "gate": "G3",
-   "detail": "constructed PUMP-E / oracle PUMP-B"
-  },
-  {
-   "task_id": "8235-peak-t",
-   "archetype": "line_peak",
-   "gate": "G3",
-   "detail": "constructed 410 / oracle 420 / delta 10.00 (tol 7.3)"
-  },
-  {
-   "task_id": "8236-peak",
-   "archetype": "line_peak",
-   "gate": "G3",
-   "detail": "constructed 90 / oracle 95 / delta 5.00 (tol 4.0)"
-  },
-  {
-   "task_id": "8000-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8000-compose2",
-   "archetype": "series_higher_peak",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8002-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8008-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8008-compose1",
-   "archetype": "bar_above_peak",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8010-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8016-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8020-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
    "task_id": "8020-compose2",
    "archetype": "bar_above_peak",
    "gate": "G4",
    "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8168-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8081-compose1-ood",
+   "archetype": "series_higher_peak",
+   "gate": "G1",
+   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+  },
+  {
+   "task_id": "8126-compose1-t",
+   "archetype": "gauge_gated_rank",
+   "gate": "G3",
+   "detail": "constructed PUMP-D / oracle PUMP-C"
   },
   {
    "task_id": "8025-thresh",
@@ -128335,10 +128117,46 @@
    "detail": "twin did not change the answer"
   },
   {
+   "task_id": "8171-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8088-alarms-ood",
+   "archetype": "alarm_count",
+   "gate": "G1",
+   "detail": "'Filter differential' outside alarms; 'OPEN' outside alarms; 'Coolant pressure low' outside alarms"
+  },
+  {
+   "task_id": "8136-compose1-t",
+   "archetype": "gauge_gated_rank",
+   "gate": "G3",
+   "detail": "constructed PUMP-A / oracle PUMP-C"
+  },
+  {
    "task_id": "8026-thresh",
    "archetype": "threshold",
    "gate": "G4",
    "detail": "twin did not change the answer"
+  },
+  {
+   "task_id": "8176-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
+  },
+  {
+   "task_id": "8088-peak-ood",
+   "archetype": "line_peak",
+   "gate": "G1",
+   "detail": "'FLOW TREND / 12 H' outside line; '5' outside line; '28.75' outside line"
+  },
+  {
+   "task_id": "8141-peak-t",
+   "archetype": "line_peak",
+   "gate": "G3",
+   "detail": "constructed 410 / oracle 420 / delta 10.00 (tol 7.3)"
   },
   {
    "task_id": "8027-thresh",
@@ -128347,46 +128165,10 @@
    "detail": "twin did not change the answer"
   },
   {
-   "task_id": "8031-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8032-compose2",
-   "archetype": "series_higher_peak",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8033-compose2",
-   "archetype": "bar_above_peak",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8035-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8036-compose1",
-   "archetype": "bar_above_peak",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8037-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
-  },
-  {
-   "task_id": "8038-thresh",
-   "archetype": "threshold",
-   "gate": "G4",
-   "detail": "twin did not change the answer"
+   "task_id": "8185-alarms",
+   "archetype": "alarm_count",
+   "gate": "G5",
+   "detail": "answer '2' would exceed 45% of alarm_count"
   }
  ]
 }

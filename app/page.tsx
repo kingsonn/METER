@@ -219,7 +219,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
         <Panel
           index="02"
           title="Why items were rejected"
-          meta={`${data.rejected.length} logged`}
+          meta={`${data.rejected.length} of ${run.rejected_total} logged`}
           footer="A rejected candidate never reaches the eval set; the reason code is kept so the generator can be fixed."
         >
           <div className="table-scroll" style={{ maxHeight: 342, overflowY: "auto" }}>
@@ -252,7 +252,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
           index="03"
           title="Task mix by capability"
           meta={`${tasks.length} admitted`}
-          footer="Counts after balance: no single answer may exceed 45% of an archetype, so a constant guess cannot win."
+          footer="Counts after balance, re-checked on the shipped set: no answer exceeds max(2 items, 45% of its archetype), so a constant guess cannot win."
         >
           <div className="panel-body">
             <div className="bar-chart">
@@ -404,7 +404,7 @@ function stageCount(key: string, data: import("@/lib/types").RunBundle): string 
     case "world":
       return `${data.run.specs} specs`;
     case "render":
-      return `${data.run.candidates} images`;
+      return `${data.run.images ?? data.run.candidates} images`;
     case "compile":
       return `${data.run.candidates} Qs`;
     case "oracle":

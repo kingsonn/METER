@@ -252,7 +252,12 @@ function Explorer({ data }: { data: RunBundle }) {
 }
 
 function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
-  const twin = run.tasks.find((t) => t.id === task.pair_id) ?? null;
+  // A base repeats its own id in pair_id, so resolve partners through the pair
+  // ledger; a blind lookup would return the item itself.
+  const pair =
+    run.pairs.find((p) => p.base === task.id || p.twin === task.id) ?? null;
+  const partnerId = pair ? (pair.base === task.id ? pair.twin : pair.base) : null;
+  const twin = partnerId ? run.tasks.find((t) => t.id === partnerId) ?? null : null;
   const model = run.run.eval?.models[0] ?? null;
   const answer = model?.answers?.[task.id] ?? null;
   const [w, h] = run.run.image_size;
@@ -325,13 +330,15 @@ function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
           </dd>
           <dt>Pair</dt>
           <dd>
-            {task.pair_id && twin
-              ? task.pair_role === "base"
-                ? `Twin ${twin.id} — one element changes and the answer flips to “${twin.answer}”`
-                : `Twin of ${twin.id} — one element changed from “${twin.answer}”`
-              : task.pair_id
-                ? `Paired with ${task.pair_id} (twin not shipped)`
-                : "Unpaired item"}
+            {task.pair_role === "base" && twin
+              ? `Twin ${twin.id} — one element changes and the answer flips to “${twin.answer}”`
+              : task.pair_role === "twin" && twin
+                ? `Twin of ${twin.id} — one element changed from “${twin.answer}”`
+                : task.pair_role === "ood_clone"
+                  ? `OOD clone of ${task.pair_id} — same answers, ${splitLabel(task.split)} image`
+                  : task.pair_role === "twin"
+                    ? `Twin of ${task.pair_id} (base not shipped)`
+                    : "Unpaired item"}
           </dd>
           <dt>Model</dt>
           <dd>

@@ -22,7 +22,7 @@ export type Task = {
   tolerance: number | null;
   image: string;
   pair_id: string | null;
-  pair_role: "base" | "twin" | null;
+  pair_role: "base" | "twin" | "ood_clone" | null;
   tier_a: string;
   provenance: {
     constructed: string;
@@ -168,6 +168,7 @@ export type RunBundle = {
     seed: number;
     specs: number;
     candidates: number;
+    images?: number;
     admitted: number;
     yield: number;
     oracle_agreement: number;
@@ -179,12 +180,33 @@ export type RunBundle = {
       differs: number;
       unreadable: number;
       not_covered: number;
-      sampled: number;
+      not_sampled: number;
+      compared: number;
+      admitted: number;
+      coverage: number;
       scope: string;
     };
-    duplicates?: { n: number; near_pairs: { a: string; b: string; distance: number }[]; threshold: number };
-    holdout?: { n_specs: number; n_items: number; location: string; overlap: number };
+    duplicates?: {
+      n: number;
+      threshold: number;
+      published_pairs: number;
+      not_published_pairs: number;
+      sample: { a: string; b: string; distance: number }[];
+      sample_of: string;
+      enforced: boolean;
+      note: string;
+    };
+    holdout?: {
+      n_specs: number;
+      n_items: number;
+      excluded_near_duplicate: number;
+      location: string;
+      overlap: number;
+      max_hamming: number;
+    };
     splits?: Record<string, number>;
+    rejected_total?: number;
+    rejected_published?: number;
     audit?: { sheet: string; n: number; key: string } | null;
     calibration?: {
       method: string;
@@ -206,6 +228,8 @@ export type RunBundle = {
       evaluated_at: string;
       prompt_version: string;
       sample_n: number;
+      samples?: number;
+      temperature?: number;
       models: ModelResult[];
       limits: string[];
       baseline_note?: string;

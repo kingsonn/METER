@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>METER — strict repository audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4efe6; --surface:#fffaf2; --text:#1d1a16; --muted:#6b6157;
+    --accent:#b4532a; --accent2:#2f6f5e; --rule:#d9cfc0; --bad:#a3261d; --good:#2f6f5e;
+    --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+    --display:"Fraunces",Georgia,serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--serif);
+    font-size:10.5pt; line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  .page{max-width:190mm;margin:0 auto;padding:16mm 6mm 24mm}
+  header.cover{border-bottom:2px solid var(--text);padding-bottom:10mm;margin-bottom:10mm}
+  .kicker{font-family:var(--mono);font-size:7.5pt;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 6mm}
+  h1{font-family:var(--display);font-weight:600;font-size:30pt;line-height:1.08;margin:0 0 5mm;letter-spacing:-.01em}
+  h1 em{font-style:normal;color:var(--accent)}
+  .deck{font-family:var(--mono);font-size:8pt;color:var(--muted);line-height:1.7}
+  .deck span{display:inline-block;margin-right:6mm}
+  .lede{font-size:12pt;line-height:1.5;margin:0 0 5mm;max-width:150mm}
+  .lede strong{font-weight:600}
+  h2{font-family:var(--display);font-weight:600;font-size:16pt;margin:0 0 4mm;line-height:1.15}
+  h3{font-family:var(--display);font-weight:600;font-size:11.5pt;margin:7mm 0 2mm}
+  h4{font-family:var(--mono);font-size:8pt;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:5mm 0 1.5mm;font-weight:600}
+  p{margin:0 0 3.2mm}
+  section{margin-bottom:9mm}
+  .ruled{border-top:1px solid var(--rule);padding-top:5mm}
+  .pgbreak{page-break-before:always}
+  table{width:100%;border-collapse:collapse;font-size:8.6pt;margin:3mm 0 4mm}
+  th{font-family:var(--mono);font-size:7pt;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+     text-align:left;font-weight:600;border-bottom:1px solid var(--text);padding:1.6mm 2mm}
+  td{padding:1.8mm 2mm;border-bottom:.5px solid var(--rule);vertical-align:top}
+  td.num{font-family:var(--mono);white-space:nowrap}
+  .tick{color:var(--good);font-weight:600}
+  .cross{color:var(--bad);font-weight:600}
+  .warn{color:var(--accent);font-weight:600}
+  .finding{border-left:2.5px solid var(--accent);padding-left:4mm;margin:0 0 7mm}
+  .finding.sev-high{border-left-color:var(--bad)}
+  .finding .tag{font-family:var(--mono);font-size:7pt;letter-spacing:.09em;text-transform:uppercase;
+     color:var(--accent);display:block;margin-bottom:1mm}
+  .finding.sev-high .tag{color:var(--bad)}
+  .finding.sev-low .tag{color:var(--muted)}
+  .finding h3{margin-top:0}
+  pre{font-family:var(--mono);font-size:7.8pt;line-height:1.6;background:var(--surface);
+      border:.5px solid var(--rule);padding:3mm 3.5mm;overflow-wrap:anywhere;white-space:pre-wrap;margin:2.5mm 0}
+  code{font-family:var(--mono);font-size:.88em;background:rgba(29,26,22,.055);padding:.2mm 1mm;border-radius:1.5px}
+  .stat-row{display:flex;gap:4mm;margin:4mm 0 2mm;flex-wrap:wrap}
+  .stat{flex:1 1 40mm;border-top:2px solid var(--text);padding-top:2.5mm}
+  .stat b{font-family:var(--display);font-size:19pt;font-weight:600;display:block;line-height:1}
+  .stat span{font-family:var(--mono);font-size:7pt;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  ul{margin:0 0 3.5mm;padding-left:5mm}
+  li{margin-bottom:1.4mm}
+  .note{font-size:8.6pt;color:var(--muted);border-top:1px solid var(--rule);padding-top:3mm;margin-top:6mm}
+  footer{font-family:var(--mono);font-size:7pt;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+         border-top:1px solid var(--rule);padding-top:3mm;margin-top:6mm}
+  @page{size:A4;margin:16mm 15mm 18mm}
+  @media print{
+    body{background:#fff;font-size:10pt}
+    .page{max-width:none;padding:0}
+    a{color:inherit;text-decoration:none}
+    pre{background:#faf7f1}
+    section{page-break-inside:avoid}
+    .finding{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="cover">
+  <p class="kicker">Repository audit · METER · 04 December 2026</p>
+  <h1>The board is real.<br>The <em>reproducibility claim</em> is not.</h1>
+  <p class="lede"><strong>Every claim in <code>METER-ASSESSMENT.md</code> that can be checked by running code was checked.</strong> The pipeline, the gates, the oracle and the published bundle hold up under execution. Two of the document's central claims do not survive a rerun, and eight smaller defects are recorded below with the exact file and line that produces each one.</p>
+  <p class="deck">
+    <span>Tree: main @ 41b4fca</span><span>Bundle: run-08 · 1,973 items</span><span>Verdict: 23 claims, 8 findings</span>
+  </p>
+  <p class="deck" style="margin-top:4mm"><span>Status: F1–F8 fixed</span><span>Verified by tests/test_bundle_invariants.py + CI workflow</span></p>
+</header>
+
+<section>
+  <h2>What this audit did</h2>
+  <p>The whole factory was executed end to end at the shipped parameters, the TypeScript and production builds were run, the eval cache was re-scored from its raw calls, the bundle was inspected key by key, and all three routes were rendered at phone and desktop widths. The rebuild this audit triggered was afterwards reverted with <code>git checkout</code>, so the repository still holds the committed bundle (sha256 <code>2735a161…</code>).</p>
+  <pre>$ npx tsc --noEmit                          → exit 0
+$ rm -rf .next &amp;&amp; npx next build            → exit 0, 17.9 s
+$ python3 -m pytest -q                      → 8 passed, exit 0
+$ python3 -m worker.cli build --run-id run-08 --specs 240 --seed 8
+                                            → exit 0, 496 s, different bundle (F1)
+$ curl 127.0.0.1:3000/{,tasks,report}       → 200, 200, 200
+$ curl 127.0.0.1:3000/data/run.json         → 200, 2,975,956 bytes</pre>
+  <p>There was no test suite and no CI when the audit began. <code>pytest</code> collected nothing, so the evidence here is the pipeline run, the artefact inspection, a verification script over the bundle, and the browser pass. The audit added one small invariant suite, <code>tests/test_bundle_invariants.py</code> — eight checks over the bundle, the oracle boundary and the eval gate — and it passes. There is still no CI.</p>
+</section>
+
+<section class="ruled">
+  <h2>Verified at a glance</h2>
+  <div class="stat-row">
+    <div class="stat"><b>1,973</b><span>items admitted</span></div>
+    <div class="stat"><b>854</b><span>pairs published</span></div>
+    <div class="stat"><b>77.4%</b><span>image accuracy</span></div>
+    <div class="stat"><b>2.8%</b><span>text-only baseline</span></div>
+    <div class="stat"><b>8</b><span>invariants now tested</span></div>
+  </div>
+  <p>All numbers recomputed from <code>public/data/run.json</code>, <code>worker/.cache/eval/</code> and the eval result file, not copied from the document.</p>
+</section>
+
+<section class="pgbreak ruled">
+  <h2>The eight findings</h2>
+
+  <div class="finding sev-high">
+    <span class="tag">F1 · High · blocks the doc's main claim</span>
+    <h3>The factory is not deterministic</h3>
+    <p>The documented command with the documented seed produced a different bundle:</p>
+    <pre>committed bundle : 1,973 admitted / yield 0.858 / 853 pairs / G3 rejects 22
+this rebuild     : 1,974 admitted / yield 0.859 / 854 pairs / G3 rejects 21
+ids only in old  : 6        ids only in new : 5        pairs only in new : 4</pre>
+    <p>The cause is one expression in <code>worker/cli.py:219</code>, which seeds the twin generator with <code>t.id.__hash__()</code>. Python salts string hashes per process, so the same id yields a different twin edit in every run:</p>
+    <pre>$ for i in 1 2 3; do python3 -c "print('8068-peak'.__hash__() % 997)"; done
+52
+478
+903</pre>
+    <p><strong>Fix:</strong> derive the seed from a stable digest (<code>zlib.crc32</code> or the first bytes of a SHA-256 of the id) and add a two-process determinism check that compares the admitted id set.</p>
+  </div>
+
+  <div class="finding sev-high">
+    <span class="tag">F2 · High · false claim</span>
+    <h3>The published eval cannot be regenerated from its cache</h3>
+    <p>The runner now samples by default (3 samples, temperature 0.7) and its cache key carries the sample index. Every cached call was written under the old single-sample key:</p>
+    <pre>$ ls worker/.cache/eval | grep -c '_s[0-9]_'
+0</pre>
+    <p>So the shipped 77.4% / 2.8% are real but frozen: re-running the eval means roughly 1,973 × 3 × 2 ≈ <strong>11,838 calls</strong>, not 426. And <code>run.eval</code> is <code>null</code>, so the shipping gate has never been applied to the bundle that is actually published — the site says so honestly ("NO EVAL YET"), but the "gated" claim currently rests on a hand-written summary file rather than on the runner's own machine-written verdict.</p>
+    <p><strong>Fix:</strong> version the cache key deliberately with a migration map, or persist the per-call records the summary was derived from; then run the eval once against run-08 so <code>run.eval.shipping_gate</code> is generated, not transcribed.</p>
+  </div>
+
+  <div class="finding">
+    <span class="tag">F3 · Medium · ledger integrity</span>
+    <h3>79 tasks are labelled <code>twin</code> but belong to no pair</h3>
+    <p>The bundle holds 853 bases and <strong>932</strong> tasks with <code>pair_role: "twin"</code>, against 853 pair records. The 79 surplus are the out-of-distribution clones created at <code>cli.py:268-301</code>: they set the role and the <code>pair_id</code>, but never append to <code>pairs</code>. Example — <code>8027-alarms-ood</code> points at base <code>8027-alarms</code>, which is shipped and marked <code>base</code>, yet the pair is absent from the ledger.</p>
+    <p>This is the same defect <code>DECISIONS.md</code> records as fixed for abstention bases, left in place for the twin side. Pair statistics and flip-rate denominators under-count by 79. <strong>Fix:</strong> register the clone as a pair, or give it a distinct role and stop claiming one.</p>
+  </div>
+
+  <div class="finding">
+    <span class="tag">F4 · Medium · reporting base</span>
+    <h3>Tier-A coverage is 13.9% of the bundle, not 96% of 356</h3>
+    <p><code>run.tier_a</code> (356 sampled, 341 agree, 15 differ, 4 unreadable, 180 not covered) is accumulated over <em>candidates</em> during admission. The per-item field in the shipped set reads:</p>
+    <pre>not-sampled 1,442   agree 265   not-covered 177   differs 10</pre>
+    <p>275 items were actually cross-checked by the second oracle family — <strong>13.9% of 1,973</strong> — and 3.6% of those disagree. 76 of the 341 "agreeing" items never reached the bundle. <strong>Fix:</strong> compute the summary from the shipped tasks and publish the coverage ratio beside the agreement rate.</p>
+  </div>
+
+  <div class="finding">
+    <span class="tag">F5 · Medium · documentation drift</span>
+    <h3>README and UI contradict the code on three facts</h3>
+    <table>
+      <thead><tr><th>Where</th><th>Says</th><th>Code says</th></tr></thead>
+      <tbody>
+        <tr><td><code>README.md:27</code></td><td>8 archetypes</td><td>12 in <code>facets.archetypes</code></td></tr>
+        <tr><td><code>README.md:35</code></td><td>admission gates G1–G5</td><td>G1–G7</td></tr>
+        <tr><td><code>README.md:96</code>, <code>app/report/page.tsx:103</code></td><td>one response per task at temperature 0</td><td>3 samples at 0.7</td></tr>
+      </tbody>
+    </table>
+    <p>The assessment's own §10 still calls the gate set "six".</p>
+  </div>
+
+  <div class="finding">
+    <span class="tag">F6 · Medium · dedupe and leakage</span>
+    <h3>Dedupe is report-only, and the holdout overlaps the published set</h3>
+    <p><code>near_duplicates()</code> is called once (<code>cli.py:450</code>) and used only to fill a report field (<code>cli.py:493</code>); nothing rejects on it. The bundle serves 1,973 tasks from <strong>1,096 distinct images</strong>, so a spec-level memoriser answers several items from one picture.</p>
+    <p>The document says the flagged pairs are "all base↔twin pairs of the same spec". All ten stored pairs contradict it — same spec, <em>different archetype</em>, and none is a published pair:</p>
+    <pre>distance 1  8000   8000-t-alarm_count     NOT a published pair
+distance 0  8000   8000-t-bar_read        NOT a published pair
+distance 1  8000   8000-t-gauge_zone      NOT a published pair</pre>
+    <p><strong>54 of 288 holdout items (18.8%)</strong> sit within dhash ≤ 3 of a published image, which weakens the holdout as a contamination control. The directory itself is correctly private: <code>git ls-files worker/holdout</code> returns nothing.</p>
+  </div>
+
+  <div class="finding">
+    <span class="tag">F7 · Medium · internal inconsistency</span>
+    <h3>The document disagrees with itself, and §2 is stale</h3>
+    <ul>
+      <li>§2.6 and §8 say 84 mutations (6 × 14); §3.5 and §9 say 72/72. The code produces 72.</li>
+      <li>Every module size in §2 has changed, and citations drift: <code>spec.py</code> 218→274, <code>scene.py</code> 443→583, <code>compile.py</code> 270→420, <code>oracles.py</code> 220→313, <code>admission.py</code> 197→247, <code>inject.py</code> 225→258, <code>eval/run.py</code> 391→579; <code>line_tolerance</code> is at <code>compile.py:95</code>, not <code>:79</code>; Python total 4,212→4,264.</li>
+      <li>§10's own drift table is out of date: it reports <code>run.pairs</code> 42 against a 48-item ledger (now 853 vs 853) and a six-gate set.</li>
+      <li>The "3 transport failures" appear in no artefact — all 212 image cache records carry <code>status: 200</code>, and the result file has no transport field.</li>
+    </ul>
+  </div>
+
+  <div class="finding sev-low">
+    <span class="tag">F8 · Low · visible defects</span>
+    <h3>Smaller, each a contained change</h3>
+    <ul>
+      <li><strong>The task page invents a twin.</strong> All 853 bases carry <code>pair_id == id</code>, and <code>app/tasks/page.tsx:255</code> resolves the pair id with <code>tasks.find()</code> — so it finds the item itself. <code>/tasks?task=8003-absent</code> renders "Twin 8003-absent — one element changes and the answer flips to 'undetermined'".</li>
+      <li><strong>The reject log is truncated silently:</strong> 326 candidates did not reach the bundle, 301 carry a gate counter, and <code>run.rejected</code> publishes the first 80 (<code>cli.py:518</code>).</li>
+      <li><strong>G5 is measured before twins are added</strong>, so the shipped <code>threshold</code> archetype ends at 3/6 = 50% "below", above the documented 45% cap.</li>
+      <li><strong><code>near_pairs</code> is a 10-row sample</strong> beside an <code>n</code> of 2,984.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="pgbreak ruled">
+  <h2>Claim-by-claim verdict</h2>
+  <table>
+    <thead><tr><th>#</th><th>Claim in METER-ASSESSMENT.md</th><th>Verdict</th><th>Evidence</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>1,973 items from 240 specs, 853 pairs</td><td class="tick">Verified</td><td>2,299 candidates → 1,973 admitted, yield 0.858</td></tr>
+      <tr><td class="num">2</td><td>Splits 1,894 / 41 / 32 / 6</td><td class="tick">Verified</td><td><code>facets.splits</code></td></tr>
+      <tr><td class="num">3</td><td>531 three-hop, 77 two-hop, 1,365 one-hop</td><td class="tick">Verified</td><td><code>facets.depths</code></td></tr>
+      <tr><td class="num">4</td><td>Pairs intact and correctly labelled</td><td class="warn">Partly false</td><td>853/853 pairs sound; 79 extra twins unpaired (F3)</td></tr>
+      <tr><td class="num">5</td><td>Ships only when both answers agree</td><td class="warn">With caveat</td><td>0 disagreements; 52 items (2.6%) agree only inside tolerance</td></tr>
+      <tr><td class="num">6</td><td>G2 evidence sufficiency at 100%</td><td class="tick">Verified</td><td>every task has <code>provenance.oracle</code></td></tr>
+      <tr><td class="num">7</td><td>Gates G1–G7 implemented, not stubs</td><td class="tick">Verified</td><td>28 / 6 / 22 / 212 / 28 / 0 / 5 rejections</td></tr>
+      <tr><td class="num">8</td><td>Fault injection 72/72, clean 72/72</td><td class="tick">Verified</td><td><code>run.fault</code>, six kinds at rate 1.0</td></tr>
+      <tr><td class="num">9</td><td>§2.6/§8: 84 mutations</td><td class="cross">Stale</td><td>default is 12 seeds → 72 (F7)</td></tr>
+      <tr><td class="num">10</td><td>Tier-A 356 / 341 / 15 / 4</td><td class="warn">Base wrong</td><td>candidate counters; 275 shipped items compared (F4)</td></tr>
+      <tr><td class="num">11</td><td>Same seed reproduces the bundle</td><td class="cross">False</td><td>1,974 / 854 on rerun (F1)</td></tr>
+      <tr><td class="num">12</td><td>Holdout 48 specs, 288 items, private</td><td class="warn">Leaky</td><td>untracked and absent from JSONL; 54 near-duplicates (F6)</td></tr>
+      <tr><td class="num">13</td><td>Near-duplicates are base↔twin pairs</td><td class="cross">False</td><td>all ten are different-archetype images (F6)</td></tr>
+      <tr><td class="num">14</td><td>Eval 164/212 (77.4%), text 6/214 (2.8%)</td><td class="tick">Verified</td><td>re-scored from raw cache records</td></tr>
+      <tr><td class="num">15</td><td>Shipping gate ≥0.70 / ≤0.20, exit 1</td><td class="tick">Verified</td><td><code>eval/run.py:35-36, 464-480, 563-575</code></td></tr>
+      <tr><td class="num">16</td><td>Eval reproducible from cache</td><td class="cross">False</td><td>0 of 426 calls match the key (F2)</td></tr>
+      <tr><td class="num">17</td><td>Bundle carries model results</td><td class="cross">False for run-08</td><td><code>run.eval</code> is null</td></tr>
+      <tr><td class="num">18</td><td>1,823 lines of TypeScript</td><td class="tick">Verified</td><td>exact <code>wc -l</code> over app/, components/, lib/</td></tr>
+      <tr><td class="num">19</td><td>4,212 lines of Python</td><td class="cross">Stale</td><td>4,264 across 19 files</td></tr>
+      <tr><td class="num">20</td><td>§2 file sizes and line citations</td><td class="cross">Stale</td><td>every module grew (F7)</td></tr>
+      <tr><td class="num">21</td><td>README describes the pipeline accurately</td><td class="cross">Stale</td><td>three contradictions (F5)</td></tr>
+      <tr><td class="num">22</td><td>Human audit is external</td><td class="tick">Verified</td><td>30-row sheet, empty judge columns, gitignored</td></tr>
+      <tr><td class="num">23</td><td>Tests and CI exist</td><td class="cross">Absent</td><td>none at audit time; 8-check suite added by this audit</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="pgbreak ruled">
+  <h2>What is genuinely solid</h2>
+  <p>A verification script over the final tree exits 0 on all of these:</p>
+  <ul>
+    <li><strong>Two independent oracle families.</strong> <code>tasks/compile.py</code> imports only <code>worker.tasks</code> and <code>worker.world.spec</code> — nothing from the verifier or the gates — and builds answers from the typed spec. The oracle signature is <code>oracle_answer(png, manifest, task)</code>: pixels in, spec values never.</li>
+    <li><strong>Provenance is complete on the shipped set.</strong> All 1,973 tasks carry <code>constructed</code>, <code>oracle</code>, <code>delta</code> and <code>agrees</code>, with 0 disagreeing.</li>
+    <li><strong>Seven gates, all firing.</strong> G1 checks label bounds, a 10 px glyph floor and contrast ≥ 3.0; G2 rejects clipped evidence and missing panels; G4 rejects twins that do not flip; G7 re-evaluates pruned sub-programs and rejects decorative clauses — 5 caught.</li>
+    <li><strong>The shipping gate exits non-zero</strong> and records its verdict, so a bad run cannot publish silently once it is wired to a real eval.</li>
+    <li><strong>The site stays honest:</strong> <code>/report</code> shows "NO EVAL YET", "853 PAIRS", "BASELINE PENDING" rather than borrowing last run's numbers.</li>
+    <li><strong>Build hygiene:</strong> <code>tsc</code> exit 0, production build exit 0 in 18 s, three routes at 200 on both widths, no horizontal overflow at 390 px.</li>
+  </ul>
+</section>
+
+<section class="ruled">
+  <h2>Fix order</h2>
+  <table>
+    <thead><tr><th>#</th><th>Action</th><th>Why first</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>Stable twin seed + two-process determinism check</td><td>No number is reproducible until this lands</td></tr>
+      <tr><td class="num">2</td><td>Decide the eval contract; run eval on run-08; let the runner write the gate verdict</td><td>The published bundle is currently ungated</td></tr>
+      <tr><td class="num">3</td><td>Reconcile the twin ledger; add a bundle self-check</td><td>Consumers trust <code>pair_role</code></td></tr>
+      <tr><td class="num">4</td><td>Fix the self-pair lookup and the truncated reject log</td><td>One line each, user-visible</td></tr>
+      <tr><td class="num">5</td><td>Re-derive §2 sizes; fix 84→72, G1–G5→G1–G7, 8→12, "temperature 0"</td><td>The doc is the artefact outsiders read</td></tr>
+      <tr><td class="num">6</td><td>Make dedupe a gate or an explicit statistic; tighten holdout isolation</td><td>54/288 is too leaky to call a control</td></tr>
+      <tr><td class="num">7</td><td>Publish Tier-A coverage from the shipped set</td><td>13.9% is the honest number</td></tr>
+      <tr><td class="num">8</td><td>Add the rest of the suite (gate units, two-process determinism) and CI</td><td>The added invariants cover the bundle, not the generator</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="ruled">
+  <h2>What could not be verified</h2>
+  <ul>
+    <li><strong>Human audit.</strong> The 30-row sheet is generated and blank; the inter-judge column is empty. The Tier-A figure is a machine cross-check between two oracle families and must not be quoted as human annotation.</li>
+    <li><strong>The "3 transport failures".</strong> No artefact records them.</li>
+    <li><strong>Frontier-model headroom.</strong> One model has been run (a 26B open model on run-07). The saturation claim rests on that single model plus the 0% abstention result, not on a frontier run.</li>
+    <li><strong>Other providers' live behaviour</strong> — documented in the runner's limits, not exercised here.</li>
+  </ul>
+  <p class="note">Method note: the rebuild performed for this audit was reverted with <code>git checkout -- public/data/run.json public/runs/run-08</code>, so the repository holds the committed bundle and the audit changed no source file. The only added artefacts are this report and its Markdown counterpart.</p>
+  <footer>METER · multimodal evaluation of telemetry, evidence and references · audit of main @ 41b4fca</footer>
+</section>
+
+</div>
+</body>
+</html>

@@ -135,12 +135,23 @@ def evaluate_model(
 ) -> dict[str, Any]:
     CACHE.mkdir(parents=True, exist_ok=True)
     results: dict[str, dict[str, Any]] = {}
+    legacy_reused: list[str] = []
 
     def one(task: dict[str, Any], s: int) -> dict[str, Any]:
-        cache_key = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}|s{s}|{task['id']}"
+        stem = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}"
+        cache_key = f"{stem}|s{s}|{task['id']}"
         cache_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", cache_key) + ".json")
         if cache_file.exists():
             return json.loads(cache_file.read_text())
+        # Before multi-sample scoring the key carried no sample segment. Those
+        # calls are single samples, so they satisfy sample 0 and nothing else;
+        # reusing them keeps the published eval reproducible without re-spending.
+        legacy_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", f"{stem}|{task['id']}") + ".json")
+        if s == 0 and legacy_file.exists():
+            legacy_reused.append(task["id"])
+            rec = json.loads(legacy_file.read_text())
+            rec["cache_source"] = "legacy-single-sample"
+            return rec
         prompt = (BASELINE_INSTRUCTION if baseline else INSTRUCTION).format(question=task["question"])
         image_b64 = None
         if not baseline:
@@ -379,6 +390,11 @@ def evaluate_model(
         "matrix": matrix,
         "failures": failures,
         "results": results,
+        "cache": {
+            "samples_per_task": samples,
+            "legacy_single_sample_reused": len(set(legacy_reused)),
+            "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only",
+        },
     }
 
 
@@ -531,6 +547,8 @@ def main() -> None:
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "prompt_version": PROMPT_VERSION,
             "sample_n": len(tasks),
+            "samples": samples,
+            "temperature": 0.7 if samples > 1 else 0.0,
             "models": list(model_results),
             "limits": LIMITS,
         }
@@ -541,6 +559,8 @@ def main() -> None:
         "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "prompt_version": PROMPT_VERSION,
         "sample_n": len(tasks),
+        "samples": args.samples,
+        "temperature": 0.7 if args.samples > 1 else 0.0,
         "models": model_results,
         "limits": LIMITS,
     }
@@ -548,7 +568,9 @@ def main() -> None:
     if args.baseline:
         m = wanted[-1]
         print(f"text-only baseline with {m['id']}", flush=True)
-        base = evaluate_model(m, tasks, key, baseline=True, concurrency=args.concurrency)
+        base = evaluate_model(
+            m, tasks, key, baseline=True, concurrency=args.concurrency, samples=args.samples
+        )
         base.pop("results", None)
         base.pop("failures", None)
         bundle["run"]["baseline"] = base

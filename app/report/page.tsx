@@ -100,7 +100,7 @@ function Report({ data }: { data: RunBundle }) {
             index="01"
             title="Model summary"
             meta={`${evalData.sample_n} tasks each`}
-            footer={`Prompt ${evalData.prompt_version} · one response per task at temperature 0. Parse failures are counted separately from wrong answers.`}
+            footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers.`}
           >
             <div className="table-scroll">
               <table className="data">

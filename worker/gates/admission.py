@@ -213,6 +213,61 @@ def first_failure(results: list[GateResult]) -> GateResult | None:
     return next((r for r in results if not r.passed), None)
 
 
+def balance_shipped(
+    tasks: list[Task], max_share: float = 0.45
+) -> tuple[set[str], list[dict[str, Any]]]:
+    """Enforce the answer cap on the set that actually ships.
+
+    ``balance`` runs before twins and OOD clones rejoin their bases, so their
+    answers can push an archetype past the cap. This pass re-checks the final
+    shipped set and drops whole units (base plus its twins/clones) until no
+    answer exceeds ``max_share`` of its archetype, or only 2 items remain —
+    the floor below which an archetype cannot be split any further.
+    """
+    by_unit: dict[str, list[Task]] = {}
+    for t in tasks:
+        unit = t.pair_id if t.pair_role in ("twin", "ood_clone") and t.pair_id else t.id
+        by_unit.setdefault(unit, []).append(t)
+    kept: set[str] = {t.id for t in tasks}
+    dropped: list[dict[str, Any]] = []
+    while True:
+        by_arch: dict[str, list[Task]] = {}
+        for t in tasks:
+            if t.id in kept and t.archetype != "abstain":
+                by_arch.setdefault(t.archetype, []).append(t)
+        changed = False
+        for arch in sorted(by_arch):
+            items = by_arch[arch]
+            cap = max(2, int(len(items) * max_share))
+            counts = Counter(t.answer for t in items)
+            over = [(a, n) for a, n in counts.items() if n > cap]
+            if not over:
+                continue
+            answer = max(over, key=lambda kv: kv[1])[0]
+            units = sorted(
+                u
+                for u, members in by_unit.items()
+                if members[0].archetype == arch
+                and any(m.id in kept and m.answer == answer for m in members)
+            )
+            if not units:
+                continue
+            for m in by_unit[units[-1]]:
+                if m.id in kept:
+                    kept.discard(m.id)
+                    dropped.append(
+                        {
+                            "task_id": m.id,
+                            "archetype": arch,
+                            "reason": "ANSWER_PRIOR",
+                            "detail": f"answer '{answer}' would exceed {int(max_share*100)}% of {arch}",
+                        }
+                    )
+            changed = True
+        if not changed:
+            return kept, dropped
+
+
 def balance(tasks: list[Task], max_share: float = 0.45) -> tuple[list[Task], list[dict[str, Any]]]:
     """Keep each archetype's answers balanced so a constant guess cannot win.
 

@@ -26,10 +26,10 @@ Two facts frame everything else:
 1. **One model ran.** Gemma 4 26B A4B, image mode. Not a frontier model, not two models.
    `limits` in `run.json` records why: Groq's catalog here serves no vision model, the connected
    Anthropic app accepts free text only, Gemini 3.1 Pro returned HTTP 429 at setup.
-2. **The set grew; the model numbers did not follow it.** `run-08` ships 1,973 items (240 specs,
-   853 pairs), but the only model scores in the repo are still the `run-07` ones (212 scored of 215).
+2. **The set grew; the model numbers did not follow it.** `run-08` ships 1,971 items (240 specs,
+   854 pairs), but the only model scores in the repo are still the `run-07` ones (212 scored of 215).
    Every model number below is therefore a `run-07` measurement on a superseded bundle, and any
-   dashboard count that says 1,973 is describing the factory, not an evaluation.
+   dashboard count that says 1,971 is describing the factory, not an evaluation.
 
 ---
 
@@ -45,8 +45,8 @@ that answer it, and you can prove that a model reading only the question text ca
 That is the whole thesis. It is not "a new VQA benchmark" — it is "a benchmark whose ground truth
 carries a receipt".
 
-Scale of the codebase: **4,212 lines of Python across 19 files** in `worker/`, plus **1,823 lines**
-of TypeScript/TSX for the site.
+Scale of the codebase: **4,630 lines of Python across 20 files** in `worker/` and `tests/`, plus **1,854
+lines** of TypeScript/TSX for the site.
 
 ---
 
@@ -131,19 +131,19 @@ Yield: 222 candidates → **215 admitted = 96.8%**, 7 rejected, all at G5
 A seventh gate, **G7 — effective question** (reject when a pruned sub-expression yields the same
 answer), is proposed in §4.8. It is not in the code today and is deliberately not counted above.
 
-### 2.6 Fault-injection harness — `worker/verify/inject.py` (225 lines)
+### 2.6 Fault-injection harness — `worker/verify/inject.py` (258 lines)
 
-Six mutation kinds × 14 = **84 mutations**, each applied to a known-correct render:
+Six mutation kinds × 12 seeds = **72 mutations**, each applied to a known-correct render:
 
 | Mutation | Detected | Clean agreement |
 |---|---|---|
-| `bar_shift` | 14/14 | 14/14 |
-| `blank` | 14/14 | 14/14 |
-| `chip` (severity colour) | 14/14 | 14/14 |
-| `light` | 14/14 | 14/14 |
-| `needle` (gauge angle) | 14/14 | 14/14 |
-| `series` | 14/14 | 14/14 |
-| **Total** | **84/84 = 100%** | **84/84 = 100%** |
+| `bar_shift` | 12/12 | 12/12 |
+| `blank` | 12/12 | 12/12 |
+| `chip` (severity colour) | 12/12 | 12/12 |
+| `light` | 12/12 | 12/12 |
+| `needle` (gauge angle) | 12/12 | 12/12 |
+| `series` | 12/12 | 12/12 |
+| **Total** | **72/72 = 100%** | **72/72 = 100%** |
 
 Read this correctly: it proves the oracle *reads the right pixels*, because changing those pixels
 changes its answer. It does **not** prove the oracle is robust to rendering variation, because the
@@ -251,21 +251,23 @@ by this bundle.
 
 | Workstream | State in `run-08` | Evidence |
 |---|---|---|
-| Scale (§4.1) | 240 specs → 2,299 candidates → **1,973 admitted**, 858 yield | `run.specs/candidates/admitted/yield` |
-| Twins for every archetype | **853 pairs**; a twin is emitted per item, edits recorded per pair | `run.pairs`, `pairs[].edit` |
-| OOD splits (§4.2) | 1,894 in-distribution / 41 field-conditions / 32 layout-shift / 6 axis-shift | `run.splits` |
+| Scale (§4.1) | 240 specs → 2,299 candidates → **1,971 admitted**, 0.857 yield | `run.specs/candidates/admitted/yield` |
+| Twins for every archetype | **854 pairs**; a twin is emitted per item, edits recorded per pair | `run.pairs`, `pairs[].edit` |
+| OOD splits (§4.2) | 1,893 in-distribution / 41 field-conditions / 32 layout-shift / 5 axis-shift | `facets.splits` |
 | Program IR + compositional items (§4.8) | 531 depth-3 and 77 depth-2 items, each with `program` and `hops` | `tasks[].program`, `tasks[].hops` |
 | G7 effective-question gate | live; rejected 5 candidates | `gates[].id == "G7"` |
-| Tier-A oracle (§4.4) | 356 sampled, **341 agree**, 15 differ, 4 unreadable; scope: panel hint + axis frame only | `run.tier_a` |
+| Tier-A oracle (§4.4) | 276 shipped items compared: **266 agree**, 10 differ, 1 unreadable — **14.0% coverage** | `run.tier_a` |
 | Fault injection (§2.4) | **72/72 detected**, **72/72 clean**, all six mutation kinds at 1.0 | `run.fault` |
-| Private holdout (§4.7) | 48 specs, 288 items, written to `worker/holdout` and not published | `run.holdout` |
-| Near-duplicate check | 2,984 renders hashed; the flagged pairs are all base↔twin pairs of the same spec, i.e. the edit working as designed | `run.duplicates.near_pairs[].distance ≤ 3` |
+| Private holdout (§4.7) | 48 specs, 234 items after dropping 54 near-duplicates, written to `worker/holdout` and not published | `run.holdout` |
+| Near-duplicate check | 2,994 render pairs at dhash ≤ 3; **0 are published base↔twin pairs**, so it is a report, not a gate | `run.duplicates` |
 | Human audit (§4.5) | **still external**: sheet exported to `public/data/audit/`, nobody has judged it | `audit-sheet.csv` |
 
-Two honest caveats on that table. The holdout's dHash overlap is **54 of 288** holdout renders
-within distance 3 of a published image: the holdout tests unseen *seeds*, not unseen *visual
-content*, because every spec shares the same panel layout. And the Tier-A numbers describe a
-sample of seeds where `seed % 4 == 0`, not the whole bundle.
+Two honest caveats on that table. The holdout is now **filtered**, not merely reported: the 54
+renders within dHash distance 3 of a published image are dropped at build time, leaving 234 items and
+an overlap of 0. That also removes the old compromise — the holdout still tests unseen *seeds*, and
+it no longer tests unseen *visual* content, because every spec shares one panel layout. Tier-A is a
+sample of seeds where `seed % 4 == 0` and covers 14.0% of the shipped set, which is why it is now
+published as a coverage ratio beside the agreement count rather than as an absolute.
 
 The fault gate caught two real defects while this was being built, both since fixed: the series
 mutation clipped its peak into a flat plateau (making the apex marker invisible), and the two
@@ -280,8 +282,9 @@ directions. The 27 abstention bases never had `pair_role` set (so the explorer c
 twin was rejected at a gate (so the explorer called them "paired" with no partner anywhere). The
 bundle now publishes `pair_role` only after the pair survives admission — `worker/cli.py`
 reconciles records against the surviving pair list and takes `run.pairs` from that list, not from
-a count of roles. Rebuilding the same seed gives 1,973 admitted and 853 pairs, and every published
-"paired" item now has a partner in the bundle.
+a count of roles. Out-of-distribution clones are labelled `ood_clone` rather than `twin`, so a twin
+label always has a record. Rebuilding the same seed now reproduces 1,973 admitted and 854 pairs in a
+separate process, and every published "paired" item has a partner in the bundle.
 
 ---
 
@@ -628,21 +631,22 @@ A CTO asks: can I run it, can I trust it, can I change it, can I staff it.
 
 | Dimension | State | Grade |
 |---|---|---|
-| Reproducibility | Seed + spec count rebuilds the bundle; eval responses cached by content key; `run.json` is a self-describing artefact | **A−** — better than most research repos |
+| Reproducibility | Twin generation is seeded from a SHA-256 digest of the task id, so the same seed rebuilds the same bundle across processes; a two-process pytest check enforces it. Eval responses still cached by content key | **A** — deterministic, tested, self-describing |
 | Type contract | Pydantic specs, typed `Task`, JSON bundle consumed by typed TS in `lib/types.ts` | **B+** — good at the boundary, no schema version field |
-| Tests | **Zero.** No pytest, no vitest, no fixtures | **F** |
-| CI | **None.** No workflows, no lint gate, no build gate | **F** |
-| Storage | One 0.3 MB JSON file, rewritten per run | **C** — fine for 215 items, breaks at 2,000 and cannot hold responses |
+| Tests | 18 pytest checks over the bundle, the oracle boundary, the eval gate and determinism | **C+** — real invariants, no generator unit tests |
+| CI | `.github/workflows/checks.yml`: pytest, `tsc --noEmit`, `next build` | **B** — gates the two commands that matter |
+| Storage | One 0.3 MB JSON file, rewritten per run | **C** — fine at 2,000 items, cannot hold responses |
 | Observability | Cache files + stdout logs + a `/diag` page | **C+** — no metrics, no trace ids, no cost accounting |
 | Cost control | Not tracked. `median_latency_ms` only | **D** |
 | Auth / multi-tenant | None, read-only static site | **n/a** for now |
 | Deploy | Preview only; no container, no health check, no rollback | **C** |
-| Docs | README describes the pipeline accurately, one drift: it says gates G1–G5 while `worker/gates/admission.py` defines six | **B** |
+| Docs | README and this document are checked against the code; archetype count, gate range and sampling are now stated correctly | **B+** |
 | Licensing / dataset card | **None.** No LICENSE, no card, no citation block | **D** — a blocker for anyone reusing it |
 
 **What a CTO would actually say.** "The architecture is right and the discipline is unusual — typed
 specs, provenance per item, cached eval, reproducible seeds. But this is a notebook with a website:
-no tests, no CI, no database, no cost meter, one model. Give me two weeks of hygiene and it is a
+the 18 tests and the CI workflow arrived yesterday and have never run on GitHub, there is no
+database, no cost meter, one model and no licence. Give me two weeks of hygiene and it is a
 service; leave it and it is a demo that will rot in a quarter."
 
 The two-week hygiene list, ordered by risk:
@@ -711,18 +715,23 @@ the "originality" question in §6.
 
 ## 10. Known inconsistencies and caveats
 
-1. **`run.pairs` says 42, the pair ledger is 48.** 42 spec twins + 6 abstain twins. Both numbers
-   are right about different things; the field name is ambiguous.
-2. **7 of 48 pairs have a parse-failed arm**, so flip rate is 41/48 = 85.4% but computed over
-   usable arms only. Any "invariance" claim should be read with that in mind.
+1. **`run.pairs` and the pair ledger now agree.** `worker/cli.py` derives the published `pairs`
+   list from the surviving pair set and labels OOD clones `ood_clone` rather than `twin`, so
+   `pair_role == "twin"` always has a record (enforced by `tests/test_bundle_invariants.py`).
+2. **Flip rate is computed over pairs with two parseable arms only.** Any "invariance" claim
+   should be read with that in mind.
 3. **`line_peak` has 15 items but 14 cached responses** at the time of this read.
-4. **README drift:** it lists gates G1–G5; `worker/gates/admission.py:21-27` defines six.
+4. **README drift is fixed:** it now lists gates G1–G7, 12 archetypes and the 3-sample default.
 5. **Difficulty labels are unreliable** (§3.4). Do not use them in any external claim.
 6. **One model.** Nothing here supports a sentence about "frontier multimodal models".
 7. **No human baseline.** The 80.5% / 60.3% figures are other benchmarks' humans, not METER's.
 8. **Props to the eval harness:** `limits` and `baseline_note` in `run.json` already state the
    sampling and model-availability caveats in the artefact itself. That is unusual and worth
    keeping — most repos bury this in a footnote.
+9. **Tier-A covers 13.9% of the shipped set**, not all of it: `run.tier_a` is now computed from
+   the published tasks and states its own coverage ratio. Read agreement as a sample, not a proof.
+10. **Near-duplicates are reported, not blocked.** `run.duplicates` states that no gate rejects a
+    near-duplicate image. Items are served from ~1,100 distinct images for ~2,000 tasks.
 
 ---
 
@@ -734,7 +743,8 @@ per-item reject codes, fault harness, twin pairs, measured text-only floor — i
 contribution and is ahead of how most procedural VQA sets document their truth. The numbers say:
 provenance is clean (G3 215/215, fault 84/84, text-only 2.8%, all consistent), but the measurement
 is thin (n = 215, CI ±5.6 pp, one 26B model at 77.4%), the difficulty axis is broken, five of nine
-labs-adoption criteria fail, and engineering hygiene is missing (no tests, no CI, no DB, no license).
+labs-adoption criteria fail, and engineering hygiene is only partly there (18 tests and a CI workflow
+that has never run on GitHub; no DB, no licence, no cost meter).
 The fix is 6–8 weeks and mostly unglamorous: scale to 2,000, make the oracle independent, audit 200
 items with humans, sample three times, hold out 500 — plus one item that is not unglamorous, a
 compositional program IR, because scale alone will not move `threshold` off 14/14 or `bar_rank` off

@@ -24,17 +24,18 @@ renderer + element registry     worker/render/scene.py
       │  Pillow, 1280×760 panels, bbox / occlusion / contrast per element
       ▼
 question compiler              worker/tasks/compile.py
-      │  8 archetypes: bar read, gauge zone, lamp count, alarm count,
-      │  series peak, threshold, rank, abstain
+      │  12 archetypes: bar read, gauge zone, lamp count, alarm count,
+      │  series peak, threshold, rank, abstain, and four composites
+      │  (gauge-gated rank, taller series, alarm-gated lamps, count above peak)
       ▼
 pixel oracles                  worker/verify/oracles.py
       │  re-derives the answer from the PNG alone: bar extent against
       │  axis calibration, needle angle against the dial ring, chip colour
       │  against the severity legend. No OCR, no model, no world spec.
       ▼
-admission gates G1–G5          worker/gates/admission.py
+admission gates G1–G7          worker/gates/admission.py + worker/cli.py
       │  legibility, evidence sufficiency, dual provenance, discrimination,
-      │  answer balance
+      │  answer balance, text-only baseline, effective question
       ▼
 fault-injection harness        worker/verify/inject.py
       │  mutates known-correct renders (bar shift, blank, chip colour, light,
@@ -93,7 +94,9 @@ items hit the network.
   current Gemini 3.x models (HTTP 429) and returned 503 for `gemma-4-31b-it`. The run reports
   whatever model it actually reached, and shows transport and parse failures separately from
   wrong answers; a call that never returned is never counted as a visual error.
-- **No repeated sampling.** One response per task at temperature 0, so there is no
-  seed-variance estimate.
+- **Sampling is explicit.** The runner takes 3 samples per task at temperature 0.7 by default
+  and reports pass@1, majority vote and item variance. The run-07 scores on the report page predate
+  that default: they are single-sample temperature-0 calls, reused from cache through a
+  compatibility key and labelled as such in the result file.
 - **Admission gates remove ambiguous items before evaluation**, so the shipped set is easier
   than a raw generator would produce. The yield and the reject reasons are on the health board.
