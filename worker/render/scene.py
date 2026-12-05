@@ -57,6 +57,7 @@ THRESHOLD = "#E05252"
 LAMP_ON = "#F0A33C"
 LAMP_OFF = "#2E3742"
 ZONE_COLOURS = {"nominal": "#4C9A6A", "warning": "#D9A441", "critical": "#D9534F"}
+MASK_RGB = (0x3A, 0x40, 0x48)
 
 FONT_REG = "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf"
 FONT_BOLD = "/usr/share/fonts/truetype/liberation/LiberationMono-Bold.ttf"
@@ -146,7 +147,7 @@ class Scene:
         self.draw.rectangle([x + 1, y + 41, x + w - 2, y + h - 2], fill=_rgb(PANEL_BG))
         self.text(
             (x + w / 2, y + h / 2 + 10),
-            "NO TELEMETRY",
+            "SENSOR OFFLINE",
             12,
             MUTED,
             anchor="mm",
@@ -305,7 +306,7 @@ class Scene:
                 [cx - r, cy - r, cx + r, cy + r],
                 angle(a),
                 angle(b),
-                fill=_rgb(ZONE_COLOURS[name]),
+                fill=_rgb(ZONE_COLOURS[name] if self.spec.gauge_bands else DIM),
                 width=11,
             )
         for v in (0, 50, 100):
@@ -341,6 +342,7 @@ class Scene:
             ],
             "needle_colour": INK,
             "dial_bg": PANEL_BG,
+            "bands_visible": self.spec.gauge_bands,
         }
 
     def draw_lights(self) -> None:
@@ -387,6 +389,19 @@ class Scene:
             self.blank("alarms")
             return
         chip_colours = {"CRIT": ZONE_COLOURS["critical"], "WARN": ZONE_COLOURS["warning"], "INFO": "#4E7FA8"}
+        badge = self.spec.alarm_crit_badge
+        badge_rect = None
+        if badge is not None:
+            badge_rect = self.text(
+                (x + w - 16, y + 22),
+                f"ALM / {badge} CRIT ACTIVE",
+                11,
+                "#E2645F",
+                bold=True,
+                anchor="rm",
+                panel="alarms",
+            )
+        mask = f"#{MASK_RGB[0]:02X}{MASK_RGB[1]:02X}{MASK_RGB[2]:02X}"
         rows = []
         rh = 38
         for i, a in enumerate(self.spec.alarms[:5]):
@@ -397,20 +412,22 @@ class Scene:
                 fill=_rgb("#1C222A"),
             )
             chip = [row_rect[0] + 6, ry + 9, 48, 20]
+            chip_fill = mask if self.spec.mask_alarm_chips else chip_colours[a.severity]
             self.draw.rectangle(
                 [chip[0], chip[1], chip[0] + chip[2], chip[1] + chip[3]],
-                fill=_rgb(chip_colours[a.severity]),
+                fill=_rgb(chip_fill),
             )
-            self.text(
-                (chip[0] + chip[2] / 2, chip[1] + chip[3] / 2),
-                a.severity,
-                10,
-                "#101418",
-                bold=True,
-                anchor="mm",
-                bg=chip_colours[a.severity],
-                panel="alarms",
-            )
+            if not self.spec.mask_alarm_chips:
+                self.text(
+                    (chip[0] + chip[2] / 2, chip[1] + chip[3] / 2),
+                    a.severity,
+                    10,
+                    "#101418",
+                    bold=True,
+                    anchor="mm",
+                    bg=chip_colours[a.severity],
+                    panel="alarms",
+                )
             self.text((row_rect[0] + 62, ry + 19), a.code, 11, INK, anchor="lm", panel="alarms")
             self.text((row_rect[0] + 132, ry + 19), a.text, 11, MUTED, anchor="lm", panel="alarms")
             self.text(
@@ -427,7 +444,7 @@ class Scene:
                     "id": f"chip-{i}",
                     "severity": a.severity,
                     "rect": [chip[0], chip[1], chip[2], chip[3]],
-                    "colour": chip_colours[a.severity],
+                    "colour": chip_fill,
                     "panel": "alarms",
                 }
             )
@@ -436,12 +453,15 @@ class Scene:
                     "code": a.code,
                     "row": row_rect,
                     "chip": chip,
-                    "colour": chip_colours[a.severity],
+                    "colour": chip_fill,
                 }
             )
         self.manifest["alarms"] = {
             "rows": rows,
             "chip_colours": chip_colours,
+            "masked": self.spec.mask_alarm_chips,
+            "mask_colour": mask,
+            "badge": {"value": badge, "rect": badge_rect} if badge is not None else None,
         }
 
     def render(self) -> tuple[bytes, dict[str, Any]]:

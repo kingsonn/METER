@@ -18,7 +18,7 @@ export function SiteHeader() {
     <header className="topbar">
       <div className="topbar-inner">
         <Link href="/" className="brand">
-          <span className="brand-mark">VERITY</span>
+          <span className="brand-mark">METER</span>
           <span className="brand-sub">task factory</span>
         </Link>
         <nav className="tabs" aria-label="Sections">

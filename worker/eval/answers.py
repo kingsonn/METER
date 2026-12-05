@@ -17,6 +17,9 @@ ZONE_SYNONYMS = {
 }
 ABOVE = ["above", "over", "higher", "exceeds", "exceed", "yes", "true"]
 BELOW = ["below", "under", "lower", "beneath", "no", "false"]
+# The last line of a reasoning reply counts as an answer only when the line is
+# nothing but the answer: a bare number, or a single short token such as a label.
+COMMITMENT = re.compile(r"^(?:-?\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_-]{0,19})$")
 ABSTAIN = [
     "undetermined",
     "cannot determine",
@@ -63,11 +66,31 @@ def parse_response(raw: str) -> tuple[str | None, bool]:
     m = re.search(r"answer\s*[:=]\s*[\"']?([^\n\"']+)", text, flags=re.I)
     if m:
         return m.group(1).strip(), False
-    # a bare short answer
     lines = [l.strip() for l in text.splitlines() if l.strip()]
+    # a bare short answer
     if len(lines) == 1 and len(lines[0]) <= 60:
         return lines[0], False
+    # a reply that reasons and then commits: the last line is an answer only when
+    # the line is nothing but the answer, so "…so the peak is" stays unparsed.
+    if len(lines) > 1 and COMMITMENT.match(lines[-1]):
+        return lines[-1], False
     return None, True
+
+
+def failure_kind(raw: str | None, parsed: str | None, finish_reason: str | None) -> str | None:
+    """Why an answer is missing, when it is missing.
+
+    A truncated reply ran out of output tokens mid-sentence, and a narrated one
+    finished without ever committing to an answer. Neither is evidence about what
+    the model could see, so the report keeps them apart from a wrong answer.
+    """
+    if parsed is not None:
+        return None
+    if raw is None:
+        return "transport"
+    if finish_reason == "MAX_TOKENS":
+        return "truncated"
+    return "narrated"
 
 
 def _numbers(text: str) -> list[float]:

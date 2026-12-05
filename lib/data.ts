@@ -66,6 +66,7 @@ export function archetypeLabel(a: string): string {
     line_peak: "Series peak",
     threshold: "Threshold",
     abstain: "Abstain",
+    abstain_restored: "Abstain: restored",
     bar_above_peak: "Composite: count above peak",
     series_higher_peak: "Composite: taller series",
     gauge_gated_rank: "Composite: gauge-gated rank",

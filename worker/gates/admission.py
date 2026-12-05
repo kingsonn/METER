@@ -51,6 +51,7 @@ TARGET_PANEL = {
     "series_higher_peak": "line",
     "gauge_gated_rank": "gauge",
     "alarm_gated_lights": "alarms",
+    "abstain_restored": "alarms",
 }
 
 # Compositional items read two panels, so legibility and sufficiency apply to
@@ -140,8 +141,34 @@ def check_sufficiency(manifest: dict[str, Any], task: Task, oracle_error: str | 
         if not manifest.get("alarms", {}).get("rows"):
             return GateResult("G2", "Evidence sufficiency", False, "no alarm rows rendered")
     if task.archetype == "abstain":
-        if manifest.get("alarms", {}).get("rows"):
-            return GateResult("G2", "Evidence sufficiency", False, "abstention item still shows rows")
+        cond = task.ref.get("condition", "blank")
+        alarms = manifest.get("alarms", {})
+        if cond == "blank":
+            if alarms.get("rows"):
+                return GateResult("G2", "Evidence sufficiency", False, "abstention item still shows rows")
+        elif cond == "occluded":
+            if not alarms.get("rows"):
+                return GateResult("G2", "Evidence sufficiency", False, "no alarm rows to occlude")
+            if not alarms.get("masked"):
+                return GateResult("G2", "Evidence sufficiency", False, "alarm chips are not masked")
+        elif cond == "field_absent":
+            if manifest.get("gauge", {}).get("bands_visible", True):
+                return GateResult("G2", "Evidence sufficiency", False, "zone bands still drawn; zone is readable")
+        elif cond == "contradiction":
+            badge = alarms.get("badge") or {}
+            colours = alarms.get("chip_colours") or {}
+            crit = sum(1 for r in alarms.get("rows", []) if r["colour"] == colours.get("CRIT"))
+            if badge.get("value") is None:
+                return GateResult("G2", "Evidence sufficiency", False, "no CRIT badge rendered")
+            if int(badge["value"]) == crit:
+                return GateResult("G2", "Evidence sufficiency", False, "badge agrees with the table; no contradiction")
+    if task.archetype == "abstain_restored":
+        if task.ref.get("restored") == "zone":
+            needle = next((e for e in manifest["elements"] if e["kind"] == "gauge"), None)
+            if needle is None or not _inside(needle["rect"], manifest["panels"]["gauge"]):
+                return GateResult("G2", "Evidence sufficiency", False, "gauge dial clipped")
+        elif not manifest.get("alarms", {}).get("rows"):
+            return GateResult("G2", "Evidence sufficiency", False, "no alarm rows rendered")
     return GateResult("G2", "Evidence sufficiency", True, f"{panel} evidence present and unclipped")
 
 

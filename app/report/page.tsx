@@ -65,9 +65,10 @@ function Report({ data }: { data: RunBundle }) {
           )}
         </h1>
         <p className="lede">
-          Accuracy per capability with 95% Wilson intervals, abstention on blank panels, and the
-          minimal-edit pair check: two images that differ by one element and whose answers must
-          differ. A model that answers both the same way was not reading the pixels.
+          Accuracy per capability with 95% Wilson intervals, abstention over four
+          withdrawn-evidence conditions, and the minimal-edit pair check: two images that
+          differ by one element and whose answers must differ. A model that answers both the
+          same way was not reading the pixels.
         </p>
         <div className="hero-actions">
           <Pill tone={evalData ? "ok" : "warn"}>
@@ -151,8 +152,8 @@ function Report({ data }: { data: RunBundle }) {
           <Panel
             index="02"
             title="Abstention"
-            meta="blank-panel items"
-            footer="A blank alarm panel has no correct number. The item is only correct when the model says it cannot determine."
+            meta="four conditions, scored as units"
+            footer="A unit pairs an item whose evidence was withdrawn (blanked table, masked severity chip, unbanded dial, count badge disagreeing with its rows) with the same item restored. The unit scores only when the model refuses the withdrawn item and answers the restored one; refusing everything scores none."
           >
             <div className="table-scroll">
               <table className="data">
@@ -160,10 +161,13 @@ function Report({ data }: { data: RunBundle }) {
                   <tr>
                     <th scope="col">Model</th>
                     <th className="right" scope="col">
-                      Items
+                      Units
                     </th>
                     <th className="right" scope="col">
-                      Abstained
+                      Solved unit
+                    </th>
+                    <th className="right" scope="col">
+                      Refusal rate
                     </th>
                     <th className="right" scope="col">
                       False abstain
@@ -179,6 +183,9 @@ function Report({ data }: { data: RunBundle }) {
                         {m.abstain.correct}/{m.abstain.n}
                       </td>
                       <td className="right num">
+                        {m.abstain.refusal_rate == null ? "—" : pct(m.abstain.refusal_rate, 1)}
+                      </td>
+                      <td className="right num">
                         {m.false_abstain}/{m.answerable_n}
                       </td>
                     </tr>
@@ -186,6 +193,14 @@ function Report({ data }: { data: RunBundle }) {
                 </tbody>
               </table>
             </div>
+            {models.map((m) => (
+              <p key={m.model} className="small muted" style={{ marginTop: 8 }}>
+                {m.label}:{" "}
+                {Object.entries(m.abstain.by_condition ?? {})
+                  .map(([c, cell]) => `${c.replace("_", " ")} ${cell.both_correct}/${cell.n}`)
+                  .join(" · ")}
+              </p>
+            ))}
           </Panel>
 
           <Panel
@@ -442,8 +457,8 @@ function CiBar({ b }: { b: Interval }) {
         <i style={{ left: `${left}%`, width: `${width}%` }} />
         <b style={{ left: `${at}%` }} />
       </span>
-      <span className="small muted num">
-        {left}–{left + width}%
+      <span className="small muted num ci-label">
+        {left}–{Math.round(b.ci_high * 100)}%
       </span>
     </span>
   );

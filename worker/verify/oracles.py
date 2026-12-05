@@ -128,7 +128,7 @@ def _threshold_y(arr: np.ndarray, manifest: dict[str, Any]) -> float:
     return float(np.median(rows)) + ytop
 
 
-def _gauge_zone(arr: np.ndarray, manifest: dict[str, Any]) -> str:
+def _gauge_ring_sample(arr: np.ndarray, manifest: dict[str, Any]) -> np.ndarray:
     g = manifest["gauge"]
     cx, cy = g["centre"]
     needle = _mask(arr, g["needle_colour"], tol=40)
@@ -145,7 +145,12 @@ def _gauge_zone(arr: np.ndarray, manifest: dict[str, Any]) -> str:
     # sits at radius - width/2. Sampling at the radius edge reads blended edge
     # pixels and misclassifies the zone.
     rr = g["ring_radius"] - g["ring_width"] / 2
-    sample = _patch_mean(arr, cx + math.cos(math.radians(ang)) * rr, cy + math.sin(math.radians(ang)) * rr, 2)
+    return _patch_mean(arr, cx + math.cos(math.radians(ang)) * rr, cy + math.sin(math.radians(ang)) * rr, 2)
+
+
+def _gauge_zone(arr: np.ndarray, manifest: dict[str, Any]) -> str:
+    g = manifest["gauge"]
+    sample = _gauge_ring_sample(arr, manifest)
     return _nearest_colour(sample, {z["name"]: z["colour"] for z in g["zones"]})
 
 
@@ -257,6 +262,49 @@ def oracle_program(png: bytes, manifest: dict[str, Any], program: dict[str, Any]
     return str(int(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) else str(v)
 
 
+def _abstain_check(arr: np.ndarray, manifest: dict[str, Any], task: Task) -> str:
+    """An abstention item is valid only if the evidence really is gone."""
+    cond = task.ref.get("condition", "blank")
+    alarms = manifest.get("alarms") or {}
+
+    if cond == "blank":
+        if _alarms_present(arr, manifest):
+            raise OracleError("panel is not blank; abstention item invalid")
+        return "undetermined"
+
+    if cond == "occluded":
+        if not alarms.get("rows"):
+            raise OracleError("no alarm rows; occlusion item invalid")
+        mask = np.array(_rgb(alarms["mask_colour"]), dtype=np.float64)
+        for row in alarms["rows"]:
+            x, y, _w, _h = row["chip"]
+            if float(np.linalg.norm(_patch_mean(arr, x + 4, y + 4, 2) - mask)) > 14:
+                raise OracleError("chip still shows its severity colour")
+        return "undetermined"
+
+    if cond == "field_absent":
+        g = manifest.get("gauge") or {}
+        if g.get("bands_visible", True):
+            raise OracleError("zone bands are drawn; abstention item invalid")
+        sample = _gauge_ring_sample(arr, manifest)
+        near = min(float(np.linalg.norm(sample - np.array(_rgb(z["colour"]), dtype=np.float64))) for z in g["zones"])
+        if near < 40:
+            raise OracleError("dial ring still reads as a zone colour")
+        return "undetermined"
+
+    if cond == "contradiction":
+        badge = alarms.get("badge") or {}
+        if badge.get("value") is None:
+            raise OracleError("no CRIT badge; contradiction item invalid")
+        if not _alarms_present(arr, manifest):
+            raise OracleError("alarm panel is blank; contradiction item invalid")
+        if int(badge["value"]) == _chip_count(arr, manifest, "CRIT"):
+            raise OracleError("badge agrees with the table; no contradiction")
+        return "undetermined"
+
+    raise OracleError(f"unknown abstention condition {cond!r}")
+
+
 def oracle_answer(png: bytes, manifest: dict[str, Any], task: Task) -> str:
     arr = _arr(png)
     kind = task.archetype
@@ -265,9 +313,21 @@ def oracle_answer(png: bytes, manifest: dict[str, Any], task: Task) -> str:
         return oracle_program(png, manifest, task.program)
 
     if kind == "abstain":
-        if _alarms_present(arr, manifest):
-            raise OracleError("panel is not blank; abstention item invalid")
-        return "undetermined"
+        return _abstain_check(arr, manifest, task)
+
+    if kind == "abstain_restored":
+        restored = task.ref.get("restored")
+        if restored == "zone":
+            return _gauge_zone(arr, manifest)
+        if not _alarms_present(arr, manifest):
+            raise OracleError("alarm panel is blank; restored twin invalid")
+        if restored == "crit_count":
+            return str(_chip_count(arr, manifest, task.ref["severity"]))
+        if restored == "crit_vs_warn":
+            crit = _chip_count(arr, manifest, "CRIT")
+            warn = _chip_count(arr, manifest, "WARN")
+            return "yes" if crit > warn else "no"
+        raise OracleError(f"unknown restored reading {restored!r}")
 
     if kind == "bar_read":
         vals = _bar_values(arr, manifest)

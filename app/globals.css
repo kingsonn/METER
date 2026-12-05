@@ -502,6 +502,14 @@ h3 {
   overflow-x: auto;
 }
 
+/* The interval bar carries the CI at phone widths; the numeric label is
+   redundant there and clips inside a squeezed cell. */
+@media (max-width: 640px) {
+  .ci-label {
+    display: none;
+  }
+}
+
 table.data {
   width: 100%;
   border-collapse: collapse;

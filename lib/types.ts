@@ -56,6 +56,15 @@ export type Reject = {
   detail: string;
 };
 
+export type AbstentionCell = {
+  n: number;
+  both_correct: number;
+  blind_refusal: number;
+  false_answer: number;
+  both_wrong: number;
+  unit_accuracy: number | null;
+};
+
 export type Bucket = {
   name: string;
   n: number;
@@ -138,7 +147,16 @@ export type ModelResult = {
   ci_high: number;
   parse_failures: number;
   median_latency_ms: number | null;
-  abstain: { n: number; correct: number };
+  abstain: {
+    n: number;
+    correct: number;
+    unit_accuracy: number | null;
+    refusal_rate: number | null;
+    blind_refusal: number;
+    false_answer: number;
+    by_condition: Record<string, AbstentionCell>;
+    note?: string;
+  };
   false_abstain: number;
   answerable_n: number;
   by_capability: Bucket[];
@@ -161,6 +179,7 @@ export type ModelResult = {
     blind_refusal: number;
     both_wrong: number;
     unit_accuracy: number | null;
+    by_condition: Record<string, AbstentionCell>;
     examples: {
       task_id: string;
       kind: string;

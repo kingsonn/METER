@@ -1,4 +1,6 @@
-# Verity — a visual task factory for control-room dashboards
+# METER — a visual task factory for control-room dashboards
+
+**M**ultimodal **E**valuation of **T**elemetry, **E**vidence and **R**eferences.
 
 A pipeline that synthesises operations dashboards, compiles visual questions against them,
 derives each answer twice from independent sources, and measures how accurately a multimodal

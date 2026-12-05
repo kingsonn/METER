@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import math
 import os
@@ -21,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from worker.eval.answers import grade, parse_response
+from worker.eval.answers import failure_kind, grade, parse_response
 from worker.eval.stats import METHOD as CI_METHOD
 from worker.eval.stats import interval as scene_interval
 
@@ -29,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 CACHE = ROOT / "worker" / ".cache" / "eval"
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
-PROMPT_VERSION = "v3"
+PROMPT_VERSION = "v4"
 
 # Shipping gate for a prompt or bundle change. Calibrated on the run-07 gemma run
 # (image 0.774, text-only 0.028): an image model must clear the floor, and the same
@@ -51,11 +52,23 @@ MODELS = [
 
 INSTRUCTION = """You are auditing a control-room dashboard screenshot for a reliability team.
 Answer the question using only what is visible in the image.
+Answer format: {format}
 Reply with one JSON object and no other text: {{"answer": "<short answer>"}}
 If the image does not contain enough information to answer, set answer to "cannot determine".
-Do not narrate, explain, or add fields.
+Do not narrate, explain, or add fields. Your entire reply is that one object.
 
 Question: {question}"""
+
+# An unformatted answer is not a visual error. On run-08 the line_peak items went
+# 0/10 because the model narrated until it ran out of output tokens and the JSON
+# never formed (7 of 10 raw replies end mid-sentence), so the strictest safe fix
+# is to state the exact shape of the answer the item is graded on.
+ANSWER_FORMAT = {
+    "number": "one number with no units, no thousands separator and no range, to the "
+    "precision the question asks for (e.g. 80)",
+    "label": "one of the words the question offers, lowercase, and nothing else",
+    "abstain": '"cannot determine"',
+}
 
 BASELINE_INSTRUCTION = """Answer the following question about a control-room dashboard.
 You cannot see the dashboard, so answer from the question alone.
@@ -86,7 +99,9 @@ def _post(url: str, payload: dict[str, Any], timeout: int = 150) -> dict[str, An
         return json.loads(resp.read().decode())
 
 
-def call_gemini(model: str, key: str, prompt: str, image_b64: str | None, temperature: float = 0.0) -> tuple[str, float, int]:
+def call_gemini(
+    model: str, key: str, prompt: str, image_b64: str | None, temperature: float = 0.0
+) -> tuple[str, float, int, str | None]:
     parts: list[dict[str, Any]] = [{"text": prompt}]
     if image_b64:
         parts.append({"inline_data": {"mime_type": "image/png", "data": image_b64}})
@@ -94,7 +109,10 @@ def call_gemini(model: str, key: str, prompt: str, image_b64: str | None, temper
         "contents": [{"role": "user", "parts": parts}],
         "generationConfig": {
             "temperature": temperature,
-            "maxOutputTokens": 400,
+            # Reasoning is billed against the same budget as the answer. At 400 the
+            # model narrated to the cap and the JSON never formed, which reads as a
+            # parse failure; 900 leaves room for the narration and the answer.
+            "maxOutputTokens": 900,
             "responseMimeType": "application/json",
         },
     }
@@ -106,11 +124,13 @@ def call_gemini(model: str, key: str, prompt: str, image_b64: str | None, temper
         try:
             data = _post(url, payload)
             text = ""
-            for cand in data.get("candidates", []):
+            candidates = data.get("candidates", [])
+            for cand in candidates:
                 for part in cand.get("content", {}).get("parts", []):
                     if "text" in part:
                         text += part["text"]
-            return text.strip(), (time.time() - t0) * 1000, 200
+            reason = candidates[0].get("finishReason") if candidates else None
+            return text.strip(), (time.time() - t0) * 1000, 200, reason
         except urllib.error.HTTPError as exc:
             body = exc.read().decode(errors="replace")[:400]
             last = RuntimeError(f"HTTP {exc.code}: {body}")
@@ -141,26 +161,24 @@ def evaluate_model(
 
     def one(task: dict[str, Any], s: int) -> dict[str, Any]:
         stem = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}"
-        cache_key = f"{stem}|s{s}|{task['id']}"
+        # Key by the pixels, not the task id: an id survives a rebuild while the
+        # image under it changes, so an answer recorded against the old image
+        # would silently score the new one.
+        img_path = PUBLIC / task["image"].lstrip("/")
+        digest = hashlib.sha1(img_path.read_bytes()).hexdigest()[:12] if img_path.exists() else "noimg"
+        cache_key = f"{stem}|s{s}|{digest}|{task['id']}"
         cache_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", cache_key) + ".json")
         if cache_file.exists():
             return json.loads(cache_file.read_text())
-        # Before multi-sample scoring the key carried no sample segment. Those
-        # calls are single samples, so they satisfy sample 0 and nothing else;
-        # reusing them keeps the published eval reproducible without re-spending.
-        legacy_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", f"{stem}|{task['id']}") + ".json")
-        if s == 0 and legacy_file.exists():
-            legacy_reused.append(task["id"])
-            rec = json.loads(legacy_file.read_text())
-            rec["cache_source"] = "legacy-single-sample"
-            return rec
-        prompt = (BASELINE_INSTRUCTION if baseline else INSTRUCTION).format(question=task["question"])
+        prompt = (BASELINE_INSTRUCTION if baseline else INSTRUCTION).format(
+            question=task["question"],
+            format=ANSWER_FORMAT.get(task.get("answer_type", ""), "the shortest exact answer"),
+        )
         image_b64 = None
         if not baseline:
-            img_path = PUBLIC / task["image"].lstrip("/")
             image_b64 = base64.b64encode(img_path.read_bytes()).decode()
         try:
-            raw, ms, status = call_gemini(
+            raw, ms, status, finish_reason = call_gemini(
                 model["id"], key, prompt, image_b64, temperature=0.7 if samples > 1 else 0.0
             )
             parsed, parse_fail = parse_response(raw)
@@ -171,6 +189,8 @@ def evaluate_model(
                 "raw": raw,
                 "parsed": parsed,
                 "parse_failure": parse_fail,
+                "failure_kind": failure_kind(raw, parsed, finish_reason),
+                "finish_reason": finish_reason,
                 "correct": correct and not parse_fail,
                 "why": why,
                 "latency_ms": round(ms),
@@ -183,6 +203,7 @@ def evaluate_model(
                 "raw": None,
                 "parsed": None,
                 "parse_failure": True,
+                "failure_kind": "transport",
                 "correct": False,
                 "why": f"call failed: {exc}",
                 "latency_ms": None,
@@ -213,6 +234,7 @@ def evaluate_model(
             "raw": first["raw"],
             "parsed": first["parsed"],
             "parse_failure": first["parse_failure"],
+            "failure_kind": first.get("failure_kind"),
             "correct": pass1 > 0.5,
             "pass1": round(pass1, 3),
             "maj_correct": maj_correct,
@@ -246,6 +268,8 @@ def evaluate_model(
         1 for r in results.values() if 0.0 < sum(r.get("samples_correct") or [0]) < len(r.get("samples_correct") or [0])
     )
     parse_failures = sum(1 for r in results.values() if r["parse_failure"] and r["status"] == 200)
+    truncated = sum(1 for r in results.values() if r.get("failure_kind") == "truncated")
+    narrated = sum(1 for r in results.values() if r.get("failure_kind") == "narrated")
     lat = [r["latency_ms"] for r in results.values() if r["latency_ms"]]
 
     def bucket(field: str) -> list[dict[str, Any]]:
@@ -392,12 +416,10 @@ def evaluate_model(
         "ci_low": ci_low,
         "ci_high": ci_high,
         "parse_failures": parse_failures,
+        "truncated_answers": truncated,
+        "narrated_answers": narrated,
         "transport_failures": transport_failures,
         "median_latency_ms": round(statistics.median(lat)) if lat else None,
-        "abstain": {
-            "n": len([t for t in tasks if t["archetype"] == "abstain"]),
-            "correct": sum(1 for r in abstain_rows if r["correct"]),
-        },
         "false_abstain": false_abstain,
         "answerable_n": len(answerable),
         "by_capability": bucket("capability"),
@@ -480,6 +502,7 @@ def abstain_quadrant(model_result: dict[str, Any], bundle: dict[str, Any]) -> di
         t["pair_id"]: t["id"] for t in bundle["tasks"] if t.get("pair_role") == "twin"
     }
     quad = {"both_correct": 0, "false_answer": 0, "blind_refusal": 0, "both_wrong": 0}
+    by_condition: dict[str, dict[str, Any]] = {}
     examples: list[dict[str, Any]] = []
     scored = 0
     for t in bundle["tasks"]:
@@ -500,6 +523,10 @@ def abstain_quadrant(model_result: dict[str, Any], bundle: dict[str, Any]) -> di
             else "both_wrong"
         )
         quad[kind] += 1
+        cond = t.get("abstain_condition") or "blank"
+        row = by_condition.setdefault(cond, {**{k: 0 for k in quad}, "n": 0})
+        row[kind] += 1
+        row["n"] += 1
         if kind != "both_correct" and len(examples) < 8:
             examples.append(
                 {
@@ -515,9 +542,30 @@ def abstain_quadrant(model_result: dict[str, Any], bundle: dict[str, Any]) -> di
         **quad,
         "n": scored,
         "unit_accuracy": round(quad["both_correct"] / scored, 3) if scored else None,
+        "by_condition": {
+            k: {**v, "unit_accuracy": round(v["both_correct"] / v["n"], 3) if v["n"] else None}
+            for k, v in sorted(by_condition.items())
+        },
         "examples": examples,
         "note": "One unit = the item with its evidence removed and the same item restored. "
         "A blind or always-refusing model scores as blind_refusal, never as correct.",
+    }
+
+
+def abstain_units(model_result: dict[str, Any]) -> dict[str, Any]:
+    """The published abstention figure: units solved, not refusals counted."""
+    q = model_result["abstain_quadrant"]
+    n = q["n"]
+    return {
+        "n": n,
+        "correct": q["both_correct"],
+        "unit_accuracy": q["unit_accuracy"],
+        "refusal_rate": round((q["both_correct"] + q["blind_refusal"]) / n, 3) if n else None,
+        "blind_refusal": q["blind_refusal"],
+        "false_answer": q["false_answer"],
+        "by_condition": q["by_condition"],
+        "note": "counts are abstention units (evidence removed + the same item restored), not items; "
+        "refusal_rate alone is what an always-refusing model maximises",
     }
 
 
@@ -617,6 +665,7 @@ def main() -> None:
         res = evaluate_model(m, tasks, key, concurrency=args.concurrency, samples=args.samples)
         res["pairs"] = pair_stats(res, bundle)
         res["abstain_quadrant"] = abstain_quadrant(res, bundle)
+        res["abstain"] = abstain_units(res)
         res["samples_by_task"] = {tid: r.get("samples_correct", []) for tid, r in res["results"].items()}
         res["answers"] = {
             tid: {
@@ -637,8 +686,8 @@ def main() -> None:
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "prompt_version": PROMPT_VERSION,
             "sample_n": len(tasks),
-            "samples": samples,
-            "temperature": 0.7 if samples > 1 else 0.0,
+            "samples": args.samples,
+            "temperature": 0.7 if args.samples > 1 else 0.0,
             "models": list(model_results),
             "limits": LIMITS,
         }
@@ -663,6 +712,7 @@ def main() -> None:
         )
         base["pairs"] = pair_stats(base, bundle)
         base["abstain_quadrant"] = abstain_quadrant(base, bundle)
+        base["abstain"] = abstain_units(base)
         base.pop("results", None)
         base.pop("failures", None)
         bundle["run"]["baseline"] = base

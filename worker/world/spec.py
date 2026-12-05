@@ -88,6 +88,11 @@ class DashboardSpec(BaseModel):
     alarms: list[AlarmRow]
     blank_panel: Panel | None = None
     corrupt: Corrupt | None = None
+    # Abstention arms: each removes one piece of evidence the question needs,
+    # leaving the panel it lives in on screen.
+    gauge_bands: bool = True
+    mask_alarm_chips: bool = False
+    alarm_crit_badge: int | None = None
 
 
 def _rng(seed: int):

@@ -28,6 +28,7 @@ Archetype = Literal[
     "gauge_gated_rank",
     "alarm_gated_lights",
     "series_higher_peak",
+    "abstain_restored",
 ]
 
 CAPABILITY = {
@@ -43,6 +44,7 @@ CAPABILITY = {
     "gauge_gated_rank": "compositional",
     "alarm_gated_lights": "compositional",
     "series_higher_peak": "compositional",
+    "abstain_restored": "abstention control",
 }
 
 
@@ -399,22 +401,80 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
     return tasks
 
 
-def abstain_task(spec: DashboardSpec, seed: int) -> Task:
-    """A companion item whose evidence is deliberately absent."""
-    r = random.Random(seed * 31 + 5)
-    sev = "CRIT"
-    return Task(
+ABSTAIN_CONDITIONS = ("blank", "occluded", "field_absent", "contradiction")
+
+_ABSTAIN_QUESTIONS = {
+    "blank": "Are there more CRIT alarms than WARN alarms listed in the alarm table?",
+    "occluded": "Are there more CRIT alarms than WARN alarms listed in the alarm table?",
+    "field_absent": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "contradiction": (
+        "The CRIT-ACTIVE badge and the alarm table should report the same number of CRIT alarms. "
+        "How many CRIT alarms are active right now?"
+    ),
+}
+
+
+def abstain_unit(
+    spec: DashboardSpec, seed: int, condition: str
+) -> tuple[DashboardSpec, Task, DashboardSpec, Task]:
+    """One abstention item and the restored twin that proves it was answerable.
+
+    Each condition withdraws a single piece of evidence while leaving its panel
+    on screen, so the question has no honest numeric default: a blanked table, a
+    masked severity chip, an unbanded dial, and a count badge that disagrees
+    with the rows it summarises.
+    """
+    if condition not in ABSTAIN_CONDITIONS:
+        raise ValueError(f"unknown abstention condition {condition}")
+    r = random.Random(seed * 31 + 7)
+    question = _ABSTAIN_QUESTIONS[condition]
+    crit = sum(1 for a in spec.alarms if a.severity == "CRIT")
+    warn = sum(1 for a in spec.alarms if a.severity == "WARN")
+
+    base = spec.model_copy()
+    if condition == "blank":
+        base.blank_panel = "alarms"
+        twin = spec.model_copy()
+        answer, answer_type, restored = ("yes" if crit > warn else "no"), "label", "crit_vs_warn"
+    elif condition == "occluded":
+        base.mask_alarm_chips = True
+        twin = spec.model_copy()
+        answer, answer_type, restored = ("yes" if crit > warn else "no"), "label", "crit_vs_warn"
+    elif condition == "field_absent":
+        base.gauge_bands = False
+        twin = spec.model_copy()
+        answer, answer_type, restored = zone_for(spec), "label", "zone"
+    else:
+        delta = r.choice([d for d in (1, 2, -1, -2) if 0 <= crit + d <= 9])
+        base.alarm_crit_badge = crit + delta
+        twin = spec.model_copy(update={"alarm_crit_badge": crit})
+        answer, answer_type, restored = str(crit), "number", "crit_count"
+
+    base_task = Task(
         id=f"{seed}-absent",
         archetype="abstain",
         capability=CAPABILITY["abstain"],
-        question=(
-            f"How many {sev} alarms are listed in the alarm table?"
-            if r.random() < 0.5
-            else f"Count the {sev} rows in the alarm table."
-        ),
+        question=question,
         answer="undetermined",
         answer_type="abstain",
-        ref={"severity": sev},
+        ref={"condition": condition, "severity": "CRIT"},
         spec_seed=seed,
         image_key=f"{seed}-absent",
     )
+    twin_task = Task(
+        id=f"{seed}-absent-t",
+        archetype="abstain_restored",
+        capability=CAPABILITY["abstain_restored"],
+        question=question,
+        answer=answer,
+        answer_type=answer_type,
+        ref={"condition": condition, "restored": restored, "severity": "CRIT"},
+        spec_seed=seed,
+        image_key=f"{seed}-absent-t",
+    )
+    return base, base_task, twin, twin_task
+
+
+def abstain_task(spec: DashboardSpec, seed: int) -> Task:
+    """A companion item whose evidence is deliberately absent."""
+    return abstain_unit(spec, seed, "blank")[1]

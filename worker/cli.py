@@ -13,7 +13,7 @@ from typing import Any
 
 from worker.gates.admission import GATES, balance, balance_shipped, evaluate, first_failure
 from worker.render.scene import H, W, render
-from worker.tasks.compile import Task, abstain_task, compile_tasks, frame_of
+from worker.tasks.compile import ABSTAIN_CONDITIONS, Task, abstain_unit, compile_tasks, frame_of
 from worker.tasks import ir
 from worker.verify.dedupe import audit_sheet, dhash, hamming, near_duplicates
 from worker.pack import pack_identity
@@ -28,6 +28,16 @@ PUBLIC = ROOT / "public"
 # Bumped whenever a published field changes meaning or disappears; the app
 # refuses a bundle newer than the one it was built against.
 SCHEMA_VERSION = 2
+
+# Scene identity. A scene is its clean base render; twins, OOD clones and
+# abstention bases are derived renders of it and never speak for it. The hash is
+# 16x16 because at 8x8 the gradient hash separates layout families, not images:
+# on run-08 distinct dashboards sat 2-4 bits apart (8003 and 8188 differ in every
+# bar, series and alarm yet were called one image) while minimal edits ran to 42.
+# At 16x16 an accidental re-render lands at 0-2 bits and two distinct clean
+# renders never came closer than 17, so 8 fires on a repeat and on nothing else.
+SCENE_HASH_SIZE = 16
+SCENE_MAX_DISTANCE = 8
 
 
 def stable_seed(text: str) -> int:
@@ -251,32 +261,29 @@ def build(
                 pairs.append({"base": t.id, "twin": twin_task.id, "archetype": t.archetype, "edit": edit_kind})
                 gen_tasks.append(twin_task)
 
-        # abstention items: blank the alarm panel, and ship the answerable twin
-        if i % 7 == 3:
-            ab = abstain_task(spec, seed)
-            ab.pair_id = ab.id
-            ab.pair_role = "base"
-            blank_spec = spec.model_copy(deep=True)
-            blank_spec.blank_panel = "alarms"
-            images[ab.image_key] = render(blank_spec)
-            specs_by_image[ab.image_key] = blank_spec
-            gen_tasks.append(ab)
-            countable = spec.model_copy(deep=True)
-            countable.blank_panel = None
-            ct = ab.model_copy(deep=True)
-            ct.id = f"{ab.id}-t"
-            ct.image_key = f"{ab.image_key}-t"
-            ct.pair_id = ab.id
-            ct.pair_role = "twin"
-            ct.archetype = "alarm_count"
-            ct.capability = "counting"
-            ct.answer_type = "number"
-            ct.tolerance = 0.0
-            ct.answer = str(sum(1 for a in countable.alarms if a.severity == ab.ref["severity"]))
-            images[ct.image_key] = render(countable)
-            specs_by_image[ct.image_key] = countable
-            gen_tasks.append(ct)
-            pairs.append({"base": ab.id, "twin": ct.id, "archetype": "abstain", "edit": "panel-restored"})
+        # One abstention unit per dashboard: a condition that withdraws evidence,
+        # plus the restored twin that proves the item was answerable.
+        base_spec, ab, twin_spec, ct = abstain_unit(spec, seed, ABSTAIN_CONDITIONS[i % len(ABSTAIN_CONDITIONS)])
+        ab.pair_id = ab.id
+        ab.pair_role = "base"
+        ct.pair_id = ab.id
+        ct.pair_role = "twin"
+        images[ab.image_key] = render(base_spec)
+        specs_by_image[ab.image_key] = base_spec
+        gen_tasks.append(ab)
+        # The restored twin is the clean dashboard for three conditions; only the
+        # contradictory badge needs its own render, where the badge now agrees.
+        images[ct.image_key] = images[str(seed)] if twin_spec == spec else render(twin_spec)
+        specs_by_image[ct.image_key] = twin_spec
+        gen_tasks.append(ct)
+        pairs.append(
+            {
+                "base": ab.id,
+                "twin": ct.id,
+                "archetype": "abstain",
+                "edit": f"evidence-restored:{ab.ref['condition']}",
+            }
+        )
 
         # out-of-distribution splits, same spec, same answers
         mix = spec_mix[i % len(spec_mix)]
@@ -381,6 +388,9 @@ def build(
             "image": f"/runs/{run_id}/{task.image_key}.png",
             "pair_id": task.pair_id,
             "pair_role": task.pair_role,
+            "abstain_condition": (
+                task.ref.get("condition") if task.archetype == "abstain" else None
+            ),
             "provenance": prov,
             "tier_a": tier_a,
             "checks": [r.to_dict() for r in results],
@@ -419,19 +429,24 @@ def build(
                     }
                 )
 
-    # scene independence: two specs whose renders are near-identical are one
+    # scene independence: two specs whose clean renders are near-identical are one
     # scene counted twice, and a model that memorised one passes both. Twins
     # inside a scene are by design; a cross-scene match fails discrimination,
     # so the later scene leaves whole rather than costing one item of two.
     scene_of: dict[str, int] = {t.image_key: int(t.spec_seed) for t, _r in candidates}
+    # Identity is the clean base render of a scene. Twins, OOD clones, degraded
+    # copies and abstention bases are derived renders, and a derived render can
+    # resemble an unrelated dashboard without that dashboard repeating anything:
+    # judging identity by them cost run-08 44 of its 61 scene removals.
+    identity_keys = _scene_identity_keys(candidates, drop)
     live_idx = {
-        k: dhash(images[k][0])
-        for k in sorted({t.image_key for t, _r in candidates if t.id not in drop})
+        k: dhash(images[k][0], size=SCENE_HASH_SIZE)
+        for k in sorted(identity_keys)
         if k in images
     }
     doomed_scenes: set[int] = set()
     cross_removed: list[dict[str, Any]] = []
-    for d in near_duplicates(live_idx, threshold=3):
+    for d in near_duplicates(live_idx, threshold=SCENE_MAX_DISTANCE):
         sa, sb = scene_of.get(d["a"]), scene_of.get(d["b"])
         if sa is None or sb is None or sa == sb:
             continue
@@ -457,7 +472,8 @@ def build(
                 "task_id": t.id,
                 "archetype": t.archetype,
                 "gate": "G4",
-                "detail": "scene renders the same image as another scene (dhash <= 3)",
+                "detail": "scene renders the same image as another scene "
+                f"(dhash {SCENE_HASH_SIZE}x{SCENE_HASH_SIZE} <= {SCENE_MAX_DISTANCE})",
             }
         )
 
@@ -523,14 +539,18 @@ def build(
     total = len(gen_tasks)
     admitted = len(tasks_out)
 
-    # duplicate check across the published set
+    # duplicate report across the published set, at the hash and threshold the
+    # scene gate enforces, so the report and the gate cannot disagree. The
+    # holdout's contamination control keeps the stricter 8x8 / <=3 rule: throwing
+    # away a private spec is cheap, throwing away a published scene is not.
     published_keys = {k for k in images if any(r["image"].endswith(f"/{k}.png") for r in tasks_out)}
-    idx = {k: dhash(images[k][0]) for k in published_keys}
-    dupes = near_duplicates(idx, threshold=3)
+    idx8 = {k: dhash(images[k][0]) for k in published_keys}
+    idx = {k: dhash(images[k][0], size=SCENE_HASH_SIZE) for k in published_keys}
+    dupes = near_duplicates(idx, threshold=SCENE_MAX_DISTANCE)
 
     # holdout isolation: an item whose image is within dhash <= 3 of a published
     # image is not a contamination control, so it leaves the private split.
-    published_hashes = list(idx.values())
+    published_hashes = list(idx8.values())
     holdout_index = {
         k: h for k, h in holdout_hashes.items() if not any(hamming(h, v) <= 3 for v in published_hashes)
     }
@@ -591,7 +611,7 @@ def build(
                 "excluded_near_duplicate": len(holdout_hashes) - len(holdout_index),
                 "location": "worker/holdout (not published)",
                 "overlap": len(
-                    [1 for h in holdout_index.values() if any(hamming(h, v) <= 3 for v in idx.values())]
+                    [1 for h in holdout_index.values() if any(hamming(h, v) <= 3 for v in idx8.values())]
                 ),
                 "max_hamming": 3,
             },
@@ -701,6 +721,23 @@ def _tier_a_summary(tasks: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _scene_identity_keys(candidates: list[tuple[Any, Any]], drop: set[str]) -> set[str]:
+    """Image keys that speak for a scene: its base clean render, nothing else.
+
+    A twin, an OOD clone, a degraded copy and an abstention base are derived
+    renders of a scene. They can resemble an unrelated dashboard without that
+    dashboard being a repeat of anything, so they never stand in for one.
+    """
+    return {
+        t.image_key
+        for t, _rec in candidates
+        if t.id not in drop
+        and t.pair_role in ("base", None)
+        and t.variant == "clean"
+        and not t.archetype.startswith("abstain")
+    }
+
+
 def _duplicate_summary(
     dupes: list[dict[str, Any]],
     pairs: list[dict[str, Any]],
@@ -714,6 +751,8 @@ def _duplicate_summary(
     each task's published image so the two namespaces can be compared. A match
     inside one scene is the sibling twin the pack built on purpose; a match
     across scenes is redundancy, and the build drops the later scene for it.
+    A match that touches a derived render (twin, OOD clone, abstention base) is
+    a variant of a scene, never a second scene, and is counted separately.
     """
     stem = {t["id"]: Path(t["image"]).stem for t in tasks}
     pair_keys = {
@@ -726,20 +765,36 @@ def _duplicate_summary(
         d for d in dupes if scene_of.get(d["a"]) == scene_of.get(d["b"]) and d not in confirmed
     ]
     cross = [d for d in dupes if scene_of.get(d["a"]) != scene_of.get(d["b"])]
+    variants = {
+        stem[t["id"]]
+        for t in tasks
+        if t.get("pair_role") in ("twin", "ood_clone")
+        or (t.get("variant") or "clean") != "clean"
+        or t.get("abstain_condition")
+    }
+    cross_variant = [d for d in cross if d["a"] in variants or d["b"] in variants]
+    cross = [d for d in cross if d not in cross_variant]
     return {
         "n": len(dupes),
-        "threshold": 3,
+        "threshold": SCENE_MAX_DISTANCE,
+        "hash": f"dhash {SCENE_HASH_SIZE}x{SCENE_HASH_SIZE}",
+        "identity": "base clean renders only; twins, OOD clones and abstention "
+        "bases are variants of a scene and never stand in for one",
         "published_pairs": len(confirmed),
         "sibling_pairs": len(sibling),
         "cross_scene_pairs": len(cross),
+        "cross_scene_variant_pairs": len(cross_variant),
         "cross_scene_removed": cross_removed,
         "not_published_pairs": len(dupes) - len(confirmed),
         "sample": dupes[:10],
         "sample_of": f"first {min(10, len(dupes))} of {len(dupes)}",
         "enforced": True,
         "note": "Sibling twins inside one scene are by design. A cross-scene match "
-        "fails G4 discrimination and the later scene is dropped whole, so every "
-        "published item comes from a scene whose pixels no other scene repeats.",
+        "between two clean renders fails G4 discrimination and the later scene is "
+        "dropped whole, so every published scene has pixels no other scene repeats. "
+        "Abstention bases are degraded copies of their own scene and are judged "
+        "through it; where one resembles another scene's render, the pair is "
+        "counted under cross_scene_variant_pairs, not as a repeated scene.",
     }
 
 
