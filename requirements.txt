@@ -1,0 +1,4 @@
+pillow>=11,<14
+numpy>=1.26,<3
+pydantic>=2,<3
+pytest>=8
