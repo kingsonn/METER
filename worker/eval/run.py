@@ -22,6 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from worker.eval.answers import grade, parse_response
+from worker.eval.stats import METHOD as CI_METHOD
+from worker.eval.stats import interval as scene_interval
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
@@ -247,17 +249,18 @@ def evaluate_model(
     lat = [r["latency_ms"] for r in results.values() if r["latency_ms"]]
 
     def bucket(field: str) -> list[dict[str, Any]]:
-        groups: dict[str, list[dict[str, Any]]] = {}
+        groups: dict[str, list[tuple[Any, bool]]] = {}
         for t in tasks:
-            groups.setdefault(t[field], []).append(results[t["id"]])
+            groups.setdefault(t[field], []).append((t.get("scene_id"), results[t["id"]]["correct"]))
         out = []
         for name, rows in sorted(groups.items()):
-            ok = sum(1 for r in rows if r["correct"])
-            lo, hi = wilson(ok, len(rows))
+            ok = sum(1 for _, correct_ in rows if correct_)
+            lo, hi, scenes = scene_interval(rows)
             out.append(
                 {
                     "name": name,
                     "n": len(rows),
+                    "scenes": scenes,
                     "correct": ok,
                     "accuracy": round(ok / len(rows), 3),
                     "ci_low": lo,
@@ -269,15 +272,16 @@ def evaluate_model(
     caps = sorted({t["capability"] for t in tasks})
     matrix = []
     for cap in caps:
-        rows = [results[t["id"]] for t in tasks if t["capability"] == cap]
+        rows = [(t.get("scene_id"), results[t["id"]]["correct"]) for t in tasks if t["capability"] == cap]
         if not rows:
             continue
-        ok = sum(1 for r in rows if r["correct"])
-        lo, hi = wilson(ok, len(rows))
+        ok = sum(1 for _, correct_ in rows if correct_)
+        lo, hi, scenes = scene_interval(rows)
         matrix.append(
             {
                 "capability": cap,
                 "n": len(rows),
+                "scenes": scenes,
                 "correct": ok,
                 "accuracy": round(ok / len(rows), 3),
                 "ci_low": lo,
@@ -326,11 +330,18 @@ def evaluate_model(
     splits = []
     for name, rows in sorted(by_split.items()):
         ok = sum(1 for r in rows if r["correct"])
-        lo, hi = wilson(ok, len(rows))
+        lo, hi, scenes = scene_interval(
+            [
+                (t.get("scene_id"), results[t["id"]]["correct"])
+                for t in tasks
+                if t.get("split", "in-distribution") == name
+            ]
+        )
         splits.append(
             {
                 "name": name,
                 "n": len(rows),
+                "scenes": scenes,
                 "correct": ok,
                 "accuracy": round(ok / len(rows), 3),
                 "ci_low": lo,
@@ -358,6 +369,10 @@ def evaluate_model(
                 }
             )
 
+    ci_low, ci_high, n_scenes = scene_interval(
+        [(t.get("scene_id"), results[t["id"]]["correct"]) for t in tasks]
+    )
+
     return {
         "model": model["id"],
         "label": model["label"] + (" (text-only)" if baseline else ""),
@@ -366,14 +381,16 @@ def evaluate_model(
         "n": answered,
         "attempted": total,
         "samples": samples,
+        "n_scenes": n_scenes,
+        "ci_method": CI_METHOD,
         "correct": correct,
         "accuracy": round(correct / answered, 3) if answered else 0.0,
         "pass1": round(pass1, 3),
         "maj3_accuracy": round(maj_correct / answered, 3) if answered else 0.0,
         "unstable_items": unstable,
         "unstable_rate": round(unstable / answered, 3) if answered else 0.0,
-        "ci_low": wilson(correct, answered)[0],
-        "ci_high": wilson(correct, answered)[1],
+        "ci_low": ci_low,
+        "ci_high": ci_high,
         "parse_failures": parse_failures,
         "transport_failures": transport_failures,
         "median_latency_ms": round(statistics.median(lat)) if lat else None,
@@ -448,31 +465,103 @@ def calibrate_items(bundle: dict[str, Any], model_result: dict[str, Any]) -> lis
     return rows
 
 
+def abstain_quadrant(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str, Any]:
+    """Abstention scored as one unit of two: refuse when the evidence is gone
+    and answer when it is restored.
+
+    Counting refusals alone rewards a blind model that refuses everything, so
+    each unit is the absent item and its restored twin. Only ``both_correct``
+    counts as a solved unit; ``blind_refusal`` is the shape of a model that
+    never looked.
+    """
+    results = model_result["results"]
+    expected = {t["id"]: t["answer"] for t in bundle["tasks"]}
+    twin_of = {
+        t["pair_id"]: t["id"] for t in bundle["tasks"] if t.get("pair_role") == "twin"
+    }
+    quad = {"both_correct": 0, "false_answer": 0, "blind_refusal": 0, "both_wrong": 0}
+    examples: list[dict[str, Any]] = []
+    scored = 0
+    for t in bundle["tasks"]:
+        if t.get("archetype") != "abstain" or t.get("pair_role") != "base":
+            continue
+        twin = twin_of.get(t["id"])
+        a, b = results.get(t["id"]), results.get(twin) if twin else None
+        if not a or not b:
+            continue
+        scored += 1
+        kind = (
+            "both_correct"
+            if a["correct"] and b["correct"]
+            else "blind_refusal"
+            if a["correct"]
+            else "false_answer"
+            if b["correct"]
+            else "both_wrong"
+        )
+        quad[kind] += 1
+        if kind != "both_correct" and len(examples) < 8:
+            examples.append(
+                {
+                    "task_id": t["id"],
+                    "kind": kind,
+                    "given_absent": a["parsed"],
+                    "given_restored": b["parsed"],
+                    "expected_absent": t["answer"],
+                    "expected_restored": expected.get(twin),
+                }
+            )
+    return {
+        **quad,
+        "n": scored,
+        "unit_accuracy": round(quad["both_correct"] / scored, 3) if scored else None,
+        "examples": examples,
+        "note": "One unit = the item with its evidence removed and the same item restored. "
+        "A blind or always-refusing model scores as blind_refusal, never as correct.",
+    }
+
+
 def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str, Any]:
     results = model_result["results"]
+    scenes = {t["id"]: t.get("scene_id") for t in bundle["tasks"]}
     pairs = 0
     both = 0
     flipped = 0
     same_when_truth_differs = 0
+    both_rows: list[tuple[Any, bool]] = []
+    flip_rows: list[tuple[Any, bool]] = []
     for p in bundle["pairs"]:
         a, b = results.get(p["base"]), results.get(p["twin"])
         if not a or not b:
             continue
         pairs += 1
-        if a["correct"] and b["correct"]:
+        scene = scenes.get(p["base"])
+        both_ok = bool(a["correct"] and b["correct"])
+        if both_ok:
             both += 1
+        both_rows.append((scene, both_ok))
         if a["parsed"] and b["parsed"]:
-            if a["parsed"].strip().lower() == b["parsed"].strip().lower():
-                same_when_truth_differs += 1
-            else:
+            did_flip = a["parsed"].strip().lower() != b["parsed"].strip().lower()
+            if did_flip:
                 flipped += 1
+            else:
+                same_when_truth_differs += 1
+            flip_rows.append((scene, did_flip))
+    both_lo, both_hi, pair_scenes = scene_interval(both_rows)
+    flip_lo, flip_hi, _ = scene_interval(flip_rows)
     return {
         "n": pairs,
+        "scenes": pair_scenes,
+        "ci_method": CI_METHOD,
         "both_correct": both,
         "same_answer": same_when_truth_differs,
         "flipped": flipped,
         "flip_rate": round(flipped / pairs, 3) if pairs else None,
+        "flip_ci_low": flip_lo,
+        "flip_ci_high": flip_hi,
         "both_correct_rate": round(both / pairs, 3) if pairs else None,
+        "both_correct_ci_low": both_lo,
+        "both_correct_ci_high": both_hi,
         "invariance_rate": round(same_when_truth_differs / pairs, 3) if pairs else None,
     }
 
@@ -527,6 +616,7 @@ def main() -> None:
         print(f"evaluating {m['id']} on {len(tasks)} tasks", flush=True)
         res = evaluate_model(m, tasks, key, concurrency=args.concurrency, samples=args.samples)
         res["pairs"] = pair_stats(res, bundle)
+        res["abstain_quadrant"] = abstain_quadrant(res, bundle)
         res["samples_by_task"] = {tid: r.get("samples_correct", []) for tid, r in res["results"].items()}
         res["answers"] = {
             tid: {
@@ -571,6 +661,8 @@ def main() -> None:
         base = evaluate_model(
             m, tasks, key, baseline=True, concurrency=args.concurrency, samples=args.samples
         )
+        base["pairs"] = pair_stats(base, bundle)
+        base["abstain_quadrant"] = abstain_quadrant(base, bundle)
         base.pop("results", None)
         base.pop("failures", None)
         bundle["run"]["baseline"] = base

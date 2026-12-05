@@ -16,6 +16,7 @@ from worker.render.scene import H, W, render
 from worker.tasks.compile import Task, abstain_task, compile_tasks, frame_of
 from worker.tasks import ir
 from worker.verify.dedupe import audit_sheet, dhash, hamming, near_duplicates
+from worker.pack import pack_identity
 from worker.verify.inject import run_fault_injection
 from worker.verify.oracles import OracleError, oracle_answer
 from worker.verify.tiera import oracle_answer_tier_a, tier_a_covered
@@ -23,6 +24,10 @@ from worker.world.spec import DashboardSpec, generate_spec, twin_spec
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
+
+# Bumped whenever a published field changes meaning or disappears; the app
+# refuses a bundle newer than the one it was built against.
+SCHEMA_VERSION = 2
 
 
 def stable_seed(text: str) -> int:
@@ -365,6 +370,7 @@ def build(
             "capability": task.capability,
             "depth": task.depth,
             "split": task.split,
+            "scene_id": str(task.spec_seed),
             "variant": task.variant,
             "hops": task.hops,
             "program": ir.render_program(task.program) if task.program is not None else None,
@@ -412,6 +418,48 @@ def build(
                         "detail": "twin did not change the answer",
                     }
                 )
+
+    # scene independence: two specs whose renders are near-identical are one
+    # scene counted twice, and a model that memorised one passes both. Twins
+    # inside a scene are by design; a cross-scene match fails discrimination,
+    # so the later scene leaves whole rather than costing one item of two.
+    scene_of: dict[str, int] = {t.image_key: int(t.spec_seed) for t, _r in candidates}
+    live_idx = {
+        k: dhash(images[k][0])
+        for k in sorted({t.image_key for t, _r in candidates if t.id not in drop})
+        if k in images
+    }
+    doomed_scenes: set[int] = set()
+    cross_removed: list[dict[str, Any]] = []
+    for d in near_duplicates(live_idx, threshold=3):
+        sa, sb = scene_of.get(d["a"]), scene_of.get(d["b"])
+        if sa is None or sb is None or sa == sb:
+            continue
+        later, earlier = max(sa, sb), min(sa, sb)
+        if later in doomed_scenes:
+            continue
+        doomed_scenes.add(later)
+        cross_removed.append(
+            {
+                "scene": str(later),
+                "duplicate_of": str(earlier),
+                "distance": d["distance"],
+                "images": [d["a"], d["b"]],
+            }
+        )
+    for t, _rec in candidates:
+        if t.id in drop or int(t.spec_seed) not in doomed_scenes:
+            continue
+        drop.add(t.id)
+        drop_reason[t.id] = "G4"
+        rejects.append(
+            {
+                "task_id": t.id,
+                "archetype": t.archetype,
+                "gate": "G4",
+                "detail": "scene renders the same image as another scene (dhash <= 3)",
+            }
+        )
 
     kept_tasks = [t for t, rec in candidates if t.id not in drop]
     kept_recs = {rec["id"]: rec for t, rec in candidates if t.id not in drop}
@@ -511,11 +559,13 @@ def build(
             gates.append({"id": gid, "name": name, "rejected": gate_fail.get(gid, 0), "detail": _gate_detail(gid)})
 
     bundle = {
+        "schema_version": SCHEMA_VERSION,
         "run": {
             "id": run_id,
             "label": run_id.upper().replace("-", " "),
             "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "seed": run_seed,
+            "pack": pack_identity(run_seed, n_specs),
             "specs": n_specs,
             "candidates": total,
             "images": len(published_keys),
@@ -531,7 +581,10 @@ def build(
             "abstain_items": by_arch.get("abstain", 0),
             "fault": fault,
             "tier_a": _tier_a_summary(tasks_out),
-            "duplicates": _duplicate_summary(dupes, surviving_pairs, tasks_out),
+            "duplicates": _duplicate_summary(
+                dupes, surviving_pairs, tasks_out, scene_of, cross_removed
+            ),
+            "scenes": _scene_summary(tasks_out),
             "holdout": {
                 "n_specs": n_specs // 5,
                 "n_items": len(holdout_tasks),
@@ -578,7 +631,7 @@ def _gate_detail(gid: str) -> str:
         "G1": "All labels >=10px, within panel, contrast >=3.0 (primary >=4.5)",
         "G2": "Every hop's evidence present, unclipped, and the oracle can read it",
         "G3": "Constructed answer equals pixel-derived answer within tolerance",
-        "G4": "Minimal-edit twin flips the answer",
+        "G4": "Minimal-edit twin flips the answer; no scene repeats another scene's pixels",
         "G5": "No single answer exceeds max(2 items, 45% of its archetype)",
         "G6": "Text-only accuracy must stay near chance",
         "G7": "No pruned program (drop a clause / force the other branch) reproduces the answer",
@@ -649,12 +702,18 @@ def _tier_a_summary(tasks: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _duplicate_summary(
-    dupes: list[dict[str, Any]], pairs: list[dict[str, Any]], tasks: list[dict[str, Any]]
+    dupes: list[dict[str, Any]],
+    pairs: list[dict[str, Any]],
+    tasks: list[dict[str, Any]],
+    scene_of: dict[str, int],
+    cross_removed: list[dict[str, Any]],
 ) -> dict[str, Any]:
     """Near-duplicate report that states what the sample is and what it means.
 
     ``dupes`` keys are image stems; ``pairs`` holds task ids. Map pairs through
-    each task's published image so the two namespaces can be compared.
+    each task's published image so the two namespaces can be compared. A match
+    inside one scene is the sibling twin the pack built on purpose; a match
+    across scenes is redundancy, and the build drops the later scene for it.
     """
     stem = {t["id"]: Path(t["image"]).stem for t in tasks}
     pair_keys = {
@@ -663,15 +722,50 @@ def _duplicate_summary(
         if p["base"] in stem and p["twin"] in stem
     }
     confirmed = [d for d in dupes if frozenset((d["a"], d["b"])) in pair_keys]
+    sibling = [
+        d for d in dupes if scene_of.get(d["a"]) == scene_of.get(d["b"]) and d not in confirmed
+    ]
+    cross = [d for d in dupes if scene_of.get(d["a"]) != scene_of.get(d["b"])]
     return {
         "n": len(dupes),
         "threshold": 3,
         "published_pairs": len(confirmed),
+        "sibling_pairs": len(sibling),
+        "cross_scene_pairs": len(cross),
+        "cross_scene_removed": cross_removed,
         "not_published_pairs": len(dupes) - len(confirmed),
         "sample": dupes[:10],
         "sample_of": f"first {min(10, len(dupes))} of {len(dupes)}",
-        "enforced": False,
-        "note": "reported only: no gate rejects a near-duplicate image",
+        "enforced": True,
+        "note": "Sibling twins inside one scene are by design. A cross-scene match "
+        "fails G4 discrimination and the later scene is dropped whole, so every "
+        "published item comes from a scene whose pixels no other scene repeats.",
+    }
+
+
+def _scene_summary(tasks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Items per scene: the independent unit behind every clustered interval."""
+    per: Counter[str] = Counter(t["scene_id"] for t in tasks)
+    sizes = sorted(per.values())
+    if not sizes:
+        return {"n": 0, "items": 0, "per_scene": {"min": 0, "p50": 0, "p90": 0, "max": 0, "mean": 0.0}}
+    p50 = sizes[len(sizes) // 2]
+    p90 = sizes[min(len(sizes) - 1, int(0.9 * len(sizes)))]
+    return {
+        "n": len(per),
+        "items": len(tasks),
+        "per_scene": {
+            "min": sizes[0],
+            "p50": p50,
+            "p90": p90,
+            "max": sizes[-1],
+            "mean": round(len(tasks) / len(per), 2),
+        },
+        "histogram": [
+            {"items": n, "scenes": c} for n, c in sorted(Counter(sizes).items())
+        ],
+        "note": "Items inside one scene share pixels. Every accuracy in the report "
+        "resamples scenes, not items, so this is the effective sample size.",
     }
 
 
@@ -683,7 +777,7 @@ def write_bundle(bundle: dict[str, Any], path: Path | None = None) -> Path:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Verity task factory")
+    ap = argparse.ArgumentParser(description="METER task factory")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--run-id", default="run-08")

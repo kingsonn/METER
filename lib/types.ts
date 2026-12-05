@@ -13,6 +13,7 @@ export type Task = {
   capability: string;
   depth: number;
   split: "in-distribution" | "layout-shift" | "axis-shift" | "field-conditions";
+  scene_id?: string;
   variant: string;
   hops: Hop[] | null;
   program: string | null;
@@ -58,6 +59,7 @@ export type Reject = {
 export type Bucket = {
   name: string;
   n: number;
+  scenes?: number;
   correct: number;
   accuracy: number;
   ci_low: number;
@@ -81,6 +83,7 @@ export type MatrixCell = {
   capability: string;
   depth?: number;
   n: number;
+  scenes?: number;
   correct: number;
   accuracy: number;
   ci_low: number;
@@ -105,6 +108,7 @@ export type ModelAnswer = {
 export type SplitRow = {
   name: string;
   n: number;
+  scenes?: number;
   correct: number;
   accuracy: number;
   ci_low: number;
@@ -121,6 +125,8 @@ export type ModelResult = {
   n: number;
   attempted: number;
   samples?: number;
+  n_scenes?: number;
+  ci_method?: string;
   correct: number;
   transport_failures: number;
   accuracy: number;
@@ -148,24 +154,69 @@ export type ModelResult = {
   matrix: MatrixCell[];
   failures: Failure[];
   answers?: Record<string, ModelAnswer>;
+  abstain_quadrant?: {
+    n: number;
+    both_correct: number;
+    false_answer: number;
+    blind_refusal: number;
+    both_wrong: number;
+    unit_accuracy: number | null;
+    examples: {
+      task_id: string;
+      kind: string;
+      given_absent: string | null;
+      given_restored: string | null;
+      expected_absent: string;
+      expected_restored?: string | null;
+    }[];
+    note: string;
+  };
   pairs?: {
     n: number;
+    scenes?: number;
+    ci_method?: string;
     both_correct: number;
     same_answer: number;
     flipped: number;
     flip_rate: number | null;
+    flip_ci_low?: number;
+    flip_ci_high?: number;
     both_correct_rate: number | null;
+    both_correct_ci_low?: number;
+    both_correct_ci_high?: number;
     invariance_rate: number | null;
     by_edit?: { edit: string; n: number; flipped: number; flip_rate: number | null }[];
   };
 };
 
+export type PackIdentity = {
+  id: string;
+  version: string;
+  seed: number;
+  specs: number;
+  gate_version: string;
+  generator_sha256: string;
+  sources: Record<string, string>;
+  note: string;
+};
+
+export type SceneSummary = {
+  n: number;
+  items: number;
+  per_scene: { min: number; p50: number; p90: number; max: number; mean: number };
+  histogram?: { items: number; scenes: number }[];
+  note: string;
+};
+
 export type RunBundle = {
+  schema_version?: number;
   run: {
     id: string;
     label: string;
     created_at: string;
     seed: number;
+    pack?: PackIdentity;
+    scenes?: SceneSummary;
     specs: number;
     candidates: number;
     images?: number;
@@ -190,6 +241,9 @@ export type RunBundle = {
       n: number;
       threshold: number;
       published_pairs: number;
+      sibling_pairs?: number;
+      cross_scene_pairs?: number;
+      cross_scene_removed?: { scene: string; duplicate_of: string; distance: number; images: string[] }[];
       not_published_pairs: number;
       sample: { a: string; b: string; distance: number }[];
       sample_of: string;

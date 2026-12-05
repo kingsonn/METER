@@ -2,13 +2,24 @@ import type { RunBundle, Task } from "./types";
 
 export const RUN_URL = "/data/run.json";
 
+// The bundle and the app ship together; a bundle from a newer generator is
+// refused instead of rendered with fields this app would silently misread.
+export const SCHEMA_VERSION = 2;
+
 export async function loadRun(): Promise<RunBundle> {
   const url = `${RUN_URL}?v=${process.env.RUN_CACHE_BUST ?? "1"}`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) {
     throw new Error(`Run bundle unavailable (HTTP ${res.status})`);
   }
-  return (await res.json()) as RunBundle;
+  const bundle = (await res.json()) as RunBundle;
+  const version = bundle.schema_version ?? 1;
+  if (version > SCHEMA_VERSION) {
+    throw new Error(
+      `Run bundle schema ${version} is newer than this app (${SCHEMA_VERSION}); rebuild the app or the bundle.`,
+    );
+  }
+  return bundle;
 }
 
 export function pct(n: number, digits = 0): string {
