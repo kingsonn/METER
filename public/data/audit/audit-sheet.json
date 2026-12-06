@@ -1,5 +1,11 @@
 {
  "instructions": "Two judges answer independently from the image only. Fill both columns before opening the key.",
+ "protocol": [
+  "Answer from the image as drawn. If the panel or value a question needs is not on the dashboard, write 'undetermined' \u2014 never infer it from what is missing.",
+  "Zone questions (nominal / warning / critical) need the gauge's coloured bands; a bare needle without bands is 'undetermined'.",
+  "Numbers: the value the chart shows, to the nearest 5 where the scale allows.",
+  "Pumps: 'PUMP-C' or just 'C'."
+ ],
  "grading": "python3 -m worker.cli audit-grade --sheet public/data/audit/audit-sheet.csv",
  "items": [
   {

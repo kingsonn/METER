@@ -32,7 +32,7 @@ Top level: `schema_version`, `run`, `gates`, `rejects`, `facets`, `tasks`, `pair
 | `baseline` | object | the text-only arm the gate compares against, in the same shape as `models[]` |
 | `image_size` | `[w, h]` | the canvas every render uses |
 | `rejected_total`, `rejected_published` | int | rejected candidates, and those belonging to published scenes |
-| `audit` | object | `sheet`, `n`, `key` |
+| `audit` | object | `sheet`, `n`, `key`, plus `grade`: the scored human audit (`n_items`, `judged`, `agreement`, `per_judge`, `human_ceiling`, `causes`, `contested`, `disagreements`, `sheet.sha256`, `graded_at`) |
 | `calibration` | object | item difficulty (`k`, `n`, `b`) with `method`, `status`, `note`; provisional until several models share the items |
 | `eval` | object or `null` | the measurement; `null` means nobody has scored this pack |
 

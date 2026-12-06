@@ -135,6 +135,7 @@ flowchart LR
 | Score | `worker/eval/run.py` | sample, ask, grade, aggregate, apply the shipping gate |
 | Providers | `worker/eval/providers.py` | endpoint catalogue, quota ledger, retry and pacing |
 | Stats | `worker/eval/stats.py` | cluster bootstrap over scenes |
+| Audit | `worker/audit.py` | blind sheet and key, two-judge grading, human ceiling |
 | Identity | `worker/pack.py` | hash of generator sources + seed + specs + gate constants |
 
 ## The pipeline, stage by stage
@@ -362,10 +363,41 @@ bundle records which ones ran.
   label). Twins in the same scene are by design; a *cross-scene* dHash match is a
   duplicate and the later scene is dropped whole. Pairing metadata is published only for
   tasks whose partner also survived admission, and `run.pairs` is derived from that list.
-- **Human audit.** `public/data/audit/audit-sheet.csv` carries a sample with no answers;
-  `data/audit/audit-key.json` holds the key outside the sheet, and `python3 -m worker.cli
-  audit-grade` scores a filled sheet against it, reporting agreement per archetype rather
-  than one headline number.
+- **Human audit.** A run-08 sample of 30 items, one per archetype, went to two judges who
+  answered from the image alone and did not compare notes. The sheet is
+  `public/data/audit/audit-sheet.csv`, the key stays at `data/audit/audit-key.json` outside
+  the web root, and `python3 -m worker.cli audit-grade --sheet <completed.csv>` scores a
+  filled sheet. The result is recorded in `run.audit.grade` — aggregate, causes and per-item
+  verdicts, never an answer — and shown at `/audit`.
+
+<!-- generated:audit -->
+
+| Blind audit | Result |
+|---|---|
+| Items audited (one per archetype) | 30 |
+| Rows judged | 30 |
+| Judge 1 | 21/30 (70.0%) |
+| Judge 2 | 22/30 (73.3%) |
+| Agreement between the two judges | 93.3% |
+| Human ceiling (the weaker judge) | 70.0% |
+| Misses by cause | contested 1, off-format 1, protocol 3, reading 3 |
+| Items its own pixel cross-check called unreadable | 1 |
+| Graded sheet | `audit-sheet-completed.csv`, sha256 `485cedfa59dc…` |
+
+<!-- end:audit -->
+
+The audit is worth more for what it found than for its headline:
+
+| Finding | What it means | What changed |
+|---|---|---|
+| Three misses answered a question the image cannot answer — "no alarms" for a dashboard whose alarm panel is gone | The judges were never told the abstention convention; the sheet said "answer from the image only" and stopped there | The sheet, the served JSON and `/audit` now carry the convention: if the panel or value a question needs is not drawn, the answer is `undetermined` |
+| Two misses wrote the pump letter — `B` for `PUMP-B` | The grader demanded the full label from a reader who had found the right bar | `grade()` accepts a bare letter when no other pump carries it; measured on the stored answers, the model's recorded score does not move |
+| One item was drawn whose own Tier-A cross-check says *unreadable*, and neither judge could find the series the question names | The pack ships definite answers for items it cannot itself read back (the unreadable count in the verification table) | Recorded as `contested` in `run.audit.grade` and named on `/audit`. Demoting those items to abstention is a gate change and needs a rebuild; it is the next change, not a footnote |
+
+An audit key older than the pack used to grade a finished sheet to nothing and report a
+null ceiling, which reads like a completed audit. `audit_ceiling` now refuses a key that
+does not seal every row and names the rebuild.
+
 - **Sealed arm.** The sealed 267 items live in `worker/holdout/`, are never in git or in the
   distributable, and are scored with `--sealed`. Sealed results are recorded under
   `run.eval.sealed` and never touch the public headline or the gate.
@@ -600,7 +632,6 @@ and `--rpm`, `--rpd`, `--tpm`, `--max-calls`, `--max-usd` bound what a run may s
 | [`docs/reference/bundle.md`](docs/reference/bundle.md) | reference | the bundle's fields and their meaning |
 | [`docs/reference/numbers.md`](docs/reference/numbers.md) | reference | every number, generated from the bundle |
 | [`DATASET_CARD.md`](DATASET_CARD.md) | card | provenance, licence, intended use |
-| [`PLAN.md`](PLAN.md) | plan | build status and checkpoints |
 
 ## Licence and citation
 

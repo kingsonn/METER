@@ -1,0 +1,114 @@
+{
+ "n_items": 30,
+ "judged": 30,
+ "agreement": 0.933,
+ "per_judge": {
+  "judge_answer_1": {
+   "n": 30,
+   "correct": 21,
+   "accuracy": 0.7
+  },
+  "judge_answer_2": {
+   "n": 30,
+   "correct": 22,
+   "accuracy": 0.733
+  }
+ },
+ "human_ceiling": 0.7,
+ "causes": {
+  "contested": 1,
+  "off-format": 1,
+  "protocol": 3,
+  "reading": 3
+ },
+ "contested": [
+  "8148-compose2"
+ ],
+ "disagreements": [
+  {
+   "id": "8252-absent",
+   "archetype": "abstain",
+   "answer_type": "abstain",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "protocol"
+  },
+  {
+   "id": "8048-compose3",
+   "archetype": "gauge_gated_rank",
+   "answer_type": "label",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "reading"
+  },
+  {
+   "id": "8447-peak",
+   "archetype": "line_peak",
+   "answer_type": "number",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "reading"
+  },
+  {
+   "id": "8245-absent",
+   "archetype": "abstain",
+   "answer_type": "abstain",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "protocol"
+  },
+  {
+   "id": "8286-compose2",
+   "archetype": "alarm_gated_lights",
+   "answer_type": "number",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "off-format"
+  },
+  {
+   "id": "8148-compose2",
+   "archetype": "bar_above_peak",
+   "answer_type": "number",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "contested"
+  },
+  {
+   "id": "8082-bar",
+   "archetype": "bar_read",
+   "answer_type": "number",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "reading"
+  },
+  {
+   "id": "8090-absent",
+   "archetype": "abstain",
+   "answer_type": "abstain",
+   "judge_ok": [
+    false,
+    false
+   ],
+   "cause": "protocol"
+  }
+ ],
+ "sheet": {
+  "name": "audit-sheet-completed.csv",
+  "sha256": "485cedfa59dcab5d84358e1fe45da04881066a015d2216700e50b5a9c9fa0655"
+ },
+ "graded_at": "2026-12-06T12:06:45Z"
+}

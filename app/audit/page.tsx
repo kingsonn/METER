@@ -5,14 +5,25 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Panel, Pill } from "@/components/ui";
 
 type SheetItem = { id: string; question: string; image: string; archetype: string };
-type Sheet = { instructions: string; grading: string; items: SheetItem[] };
+type Sheet = { instructions: string; protocol?: string[]; grading: string; items: SheetItem[] };
 type Judge = { n: number; correct: number; accuracy: number | null };
+type Disagreement = {
+  id: string;
+  archetype: string;
+  answer_type: string;
+  judge_ok: (boolean | null)[];
+  cause: string;
+};
 type Grade = {
   n_items: number;
   judged: number;
   agreement: number | null;
   per_judge: Record<string, Judge>;
   human_ceiling: number | null;
+  causes?: Record<string, number>;
+  contested?: string[];
+  disagreements?: Disagreement[];
+  sheet?: { name: string; sha256: string };
   graded_at: string;
 };
 
@@ -29,12 +40,24 @@ const COLUMNS = [
   "notes",
 ];
 
+const CAUSES: Record<string, string> = {
+  protocol: "a definite answer to a question the image cannot answer: the convention, not the reading",
+  reading: "a number or label the judge read differently from the key",
+  "off-format": "no number where a number was asked, such as a branch answered with a word",
+  contested: "the item's own pixel cross-check called it unreadable: the item, not the judge",
+};
+
 function escapeCell(value: string): string {
   return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 }
 
 function pct(n: number | null): string {
   return n === null ? "—" : `${(n * 100).toFixed(1)}%`;
+}
+
+function verdict(ok: boolean | null | undefined): string {
+  if (ok === null || ok === undefined) return "blank";
+  return ok ? "agrees" : "misses";
 }
 
 export default function AuditPage() {
@@ -128,6 +151,10 @@ export default function AuditPage() {
     );
   }
 
+  const causes = grade?.causes ?? {};
+  const disagreements = grade?.disagreements ?? [];
+  const contested = grade?.contested ?? [];
+
   return (
     <div className="wrap">
       <section className="hero">
@@ -149,7 +176,7 @@ export default function AuditPage() {
           </p>
         </div>
         <div className="hero-side">
-          <div className="metrics">
+          <div className="metrics metrics-3">
             <div className="metric">
               <span className="metric-label">Items</span>
               <span className="metric-value">{sheet.items.length}</span>
@@ -165,7 +192,7 @@ export default function AuditPage() {
               <span className="metric-label">Human ceiling</span>
               <span className="metric-value">{grade ? pct(grade.human_ceiling) : "—"}</span>
               <span className="metric-note">
-                {grade ? "lower of the two judges" : "not graded yet"}
+                {grade ? `weaker judge · ${grade.judged}/${grade.n_items} items` : "not graded yet"}
               </span>
             </div>
           </div>
@@ -181,6 +208,16 @@ export default function AuditPage() {
             agreement below 98% means the answer convention needs fixing before any score counts.
           </li>
         </ol>
+        {sheet.protocol?.length ? (
+          <>
+            <h2 className="subhead">Answer convention</h2>
+            <ul className="audit-steps">
+              {sheet.protocol.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </Panel>
 
       <Panel
@@ -256,24 +293,92 @@ export default function AuditPage() {
           <code>{sheet.grading}</code>
         </pre>
         {grade ? (
-          <dl className="audit-grade">
-            <div>
-              <dt>Agreement</dt>
-              <dd>{pct(grade.agreement)}</dd>
-            </div>
-            <div>
-              <dt>Judge 1</dt>
-              <dd>{pct(grade.per_judge.judge_answer_1?.accuracy ?? null)}</dd>
-            </div>
-            <div>
-              <dt>Judge 2</dt>
-              <dd>{pct(grade.per_judge.judge_answer_2?.accuracy ?? null)}</dd>
-            </div>
-            <div>
-              <dt>Human ceiling</dt>
-              <dd>{pct(grade.human_ceiling)}</dd>
-            </div>
-          </dl>
+          <>
+            <dl className="audit-grade">
+              <div>
+                <dt>Agreement</dt>
+                <dd>{pct(grade.agreement)}</dd>
+              </div>
+              <div>
+                <dt>Judge 1</dt>
+                <dd>{pct(grade.per_judge.judge_answer_1?.accuracy ?? null)}</dd>
+              </div>
+              <div>
+                <dt>Judge 2</dt>
+                <dd>{pct(grade.per_judge.judge_answer_2?.accuracy ?? null)}</dd>
+              </div>
+              <div>
+                <dt>Human ceiling</dt>
+                <dd>{pct(grade.human_ceiling)}</dd>
+              </div>
+            </dl>
+
+            {Object.keys(causes).length ? (
+              <>
+                <h2 className="subhead">Every miss, by cause</h2>
+                <div className="table-scroll">
+                  <table className="data">
+                    <thead>
+                      <tr>
+                        <th>Cause</th>
+                        <th className="right">Items</th>
+                        <th>What it means</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(causes)
+                        .sort((a, b) => b[1] - a[1])
+                        .map(([cause, n]) => (
+                          <tr key={cause}>
+                            <td>{cause}</td>
+                            <td className="right num">{n}</td>
+                            <td className="small">{CAUSES[cause] ?? "unclassified"}</td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            ) : null}
+
+            {disagreements.length ? (
+              <>
+                <h2 className="subhead">Contested rows</h2>
+                <p className="small muted">
+                  Item ids and verdicts only. The key itself is never served, so a row here says
+                  that a judge missed without saying what the answer was.
+                </p>
+                <ul className="audit-misses">
+                  {disagreements.map((d) => (
+                    <li key={d.id}>
+                      <code>{d.id}</code>
+                      <span className="muted">{d.archetype}</span>
+                      <span className="audit-verdicts">
+                        <span data-ok={d.judge_ok[0] === true}>J1 {verdict(d.judge_ok[0])}</span>
+                        <span data-ok={d.judge_ok[1] === true}>J2 {verdict(d.judge_ok[1])}</span>
+                      </span>
+                      <Pill tone={d.cause === "contested" ? "crit" : "warn"}>{d.cause}</Pill>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+
+            {contested.length ? (
+              <p className="small">
+                <strong>{contested.length}</strong> item{contested.length === 1 ? "" : "s"} in this
+                sample was called unreadable by the pack&rsquo;s own pixel cross-check and is still
+                shipped with a definite answer ({contested.join(", ")}). That is the pack&rsquo;s
+                known soft spot, not the judge&rsquo;s.
+              </p>
+            ) : null}
+
+            <p className="small muted">
+              The sheet on this page is the blank copy the pack ships. The graded sheet was filled
+              offline{grade.sheet ? ` — ${grade.sheet.name}, sha256 ${grade.sheet.sha256.slice(0, 12)}…` : ""}
+              , {grade.judged} of {grade.n_items} rows judged.
+            </p>
+          </>
         ) : (
           <p className="small muted">
             No grade recorded yet. The verdict appears here after{" "}

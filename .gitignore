@@ -36,3 +36,12 @@ data/audit/
 
 # packaged artifacts
 dist/
+
+# local working notes: audits, the plan log and the demo script are kept out of
+# the repo; the shipped docs live in README.md and docs/
+METER-AUDIT.md
+METER-FIX-AUDIT.md
+METER-ASSESSMENT.md
+PLAN.md
+DEMO_SCRIPT.txt
+demo_visuals/

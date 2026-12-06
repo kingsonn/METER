@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "title": "METER — Visual Task Factory",
+  "theme": {
+    "background": "#ffffff",
+    "surface": "#f4f6fa",
+    "text": "#0b0b0c",
+    "muted": "#5f6368",
+    "accent": "#1a73e8",
+    "accent2": "#00796b",
+    "font": "Arial",
+    "heading": "Arial",
+    "style": "plain",
+    "texture": "public/imported/meter-header.png"
+  },
+  "slides": [
+    {
+      "layout": "cover",
+      "kicker": "Innodata AI Hackathon · Visual Task Factory",
+      "title": "METER: a task factory with a verdict attached",
+      "subtitle": "Team Name : METER   ·   Team Leader : —\nProblem Statement : generate tasks, then verify how accurately AI reads images.",
+      "notes": "We build the test and the verdict in one loop: a seed renders operational dashboards, seven gates decide which questions the pixels can answer, and every score recomputes from stored answers. Ten minutes: what it makes, how variation and answers are proved, and where two real models succeed and fail."
+    },
+    {
+      "layout": "bullets",
+      "kicker": "01 · Brief about the Idea",
+      "title": "Build the test, then grade the model",
+      "bullets": [
+        "One seed renders 1,551 dashboards and 2,502 questions from code",
+        "Answers come from the spec that drew the pixels, never from the PNG",
+        "Seven gates reject questions the image cannot answer",
+        "Pack pk1-5df5cfbc rebuilds byte-for-byte from the same seed",
+        "Gemini 3.1 Flash Lite: 73.5% with the image, 10.8% on text alone (n=83)"
+      ],
+      "sources": [
+        {"title": "METER bundle, run.pack and run.eval", "url": "https://github.com/kingsonn/METER/blob/main/public/data/run.json"}
+      ],
+      "notes": "Frame it as a measurement product, not a dataset: 2,502 items over 384 scenes, from 480 specs at seed 8, yield 91.6%. The 73.5 against 10.8 gap is the point — only the pixels carry the answer, so the text arm cannot cheat."
+    },
+    {
+      "layout": "compare",
+      "kicker": "02 · Opportunity",
+      "title": "Existing suites test the model; none tests the pixels",
+      "items": [
+        {
+          "title": "Today's benchmarks",
+          "points": [
+            "Hand-written items; one scene, one question",
+            "No programmed variation",
+            "Contamination unknowable in public",
+            "No trail from score back to pixels"
+          ]
+        },
+        {
+          "title": "METER",
+          "tag": "Ours",
+          "points": [
+            "384 scenes carry 3–13 questions",
+            "32% of items are variants",
+            "Sealed 267-item holdout, zero overlap",
+            "Pack id, stored answers, fault tests"
+          ]
+        }
+      ],
+      "notes": "The differentiator is not size. It is that a judge can rebuild the pack, re-score it, and open the pixels behind any item."
+    },
+    {
+      "layout": "features",
+      "kicker": "03 · Features",
+      "title": "Variation, verification and a difficulty map",
+      "items": [
+        {"icon": "factory", "title": "Variation engine", "body": "Four programmed axes"},
+        {"icon": "scale", "title": "Spec-derived answers", "body": "Oracle agreement 1.000"},
+        {"icon": "shield-check", "title": "Seven gates", "body": "G1 to G7 admission"},
+        {"icon": "layers", "title": "Paired twins", "body": "787 clean/degraded pairs"},
+        {"icon": "lock", "title": "Sealed holdout", "body": "267 items, 0 overlap"},
+        {"icon": "activity", "title": "Fault injection", "body": "72 of 72 caught"}
+      ],
+      "sources": [
+        {"title": "METER bundle, run.mix, run.fault, run.holdout", "url": "https://github.com/kingsonn/METER/blob/main/public/data/run.json"}
+      ],
+      "notes": "Two of these answer the judge questions directly: the variation engine on the left, and the verification stack — spec oracle, seven gates, twin pairs. Fault injection proves the verifier works: we break the picture on purpose and check the checker notices, with no false alarms."
+    },
+    {
+      "layout": "diagram",
+      "kicker": "04 · Process flow",
+      "title": "Seed to score in one rebuildable pipeline",
+      "diagram": {
+        "kind": "flow",
+        "nodes": [
+          {"id": "a", "label": "Seed 8", "body": "480 specs"},
+          {"id": "b", "label": "Spec", "body": "typed"},
+          {"id": "c", "label": "Render", "body": "1,551 PNG"},
+          {"id": "d", "label": "Variant", "body": "4 axes, 32%"},
+          {"id": "f", "label": "Gates", "body": "G1 to G7"}
+        ],
+        "edges": [
+          {"from": "a", "to": "b"},
+          {"from": "b", "to": "c"},
+          {"from": "c", "to": "d"},
+          {"from": "d", "to": "f"}
+        ],
+        "highlight": "d"
+      },
+      "body": "Questions and answers are built beside each render, then admitted or rejected; two model arms run on the frozen pack.",
+      "notes": "The variant step is where a fixed benchmark has nothing. The same scene is re-rendered under a programme — dim field conditions, labels removed, panels moved, an axis flipped — and the question either survives or is regenerated to match. Axis flip changes the spec, so the correct answer moves with it."
+    },
+    {
+      "layout": "chart",
+      "kicker": "05 · The live report",
+      "title": "The report shows exactly where a model fails",
+      "body": "Percent correct by archetype, image arm, n=83; text-only control on the same items scored 10.8%.",
+      "chart": {
+        "type": "hbar",
+        "labels": ["Bar rank", "Bar read", "Threshold", "Light count", "Gauge rank", "Alarm count", "Line peak", "Gauge zone", "Series higher peak", "Bar above peak", "Alarms gated by lights"],
+        "series": [{"name": "Percent correct", "values": [100, 100, 89, 88, 86, 83, 83, 57, 57, 56, 33]}],
+        "highlight": 10
+      },
+      "sources": [
+        {"title": "METER bundle, eval.models[0].by_archetype", "url": "https://github.com/kingsonn/METER/blob/main/public/data/run.json"}
+      ],
+      "notes": "This is the finding a lab buys. Reading one bar chart is solved: 1.00 on bar rank and bar read. What fails is anything needing a chart to be integrated with a second reading — a bar against a peak line, a gauge whose zone depends on a rank, alarms gated by a light panel. Same model, 67-point spread: the mean is a bad summary, the per-archetype rate is the product."
+    },
+    {
+      "layout": "diagram",
+      "kicker": "06 · Architecture",
+      "title": "One typed record between every module",
+      "diagram": {
+        "kind": "tree",
+        "nodes": [
+          {"id": "root", "label": "run.json", "body": "2,502 tasks"},
+          {"id": "world", "label": "world", "body": "spec"},
+          {"id": "render", "label": "render", "body": "PNG + dHash"},
+          {"id": "tasks", "label": "tasks", "body": "questions"},
+          {"id": "gates", "label": "gates", "body": "G1 to G7"},
+          {"id": "verify", "label": "verify", "body": "oracle"},
+          {"id": "eval", "label": "eval", "body": "arms + gate"}
+        ],
+        "edges": [
+          {"from": "root", "to": "world"},
+          {"from": "root", "to": "render"},
+          {"from": "root", "to": "tasks"},
+          {"from": "root", "to": "gates"},
+          {"from": "root", "to": "verify"},
+          {"from": "root", "to": "eval"}
+        ],
+        "highlight": "gates"
+      },
+      "notes": "The bundle is the contract: each module reads it and writes a section of it, so the site, the packager and the harness consume one typed file. Nothing downstream recomputes an answer; it reads the one the spec produced."
+    },
+    {
+      "layout": "columns",
+      "kicker": "07 · Technologies",
+      "title": "Boring tools, chosen so a lab can rerun it",
+      "columns": [
+        {"title": "Generation", "body": "Python 3.11, Pillow, NumPy. Seeded specs; one render per scene at 1200×760."},
+        {"title": "Verification", "body": "Spec oracles, seven admission gates, fault injection, 97 tests, hashed pack id."},
+        {"title": "Measurement", "body": "Gemini 3.1 Flash Lite and Groq behind one paced transport; Wilson intervals."},
+        {"title": "Delivery", "body": "Next.js board and report, tar.gz pack, GitHub Actions on every push."}
+      ],
+      "notes": "No GPU makes the data: the pack is CPU minutes of Pillow. A lab that wants its own seed or vocabulary pays for a build, not a labelling contract."
+    },
+    {
+      "layout": "table",
+      "kicker": "08 · Cost",
+      "title": "A full pack costs compute, not curation",
+      "table": {
+        "columns": ["Line", "Volume", "Cost"],
+        "rows": [
+          ["Renders", "1,551 PNG", "$0"],
+          ["Questions", "2,502", "$0"],
+          ["Image arm", "250 calls/day", "free tier"],
+          ["Human audit", "30 items × 2", "about 2 hours"],
+          ["Total to ship", "1 pack", "$0"]
+        ],
+        "highlight": 4
+      },
+      "notes": "Be straight about the constraint: the free tier allows 250 calls a day and one image call is about 1.9k tokens, so a 250-item arm is a day's work. Scaling to 1,000 items is a paid-tier question, not an engineering one."
+    },
+    {
+      "layout": "steps",
+      "kicker": "09 · Requirements",
+      "title": "A lab can rebuild, score and audit the pack",
+      "items": [
+        {"title": "Rebuild", "body": "Seed 8 reproduces pack pk1-5df5cfbc and its 2,502 items."},
+        {"title": "Score", "body": "Gate clears at 0.70 image against 0.20 text-only."},
+        {"title": "Check leakage", "body": "267 sealed items scored apart, never in the headline."},
+        {"title": "Audit", "body": "30 items, two judges, one hidden key."}
+      ],
+      "notes": "This closes the loop the track asks for: generate, verify, measure. Bundle, images, manifest, audit sheet and a report where every number cites the answer behind it ship together."
+    },
+    {
+      "layout": "closing",
+      "title": "METER",
+      "subtitle": "Generate the task, prove the answer, measure the model",
+      "notes": "Every score in this deck can be rebuilt from the seed and recomputed from the answers we ship."
+    }
+  ]
+}

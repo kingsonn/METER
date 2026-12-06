@@ -189,8 +189,19 @@ Details a reader should not have to infer:
 
 - **Audit sheet.** `public/data/audit/audit-sheet.csv` holds a sample with no answers;
   `data/audit/audit-key.json` holds the key outside the sheet. `audit-grade` scores a
-  filled sheet and reports agreement per archetype, so one bad archetype cannot hide behind
-  a good average. Procedure: [../how-to/audit-the-pack.md](../how-to/audit-the-pack.md).
+  filled sheet, records the verdict as `run.audit.grade` and reports the weaker judge as the
+  human ceiling, so one bad archetype cannot hide behind a good average. Procedure:
+  [../how-to/audit-the-pack.md](../how-to/audit-the-pack.md).
+- **The convention is part of the question.** A panel that is not drawn is answered
+  `undetermined`; a pump may be named by its letter when no other pump carries it. Both are
+  stated in the served sheet and on `/audit`, because a judge who is not told the first will
+  read a missing alarm panel as "no alarms" and lose the item for the wrong reason.
+- **Every miss gets a cause** — `protocol`, `off-format`, `reading` or `contested` — and a
+  `contested` row means the item's own Tier-A cross-check called it unreadable. Those items
+  ship with a definite answer; the audit names them instead of hiding them.
+- **A stale key is an error.** `audit_ceiling` refuses a key that does not seal every row of
+  the sheet: a key from an earlier pack used to grade a finished audit to nothing and report
+  a null ceiling, which reads like a completed audit.
 - **Sealed arm.** `worker/holdout/` holds items whose answers never enter the bundle, the
   case list or the tarball. `--sealed` scores them into `run.eval.sealed`, apart from the
   public headline and the gate. That is what makes the public number checkable for
@@ -206,4 +217,4 @@ Details a reader should not have to infer:
 | injections | `worker/verify/inject.py` |
 | scene identity | `worker/verify/dedupe.py` |
 | gates | `worker/gates/admission.py`, `worker/cli.py` |
-| audit | `worker/cli.py audit-grade`, `worker/verify/dedupe.py:audit_sheet` |
+| audit | `worker/cli.py audit-grade`, `worker/audit.py` |

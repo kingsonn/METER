@@ -199,3 +199,31 @@ publish step that the reader does not get, for pages that have no interactive co
 
 **Consequence.** No search, no versioned docs site. What CI guarantees is that no link is
 broken and no number is stale — the two failures that actually mislead a reader.
+
+## 15. The audit grades the reader's conventions, and a contested item is published
+
+**Context.** The first completed audit (30 items, two judges) scored 19/30 and 20/30. Three
+misses answered "no alarms" for a dashboard whose alarm panel is absent, two wrote `B` for
+`PUMP-B`, one answered a gate tie with "equal", three read a number a step off the bar, and
+one could not find the series its question names.
+
+**Decision.** Three separate responses, not one "the pack is fine":
+
+1. The abstention convention is printed on the sheet, in the served JSON and on `/audit`. It
+   was never in the instructions, so the judges were being asked to guess it.
+2. `grade()` accepts a bare pump letter when the expected label ends with that letter and no
+   other label shares it. Measured on the stored answers, the model's recorded score does not
+   move, so this is a false negative removed, not a threshold bent.
+3. The item whose own Tier-A cross-check says *unreadable* stays in the pack, and is published
+   as `contested` with its id. The audit can name a soft spot; it cannot silently rewrite the
+   frozen pack.
+
+**Why.** A grader that fails a reader who found the right bar measures answer formatting, not
+perception. An item the pack itself cannot read back is a gate question, and the gate changes
+with a rebuild, not with a retype of the answer.
+
+**Consequence.** The human ceiling (the weaker judge) is the number to quote beside a model's
+rate, and it is measured on the audited sample, not on the eval sample. The nine shipped
+items with an unreadable Tier-A reading remain the next gate change: demote them to
+abstention, or drop them, in a run that re-scores the eval and repackages — never by editing
+their answers.

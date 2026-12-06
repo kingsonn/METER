@@ -5,7 +5,10 @@ import csv
 import json
 from pathlib import Path
 
-from worker.verify.dedupe import AUDIT_COLUMNS, audit_ceiling, audit_sheet
+import pytest
+
+from worker.eval.answers import grade
+from worker.audit import AUDIT_COLUMNS, audit_ceiling, audit_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -75,3 +78,51 @@ def test_grading_reports_the_weaker_judge_as_the_ceiling(tmp_path) -> None:
     assert grade["per_judge"]["judge_answer_2"]["accuracy"] == 0.75
     assert grade["human_ceiling"] == 0.75
     assert grade["judged"] == 4
+
+
+def test_a_key_from_an_earlier_pack_is_refused_not_graded(tmp_path) -> None:
+    """A stale key graded the finished sheet to nothing and reported a null
+    ceiling, which reads like a finished audit. A mismatch is an error."""
+    public = tmp_path / "public"
+    secret = tmp_path / "secret"
+    audit_sheet(bundle(), public, n=6, seed=3, key_dir=secret)
+    sheet = public / "audit-sheet.csv"
+    key_path = secret / "audit-key.json"
+    doc = json.loads(key_path.read_text())
+    doc["items"].pop(sorted(doc["items"])[0])
+    key_path.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="predates this pack"):
+        audit_ceiling(sheet, key_path)
+
+
+def test_a_bare_pump_letter_reads_as_the_label() -> None:
+    """A judge who writes "B" has read PUMP-B. Only that pump carries the letter."""
+    task = next(
+        t
+        for t in bundle()["tasks"]
+        if t["answer_type"] == "label" and t["answer"].startswith("PUMP-")
+    )
+    letter = task["answer"].split("-")[-1]
+    assert grade(task, letter)[0]
+    assert grade(task, task["answer"])[0]
+    other = next(c for c in "ABCDEF" if c != letter)
+    assert not grade(task, other)[0]
+    assert not grade(task, "purple")[0]
+
+
+def test_the_served_sheet_states_the_abstain_convention() -> None:
+    payload = json.loads((ROOT / "public/data/audit/audit-sheet.json").read_text())
+    assert any("undetermined" in line for line in payload["protocol"])
+
+
+def test_the_bundle_carries_the_graded_audit() -> None:
+    grade = bundle()["run"]["audit"].get("grade")
+    assert grade, "the shipped pack has not been audited"
+    accuracies = [v["accuracy"] for v in grade["per_judge"].values()]
+    assert grade["human_ceiling"] == min(accuracies)
+    assert sum(grade["causes"].values()) == len(grade["disagreements"])
+    assert all(
+        d["cause"] in {"protocol", "reading", "off-format", "contested"}
+        for d in grade["disagreements"]
+    )
+    assert len(grade["sheet"]["sha256"]) == 64

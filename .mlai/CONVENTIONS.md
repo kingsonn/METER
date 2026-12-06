@@ -8,3 +8,15 @@
 - Fix overflow, clipped text, overlap and low contrast that the browser check reports before calling UI work done.
 - Never hand-edit a number in `README.md` or `docs/`: every table is generated from `public/data/run.json` by `scripts/docs_numbers.py`, and `docs/reference/cli.md` from `--help` by `scripts/docs_reference.py`. After a rebuild run both with `--write`; `--check` fails CI on drift.
 - `npm run build` needs the preview stopped first: kill the process on port 3000, `rm -rf .next`, build, then restart with the preview tool.
+
+## Grid tracks that hold inputs need minmax(0, 1fr)
+A `1fr` track is sized by min-content, and an `<input>` min-content is about 190px, so
+`grid-template-columns: 1fr 1fr` inside a fixed column overflows: on `/audit` the second judge
+input ran to x=1315 in a 1280 viewport, past the card border at 1259. Use
+`repeat(2, minmax(0, 1fr))` plus `min-width: 0` (and `width: 100%`) on the control, then measure the
+borders in the screenshot to prove both inputs sit inside the card.
+
+## A full-page screenshot lazy-loads nothing below the fold
+`app/audit/page.tsx` marks sheet thumbnails `loading="lazy"`. A full-page capture at 1280 showed
+empty image boxes for the later rows; scrolling those rows into view rendered them normally, with no
+failed requests. Scroll first, then judge whether an image is missing.

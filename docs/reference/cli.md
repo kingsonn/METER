@@ -45,12 +45,14 @@ python3 -m worker.cli audit-grade --help
 
 ```
 usage: cli.py audit-grade [-h] [--sheet SHEET] [--key KEY] [--out OUT]
+                          [--bundle BUNDLE]
 
 options:
-  -h, --help     show this help message and exit
+  -h, --help       show this help message and exit
   --sheet SHEET
   --key KEY
   --out OUT
+  --bundle BUNDLE
 ```
 
 ## Score a model

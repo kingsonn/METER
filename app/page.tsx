@@ -235,12 +235,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
           meta={`${data.rejected.length} of ${run.rejected_total} logged`}
           footer="A rejected candidate never reaches the eval set; the reason code is kept so the generator can be fixed."
         >
-          <div
-            className="table-scroll"
-            style={{ maxHeight: 342, overflowY: "auto" }}
-            tabIndex={0}
-            aria-label="Rejected candidates"
-          >
+          <div className="table-scroll" tabIndex={0} aria-label="Rejected candidates">
             <table className="data">
               <thead>
                 <tr>

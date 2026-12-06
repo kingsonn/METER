@@ -5,6 +5,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -36,9 +38,12 @@ def test_readme_holdout_size_matches_the_sealed_index() -> None:
 
 
 def test_plan_publishes_the_bundle_counts() -> None:
+    plan = ROOT / "PLAN.md"
+    if not plan.exists():
+        pytest.skip("PLAN.md is a local planning log and is kept out of git")
     data = bundle()
     run = data["run"]
-    plan = (ROOT / "PLAN.md").read_text()
+    plan = plan.read_text()
     match = re.search(r"\*\*([\d,]+) admitted\*\*", plan)
     assert match, "PLAN.md no longer states the admitted count"
     assert int(match.group(1).replace(",", "")) == len(data["tasks"])
@@ -48,10 +53,11 @@ def test_plan_publishes_the_bundle_counts() -> None:
 
 def test_the_case_list_count_matches_the_bundle() -> None:
     data = bundle()
-    plan = (ROOT / "PLAN.md").read_text()
-    match = re.search(r"the eval set, ([\d,]+) cases", plan)
-    assert match, "PLAN.md no longer states the eval-set size"
-    assert int(match.group(1).replace(",", "")) == len(data["tasks"])
+    plan = ROOT / "PLAN.md"
+    if plan.exists():
+        match = re.search(r"the eval set, ([\d,]+) cases", plan.read_text())
+        assert match, "PLAN.md no longer states the eval-set size"
+        assert int(match.group(1).replace(",", "")) == len(data["tasks"])
     lines = (ROOT / "evals" / "meter-eval.jsonl").read_text().strip().splitlines()
     assert len(lines) == len(data["tasks"])
 

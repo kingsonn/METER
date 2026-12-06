@@ -143,4 +143,8 @@ def grade(task: Task | dict, answer_text: str | None) -> tuple[bool, str]:
     compact = re.sub(r"[^a-z0-9]", "", t)
     target = re.sub(r"[^a-z0-9]", "", truth.lower())
     said = target in compact
+    if not said and len(compact) == 1 and target.endswith(compact):
+        # A judge or model that writes "B" has read PUMP-B; the letter is
+        # unambiguous because no other pump carries it.
+        return True, f"label letter {compact} ({truth})"
     return (said, f"label {'found' if said else 'missing'} ({truth})")

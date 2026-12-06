@@ -299,7 +299,29 @@ export type RunBundle = {
     splits?: Record<string, number>;
     rejected_total?: number;
     rejected_published?: number;
-    audit?: { sheet: string; n: number; key: string } | null;
+    audit?: {
+      sheet: string;
+      n: number;
+      key: string;
+      grade?: {
+        n_items: number;
+        judged: number;
+        agreement: number | null;
+        human_ceiling: number | null;
+        per_judge: Record<string, { n: number; correct: number; accuracy: number | null }>;
+        causes: Record<string, number>;
+        contested: string[];
+        disagreements: {
+          id: string;
+          archetype: string;
+          answer_type: string;
+          judge_ok: (boolean | null)[];
+          cause: string;
+        }[];
+        sheet: { name: string; sha256: string };
+        graded_at: string;
+      };
+    } | null;
     calibration?: {
       method: string;
       status: string;

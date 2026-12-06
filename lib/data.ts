@@ -22,8 +22,8 @@ export async function loadRun(): Promise<RunBundle> {
   return bundle;
 }
 
-export function pct(n: number, digits = 0): string {
-  return `${(n * 100).toFixed(digits)}%`;
+export function pct(n: number | null | undefined, digits = 0): string {
+  return n === null || n === undefined ? "—" : `${(n * 100).toFixed(digits)}%`;
 }
 
 export function splitLabel(s: string): string {

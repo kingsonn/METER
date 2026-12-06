@@ -15,11 +15,14 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y zstd
+<<<<<<< HEAD
       - name: docs (generated numbers, CLI reference, links)
         run: |
           python scripts/docs_numbers.py --check
           python scripts/docs_reference.py --check
           python -m pytest tests/test_docs.py tests/test_docs_links.py -q
+=======
+>>>>>>> f853a46b1d52c63d05ae7bbc25310cc4a3f7d35d
       - run: python -m pytest -q
       - run: python scripts/package.py --check
 

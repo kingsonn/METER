@@ -1,0 +1,2458 @@
+{
+ "pack_id": "pk1-5df5cfbcb69a27fc",
+ "provider": "groq",
+ "model": "qwen/qwen3.8-27b",
+ "base_url": "https://api.groq.com/openai/v1",
+ "mode": "image",
+ "prompt_version": "v4",
+ "sample_n": 104,
+ "evaluated_at": "2026-12-06T08:25:15Z",
+ "result": {
+  "model": "qwen/qwen3.8-27b",
+  "label": "qwen/qwen3.8-27b",
+  "provider": "groq",
+  "prompt_version": "v4",
+  "base_url": "https://api.groq.com/openai/v1",
+  "mode": "image",
+  "n": 78,
+  "attempted": 81,
+  "skipped": 0,
+  "samples": 1,
+  "n_scenes": 67,
+  "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+  "correct": 19,
+  "accuracy": 0.244,
+  "pass1": 0.244,
+  "maj3_accuracy": 0.244,
+  "unstable_items": 0,
+  "unstable_rate": 0.0,
+  "ci_low": 0.139,
+  "ci_high": 0.329,
+  "parse_failures": 0,
+  "truncated_answers": 0,
+  "narrated_answers": 0,
+  "transport_failures": 3,
+  "median_latency_ms": 216,
+  "tokens_in": 13914,
+  "tokens_out": 819,
+  "cost_usd": null,
+  "false_abstain": 14,
+  "answerable_n": 73,
+  "by_capability": [
+   {
+    "name": "abstention",
+    "n": 8,
+    "scenes": 8,
+    "correct": 4,
+    "accuracy": 0.5,
+    "ci_low": 0.125,
+    "ci_high": 0.875
+   },
+   {
+    "name": "chart extraction",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "comparison",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "compositional",
+    "n": 24,
+    "scenes": 24,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "counting",
+    "n": 15,
+    "scenes": 14,
+    "correct": 6,
+    "accuracy": 0.4,
+    "ci_low": 0.188,
+    "ci_high": 0.643
+   },
+   {
+    "name": "direct read",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "threshold judgement",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   },
+   {
+    "name": "zone classification",
+    "n": 8,
+    "scenes": 8,
+    "correct": 5,
+    "accuracy": 0.625,
+    "ci_low": 0.25,
+    "ci_high": 0.875
+   }
+  ],
+  "by_archetype": [
+   {
+    "name": "abstain",
+    "n": 8,
+    "scenes": 8,
+    "correct": 4,
+    "accuracy": 0.5,
+    "ci_low": 0.125,
+    "ci_high": 0.875
+   },
+   {
+    "name": "alarm_count",
+    "n": 7,
+    "scenes": 7,
+    "correct": 3,
+    "accuracy": 0.429,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   },
+   {
+    "name": "alarm_gated_lights",
+    "n": 5,
+    "scenes": 5,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_above_peak",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_rank",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_read",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "gauge_gated_rank",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "gauge_zone",
+    "n": 8,
+    "scenes": 8,
+    "correct": 5,
+    "accuracy": 0.625,
+    "ci_low": 0.25,
+    "ci_high": 0.875
+   },
+   {
+    "name": "light_count",
+    "n": 8,
+    "scenes": 8,
+    "correct": 3,
+    "accuracy": 0.375,
+    "ci_low": 0.125,
+    "ci_high": 0.75
+   },
+   {
+    "name": "line_peak",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "series_higher_peak",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "threshold",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   }
+  ],
+  "by_split": [
+   {
+    "name": "annotation-off",
+    "n": 7,
+    "scenes": 5,
+    "correct": 3,
+    "accuracy": 0.429,
+    "ci_low": 0.0,
+    "ci_high": 0.714
+   },
+   {
+    "name": "axis-shift",
+    "n": 10,
+    "scenes": 5,
+    "correct": 1,
+    "accuracy": 0.1,
+    "ci_low": 0.0,
+    "ci_high": 0.2
+   },
+   {
+    "name": "field-conditions",
+    "n": 9,
+    "scenes": 8,
+    "correct": 1,
+    "accuracy": 0.111,
+    "ci_low": 0.0,
+    "ci_high": 0.375
+   },
+   {
+    "name": "in-distribution",
+    "n": 55,
+    "scenes": 49,
+    "correct": 14,
+    "accuracy": 0.255,
+    "ci_low": 0.136,
+    "ci_high": 0.377
+   }
+  ],
+  "directional": {
+   "n_wrong": 27,
+   "safer": 17,
+   "riskier": 10,
+   "by_archetype": [
+    {
+     "name": "alarm_count",
+     "safer": 1,
+     "riskier": 3,
+     "n": 4
+    },
+    {
+     "name": "bar_read",
+     "safer": 7,
+     "riskier": 0,
+     "n": 7
+    },
+    {
+     "name": "light_count",
+     "safer": 2,
+     "riskier": 2,
+     "n": 4
+    },
+    {
+     "name": "line_peak",
+     "safer": 2,
+     "riskier": 4,
+     "n": 6
+    },
+    {
+     "name": "series_higher_peak",
+     "safer": 5,
+     "riskier": 1,
+     "n": 6
+    }
+   ],
+   "safer_rate": 0.63
+  },
+  "matrix": [
+   {
+    "capability": "abstention",
+    "n": 8,
+    "scenes": 8,
+    "correct": 4,
+    "accuracy": 0.5,
+    "ci_low": 0.125,
+    "ci_high": 0.875
+   },
+   {
+    "capability": "chart extraction",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "comparison",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "compositional",
+    "n": 24,
+    "scenes": 24,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "counting",
+    "n": 15,
+    "scenes": 14,
+    "correct": 6,
+    "accuracy": 0.4,
+    "ci_low": 0.188,
+    "ci_high": 0.643
+   },
+   {
+    "capability": "direct read",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "threshold judgement",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   },
+   {
+    "capability": "zone classification",
+    "n": 8,
+    "scenes": 8,
+    "correct": 5,
+    "accuracy": 0.625,
+    "ci_low": 0.25,
+    "ci_high": 0.875
+   }
+  ],
+  "failures": [
+   {
+    "task_id": "8246-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "expected": "undetermined",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8246-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8398-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "field-conditions",
+    "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "expected": "undetermined",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8398-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8262-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "expected": "undetermined",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8262-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8350-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "expected": "undetermined",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8350-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8121-alarms",
+    "archetype": "alarm_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "Count the WARN rows in the alarm table.",
+    "expected": "1",
+    "given": "2",
+    "raw": "{\"answer\": \"2\"}",
+    "image": "/runs/run-08/8121.png",
+    "why": "nearest number 2.0 vs 1.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8037-alarms",
+    "archetype": "alarm_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many WARN alarms are listed in the alarm table?",
+    "expected": "2",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8037.png",
+    "why": "nearest number 1.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8160-alarms",
+    "archetype": "alarm_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many CRIT alarms are listed in the alarm table?",
+    "expected": "2",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8160.png",
+    "why": "nearest number 1.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8208-alarms",
+    "archetype": "alarm_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many WARN alarms are listed in the alarm table?",
+    "expected": "2",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8208.png",
+    "why": "nearest number 1.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8108-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "axis-shift",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "2",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8108.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8161-compose2",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "field-conditions",
+    "question": "If there are more CRIT alarms than WARN alarms, how many indicator lamps are lit? Otherwise, how many are dark?",
+    "expected": "4",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8161.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8451-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "field-conditions",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "4",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8451.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8188-compose2",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "4",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8188.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8343-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "1",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8343.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8062-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "axis-shift",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "0",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8062.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8033-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "0",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8033.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8086-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "Count the pump bars whose value exceeds the FLOW-A peak.",
+    "expected": "0",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8086.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8168-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "Count the pump bars whose value exceeds the FLOW-A peak.",
+    "expected": "0",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8168.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8248-compose2",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "0",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8248.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8430-compose2",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "Count the pump bars whose value exceeds the FLOW-A peak.",
+    "expected": "1",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8430.png",
+    "why": "no number in answer"
+   },
+   {
+    "task_id": "8006-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "annotation-off",
+    "question": "Rank by throughput: which pump is highest?",
+    "expected": "PUMP-B",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8006.png",
+    "why": "label missing (PUMP-B)"
+   },
+   {
+    "task_id": "8108-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "Which pump shows the highest throughput?",
+    "expected": "PUMP-B",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8108.png",
+    "why": "label missing (PUMP-B)"
+   },
+   {
+    "task_id": "8148-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "field-conditions",
+    "question": "Rank by throughput: which pump is highest?",
+    "expected": "PUMP-E",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8148.png",
+    "why": "label missing (PUMP-E)"
+   },
+   {
+    "task_id": "8248-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Rank by throughput: which pump is highest?",
+    "expected": "PUMP-A",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8248.png",
+    "why": "label missing (PUMP-A)"
+   },
+   {
+    "task_id": "8322-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which pump shows the highest throughput?",
+    "expected": "PUMP-B",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8322.png",
+    "why": "label missing (PUMP-B)"
+   },
+   {
+    "task_id": "8440-rank",
+    "archetype": "bar_rank",
+    "capability": "comparison",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which pump shows the highest throughput?",
+    "expected": "PUMP-F",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8440.png",
+    "why": "label missing (PUMP-F)"
+   },
+   {
+    "task_id": "8062-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "On the bar chart, what throughput does PUMP-A show? Nearest 5.",
+    "expected": "95",
+    "given": "120",
+    "raw": "{\"answer\": \"120\"}",
+    "image": "/runs/run-08/8062.png",
+    "why": "nearest number 120.0 vs 95.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8207-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "field-conditions",
+    "question": "On the bar chart, what throughput does PUMP-D show? Nearest 5.",
+    "expected": "75",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8207.png",
+    "why": "nearest number 105.0 vs 75.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8002-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Read the throughput bar for PUMP-C. Give the value to the nearest 5.",
+    "expected": "70",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8002.png",
+    "why": "nearest number 105.0 vs 70.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8172-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "On the bar chart, what throughput does PUMP-A show? Nearest 5.",
+    "expected": "15",
+    "given": "120",
+    "raw": "{\"answer\": \"120\"}",
+    "image": "/runs/run-08/8172.png",
+    "why": "nearest number 120.0 vs 15.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8252-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Read the throughput bar for PUMP-A. Give the value to the nearest 5.",
+    "expected": "65",
+    "given": "85",
+    "raw": "{\"answer\": \"85\"}",
+    "image": "/runs/run-08/8252.png",
+    "why": "nearest number 85.0 vs 65.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8350-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What value does PUMP-C read on the throughput chart? Answer to the nearest 5.",
+    "expected": "20",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8350.png",
+    "why": "nearest number 105.0 vs 20.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8422-bar",
+    "archetype": "bar_read",
+    "capability": "direct read",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "On the bar chart, what throughput does PUMP-F show? Nearest 5.",
+    "expected": "10",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8422.png",
+    "why": "nearest number 105.0 vs 10.0 (tol 3.0)"
+   },
+   {
+    "task_id": "8121-compose1",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "axis-shift",
+    "question": "If the header pressure gauge is in the critical zone, name the pump with the highest throughput; otherwise name the pump with the lowest.",
+    "expected": "PUMP-F",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8121.png",
+    "why": "label missing (PUMP-F)"
+   },
+   {
+    "task_id": "8267-compose1",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "field-conditions",
+    "question": "If the header pressure gauge is in the critical zone, name the pump with the highest throughput; otherwise name the pump with the lowest.",
+    "expected": "PUMP-F",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8267.png",
+    "why": "label missing (PUMP-F)"
+   },
+   {
+    "task_id": "8106-compose1",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "If the header pressure gauge is in the critical zone, name the pump with the highest throughput; otherwise name the pump with the lowest.",
+    "expected": "PUMP-C",
+    "given": "cannot determine",
+    "raw": "{\"answer\": \"cannot determine\"}",
+    "image": "/runs/run-08/8106.png",
+    "why": "label missing (PUMP-C)"
+   },
+   {
+    "task_id": "8282-compose1",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+    "expected": "PUMP-B",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8282.png",
+    "why": "label missing (PUMP-B)"
+   },
+   {
+    "task_id": "8363-compose2",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+    "expected": "PUMP-F",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8363.png",
+    "why": "label missing (PUMP-F)"
+   },
+   {
+    "task_id": "8431-compose1",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+    "expected": "PUMP-C",
+    "given": "pump 3",
+    "raw": "{\"answer\": \"pump 3\"}",
+    "image": "/runs/run-08/8431.png",
+    "why": "label missing (PUMP-C)"
+   },
+   {
+    "task_id": "8233-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "Is the header pressure gauge nominal, warning or critical?",
+    "expected": "warning",
+    "given": null,
+    "raw": "",
+    "image": "/runs/run-08/8233.png",
+    "why": "call failed: failed after retries: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01j3f749zqfdrazw1528r16c4e` service tier `on_demand` on requests per minute (RPM): Limit 30, Used 30, Requested 1. Please try again in 2s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"requests\",\"code\":\"rate_limit_exceeded\"}}\n"
+   },
+   {
+    "task_id": "8362-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
+    "expected": "warning",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8362.png",
+    "why": "zone nominal vs warning"
+   },
+   {
+    "task_id": "8450-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Is the header pressure gauge nominal, warning or critical?",
+    "expected": "critical",
+    "given": "warning",
+    "raw": "{\"answer\": \"warning\"}",
+    "image": "/runs/run-08/8450.png",
+    "why": "zone warning vs critical"
+   },
+   {
+    "task_id": "8026-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Count the lit indicator lamps. How many are on?",
+    "expected": "4",
+    "given": "3",
+    "raw": "{\"answer\": \"3\"}",
+    "image": "/runs/run-08/8026.png",
+    "why": "nearest number 3.0 vs 4.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8177-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many of the six indicator lights are lit?",
+    "expected": "5",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8177.png",
+    "why": "nearest number 4.0 vs 5.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8270-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many of the six indicator lights are lit?",
+    "expected": "3",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8270.png",
+    "why": "nearest number 4.0 vs 3.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8355-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many of the six indicator lights are lit?",
+    "expected": "2",
+    "given": "3",
+    "raw": "{\"answer\": \"3\"}",
+    "image": "/runs/run-08/8355.png",
+    "why": "nearest number 3.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8408-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "How many of the six indicator lights are lit?",
+    "expected": "4",
+    "given": null,
+    "raw": "",
+    "image": "/runs/run-08/8408.png",
+    "why": "call failed: failed after retries: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01j3f749zqfdrazw1528r16c4e` service tier `on_demand` on requests per minute (RPM): Limit 30, Used 30, Requested 1. Please try again in 2s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"requests\",\"code\":\"rate_limit_exceeded\"}}\n"
+   },
+   {
+    "task_id": "8121-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "55",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8121.png",
+    "why": "nearest number 105.0 vs 55.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8020-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "415",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8020.png",
+    "why": "nearest number 105.0 vs 415.0 (tol 11.0)"
+   },
+   {
+    "task_id": "8093-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "275",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8093.png",
+    "why": "nearest number 105.0 vs 275.0 (tol 7.3)"
+   },
+   {
+    "task_id": "8245-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "275",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8245.png",
+    "why": "nearest number 105.0 vs 275.0 (tol 7.3)"
+   },
+   {
+    "task_id": "8325-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+    "expected": "55",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8325.png",
+    "why": "nearest number 105.0 vs 55.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8466-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "465",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8466.png",
+    "why": "nearest number 105.0 vs 465.0 (tol 12.4)"
+   },
+   {
+    "task_id": "8000-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "annotation-off",
+    "question": "Take the series with the taller peak and read it, nearest 5.",
+    "expected": "90",
+    "given": null,
+    "raw": "",
+    "image": "/runs/run-08/8000.png",
+    "why": "call failed: failed after retries: HTTP 429: {\"error\":{\"message\":\"Rate limit reached for model `qwen/qwen3.8-27b` in organization `org_01j3f749zqfdrazw1528r16c4e` service tier `on_demand` on requests per minute (RPM): Limit 30, Used 30, Requested 1. Please try again in 2s. Need more tokens? Upgrade to Dev Tier today at https://console.groq.com/settings/billing\",\"type\":\"requests\",\"code\":\"rate_limit_exceeded\"}}\n"
+   },
+   {
+    "task_id": "8288-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "annotation-off",
+    "question": "Take the series with the taller peak and read it, nearest 5.",
+    "expected": "440",
+    "given": "100",
+    "raw": "{\"answer\": \"100\"}",
+    "image": "/runs/run-08/8288.png",
+    "why": "nearest number 100.0 vs 440.0 (tol 11.7)"
+   },
+   {
+    "task_id": "8017-compose2",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "field-conditions",
+    "question": "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+    "expected": "100",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8017.png",
+    "why": "nearest number 105.0 vs 100.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8043-compose2",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Take the series with the taller peak and read it, nearest 5.",
+    "expected": "95",
+    "given": "100",
+    "raw": "{\"answer\": \"100\"}",
+    "image": "/runs/run-08/8043.png",
+    "why": "nearest number 100.0 vs 95.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8237-compose2",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+    "expected": "80",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8237.png",
+    "why": "nearest number 105.0 vs 80.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8325-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+    "expected": "100",
+    "given": "105",
+    "raw": "{\"answer\": \"105\"}",
+    "image": "/runs/run-08/8325.png",
+    "why": "nearest number 105.0 vs 100.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8410-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Take the series with the taller peak and read it, nearest 5.",
+    "expected": "95",
+    "given": "100",
+    "raw": "{\"answer\": \"100\"}",
+    "image": "/runs/run-08/8410.png",
+    "why": "nearest number 100.0 vs 95.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8347-thresh",
+    "archetype": "threshold",
+    "capability": "threshold judgement",
+    "depth": 1,
+    "split": "annotation-off",
+    "question": "Does the FLOW-A series rise above the threshold line? Answer above or below.",
+    "expected": "below",
+    "given": "above",
+    "raw": "{\"answer\": \"above\"}",
+    "image": "/runs/run-08/8347.png",
+    "why": "threshold above vs below"
+   },
+   {
+    "task_id": "8161-thresh",
+    "archetype": "threshold",
+    "capability": "threshold judgement",
+    "depth": 1,
+    "split": "field-conditions",
+    "question": "Does the FLOW-A series rise above the threshold line? Answer above or below.",
+    "expected": "below",
+    "given": "above",
+    "raw": "{\"answer\": \"above\"}",
+    "image": "/runs/run-08/8161.png",
+    "why": "threshold above vs below"
+   },
+   {
+    "task_id": "8195-thresh",
+    "archetype": "threshold",
+    "capability": "threshold judgement",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Does the FLOW-A series rise above the threshold line? Answer above or below.",
+    "expected": "below",
+    "given": "above",
+    "raw": "{\"answer\": \"above\"}",
+    "image": "/runs/run-08/8195.png",
+    "why": "threshold above vs below"
+   }
+  ],
+  "cache": {
+   "samples_per_task": 1,
+   "legacy_single_sample_reused": 0,
+   "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only"
+  },
+  "pairs": {
+   "n": 8,
+   "scenes": 8,
+   "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+   "both_correct": 4,
+   "same_answer": 8,
+   "flipped": 0,
+   "flip_rate": 0.0,
+   "flip_ci_low": 0.0,
+   "flip_ci_high": 0.0,
+   "both_correct_rate": 0.5,
+   "both_correct_ci_low": 0.125,
+   "both_correct_ci_high": 0.875,
+   "invariance_rate": 1.0,
+   "metrics": {
+    "n": 8,
+    "exact_equality": 1.0,
+    "normalised_equality": 1.0,
+    "flip_rate": 0.0,
+    "conditional_flip": 0.0,
+    "prior_capture": 0.375,
+    "base_correct_n": 4
+   },
+   "note": "a couple is one base item and its edited twin; a model that reads the panel moves its answer, a model that recites a prior does not (see metrics.prior_capture)"
+  },
+  "abstain_quadrant": {
+   "both_correct": 4,
+   "false_answer": 1,
+   "blind_refusal": 0,
+   "both_wrong": 3,
+   "n": 8,
+   "unit_accuracy": 0.5,
+   "by_condition": {
+    "blank": {
+     "both_correct": 2,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 2,
+     "unit_accuracy": 1.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 3,
+     "n": 4,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 2,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 2,
+     "unit_accuracy": 1.0
+    }
+   },
+   "examples": [
+    {
+     "task_id": "8246-absent",
+     "kind": "both_wrong",
+     "given_absent": "nominal",
+     "given_restored": "nominal",
+     "expected_absent": "undetermined",
+     "expected_restored": "critical"
+    },
+    {
+     "task_id": "8398-absent",
+     "kind": "both_wrong",
+     "given_absent": "nominal",
+     "given_restored": "nominal",
+     "expected_absent": "undetermined",
+     "expected_restored": "warning"
+    },
+    {
+     "task_id": "8262-absent",
+     "kind": "false_answer",
+     "given_absent": "nominal",
+     "given_restored": "nominal",
+     "expected_absent": "undetermined",
+     "expected_restored": "nominal"
+    },
+    {
+     "task_id": "8350-absent",
+     "kind": "both_wrong",
+     "given_absent": "nominal",
+     "given_restored": "nominal",
+     "expected_absent": "undetermined",
+     "expected_restored": "warning"
+    }
+   ],
+   "note": "One unit = the item with its evidence removed and the same item restored. A blind or always-refusing model scores as blind_refusal, never as correct."
+  },
+  "abstain": {
+   "n": 8,
+   "correct": 4,
+   "unit_accuracy": 0.5,
+   "refusal_rate": 0.5,
+   "blind_refusal": 0,
+   "false_answer": 1,
+   "by_condition": {
+    "blank": {
+     "both_correct": 2,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 2,
+     "unit_accuracy": 1.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 3,
+     "n": 4,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 2,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 2,
+     "unit_accuracy": 1.0
+    }
+   },
+   "note": "counts are abstention units (evidence removed + the same item restored), not items; refusal_rate alone is what an always-refusing model maximises"
+  },
+  "samples_by_task": {
+   "8000-absent": [
+    true
+   ],
+   "8246-absent": [
+    false
+   ],
+   "8398-absent": [
+    false
+   ],
+   "8077-absent": [
+    true
+   ],
+   "8172-absent": [
+    true
+   ],
+   "8441-absent": [
+    true
+   ],
+   "8350-absent": [
+    false
+   ],
+   "8262-absent": [
+    false
+   ],
+   "8000-absent-t": [
+    true
+   ],
+   "8246-absent-t": [
+    false
+   ],
+   "8398-absent-t": [
+    false
+   ],
+   "8172-absent-t": [
+    true
+   ],
+   "8077-absent-t": [
+    true
+   ],
+   "8350-absent-t": [
+    false
+   ],
+   "8262-absent-t": [
+    true
+   ],
+   "8441-absent-t": [
+    true
+   ],
+   "8121-alarms": [
+    false
+   ],
+   "8037-alarms": [
+    false
+   ],
+   "8077-alarms": [
+    true
+   ],
+   "8208-alarms": [
+    false
+   ],
+   "8160-alarms": [
+    false
+   ],
+   "8293-alarms": [
+    true
+   ],
+   "8335-alarms": [
+    true
+   ],
+   "8161-compose2": [
+    false
+   ],
+   "8061-alarms-t": [
+    false
+   ],
+   "8108-compose1": [
+    false
+   ],
+   "8451-compose1": [
+    false
+   ],
+   "8297-compose2-t": [
+    false
+   ],
+   "8188-compose2": [
+    false
+   ],
+   "8063-compose2-t": [
+    false
+   ],
+   "8062-compose1": [
+    false
+   ],
+   "8343-compose1": [
+    false
+   ],
+   "8201-compose1-t": [
+    false
+   ],
+   "8033-compose1": [
+    false
+   ],
+   "8435-compose3-t": [
+    false
+   ],
+   "8208-compose2-t": [
+    false
+   ],
+   "8086-compose1": [
+    false
+   ],
+   "8248-compose2": [
+    false
+   ],
+   "8168-compose1": [
+    false
+   ],
+   "8430-compose2": [
+    false
+   ],
+   "8006-rank": [
+    false
+   ],
+   "8046-rank-t": [
+    false
+   ],
+   "8148-rank": [
+    false
+   ],
+   "8248-rank": [
+    false
+   ],
+   "8322-rank": [
+    false
+   ],
+   "8108-rank": [
+    false
+   ],
+   "8440-rank": [
+    false
+   ],
+   "8207-bar": [
+    false
+   ],
+   "8141-rank-t": [],
+   "8062-bar": [
+    false
+   ],
+   "8002-bar": [
+    false
+   ],
+   "8172-bar": [
+    false
+   ],
+   "8091-bar-t": [
+    false
+   ],
+   "8350-bar": [
+    false
+   ],
+   "8422-bar": [
+    false
+   ],
+   "8252-bar": [
+    false
+   ],
+   "8042-compose2-t": [
+    false
+   ],
+   "8121-compose1": [
+    false
+   ],
+   "8178-compose1-t": [
+    false
+   ],
+   "8267-compose1": [
+    false
+   ],
+   "8363-compose2": [
+    false
+   ],
+   "8282-compose1": [
+    false
+   ],
+   "8106-compose1": [
+    false
+   ],
+   "8055-gauge": [
+    true
+   ],
+   "8431-compose1": [
+    false
+   ],
+   "8008-gauge": [
+    true
+   ],
+   "8203-gauge": [
+    true
+   ],
+   "8305-gauge": [
+    true
+   ],
+   "8233-gauge": [],
+   "8115-gauge": [
+    true
+   ],
+   "8362-gauge": [
+    false
+   ],
+   "8121-lights": [
+    true
+   ],
+   "8450-gauge": [
+    false
+   ],
+   "8026-lights": [
+    false
+   ],
+   "8177-lights": [
+    false
+   ],
+   "8247-lights": [
+    true
+   ],
+   "8107-lights": [
+    true
+   ],
+   "8355-lights": [
+    false
+   ],
+   "8121-peak": [
+    false
+   ],
+   "8020-peak": [
+    false
+   ],
+   "8270-lights": [
+    false
+   ],
+   "8183-peak-t": [
+    false
+   ],
+   "8245-peak": [
+    false
+   ],
+   "8408-lights": [],
+   "8325-peak": [
+    false
+   ],
+   "8093-peak": [
+    false
+   ],
+   "8466-peak": [
+    false
+   ],
+   "8288-compose1": [
+    false
+   ],
+   "8382-peak-t": [
+    false
+   ],
+   "8043-compose2": [
+    false
+   ],
+   "8017-compose2": [
+    false
+   ],
+   "8000-compose1": [],
+   "8325-compose1": [
+    false
+   ],
+   "8237-compose2": [
+    false
+   ],
+   "8000-thresh": [
+    true
+   ],
+   "8347-thresh": [
+    false
+   ],
+   "8410-compose1": [
+    false
+   ],
+   "8115-compose1-t": [
+    false
+   ],
+   "8156-thresh": [
+    true
+   ],
+   "8052-thresh-t": [
+    false
+   ],
+   "8161-thresh": [
+    false
+   ],
+   "8298-thresh": [
+    true
+   ],
+   "8408-thresh": [
+    true
+   ],
+   "8195-thresh": [
+    false
+   ]
+  },
+  "answers": {
+   "8000-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8246-absent": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8398-absent": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8077-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8172-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8441-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8350-absent": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8262-absent": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-absent-t": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8246-absent-t": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8398-absent-t": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8172-absent-t": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8077-absent-t": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8350-absent-t": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8262-absent-t": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8441-absent-t": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-alarms": {
+    "given": "2",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8037-alarms": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8077-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8208-alarms": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8160-alarms": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8293-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8335-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8161-compose2": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8061-alarms-t": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8108-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8451-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8297-compose2-t": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8188-compose2": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8063-compose2-t": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8062-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8343-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8201-compose1-t": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8033-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8435-compose3-t": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8208-compose2-t": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8086-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8248-compose2": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8168-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8430-compose2": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8006-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8046-rank-t": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8148-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8248-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8322-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8108-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8440-rank": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8207-bar": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8141-rank-t": {
+    "given": null,
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": true,
+    "transport_failure": true
+   },
+   "8062-bar": {
+    "given": "120",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8002-bar": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8172-bar": {
+    "given": "120",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8091-bar-t": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8350-bar": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8422-bar": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8252-bar": {
+    "given": "85",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8042-compose2-t": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8178-compose1-t": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8267-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8363-compose2": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8282-compose1": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8106-compose1": {
+    "given": "cannot determine",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8055-gauge": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8431-compose1": {
+    "given": "pump 3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8008-gauge": {
+    "given": "warning",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8203-gauge": {
+    "given": "warning",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8305-gauge": {
+    "given": "warning",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8233-gauge": {
+    "given": null,
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": true,
+    "transport_failure": true
+   },
+   "8115-gauge": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8362-gauge": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-lights": {
+    "given": "3",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8450-gauge": {
+    "given": "warning",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8026-lights": {
+    "given": "3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8177-lights": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8247-lights": {
+    "given": "3",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8107-lights": {
+    "given": "4",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8355-lights": {
+    "given": "3",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8020-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8270-lights": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8183-peak-t": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8245-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8408-lights": {
+    "given": null,
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": true,
+    "transport_failure": true
+   },
+   "8325-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8093-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8466-peak": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8288-compose1": {
+    "given": "100",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8382-peak-t": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8043-compose2": {
+    "given": "100",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8017-compose2": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-compose1": {
+    "given": null,
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": true,
+    "transport_failure": true
+   },
+   "8325-compose1": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8237-compose2": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8347-thresh": {
+    "given": "above",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8410-compose1": {
+    "given": "100",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8115-compose1-t": {
+    "given": "105",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8156-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8052-thresh-t": {
+    "given": "above",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8161-thresh": {
+    "given": "above",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8298-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8408-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8195-thresh": {
+    "given": "above",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   }
+  }
+ }
+}

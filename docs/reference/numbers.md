@@ -179,6 +179,28 @@ both halves are right.
 
 <!-- end:pairs -->
 
+## The blind audit
+
+The 30-item sample was filled by two judges independently and scored against the sealed key.
+The human ceiling is the weaker judge: an item a careful person cannot answer is not evidence
+about a model.
+
+<!-- generated:audit -->
+
+| Blind audit | Result |
+|---|---|
+| Items audited (one per archetype) | 30 |
+| Rows judged | 30 |
+| Judge 1 | 21/30 (70.0%) |
+| Judge 2 | 22/30 (73.3%) |
+| Agreement between the two judges | 93.3% |
+| Human ceiling (the weaker judge) | 70.0% |
+| Misses by cause | contested 1, off-format 1, protocol 3, reading 3 |
+| Items its own pixel cross-check called unreadable | 1 |
+| Graded sheet | `audit-sheet-completed.csv`, sha256 `485cedfa59dc…` |
+
+<!-- end:audit -->
+
 ## What the build verified
 
 <!-- generated:verification -->

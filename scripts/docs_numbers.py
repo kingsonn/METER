@@ -238,6 +238,36 @@ def block_pairs(b: dict) -> str:
     return table(["Pair measure", "Value"], rows)
 
 
+def block_audit(b: dict) -> str:
+    grade = (b["run"].get("audit") or {}).get("grade")
+    if not grade:
+        return "_The blind audit is sealed but not graded: no judge has filled the sheet yet._"
+    per = grade["per_judge"]
+    rows = [
+        ["Items audited (one per archetype)", n(grade["n_items"])],
+        ["Rows judged", n(grade["judged"])],
+        [
+            "Judge 1",
+            f"{n(per['judge_answer_1']['correct'])}/{n(per['judge_answer_1']['n'])} "
+            f"({pct(per['judge_answer_1']['accuracy'])})",
+        ],
+        [
+            "Judge 2",
+            f"{n(per['judge_answer_2']['correct'])}/{n(per['judge_answer_2']['n'])} "
+            f"({pct(per['judge_answer_2']['accuracy'])})",
+        ],
+        ["Agreement between the two judges", pct(grade["agreement"])],
+        ["Human ceiling (the weaker judge)", pct(grade["human_ceiling"])],
+        [
+            "Misses by cause",
+            ", ".join(f"{k} {v}" for k, v in grade["causes"].items()) or "none",
+        ],
+        ["Items its own pixel cross-check called unreadable", n(len(grade["contested"]))],
+        ["Graded sheet", f"`{grade['sheet']['name']}`, sha256 `{grade['sheet']['sha256'][:12]}…`"],
+    ]
+    return table(["Blind audit", "Result"], rows)
+
+
 BLOCKS: dict[str, Callable[[dict], str]] = {
     "headline": block_headline,
     "pack": block_pack,
@@ -251,6 +281,7 @@ BLOCKS: dict[str, Callable[[dict], str]] = {
     "splits": block_splits,
     "abstain": block_abstain,
     "pairs": block_pairs,
+    "audit": block_audit,
 }
 
 BEGIN = "<!-- generated:{name} -->"

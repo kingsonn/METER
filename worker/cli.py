@@ -26,7 +26,8 @@ from worker.mix import (
 from worker.render.scene import H, W, render
 from worker.tasks.compile import ABSTAIN_CONDITIONS, Task, abstain_unit, compile_tasks
 from worker.tasks import ir
-from worker.verify.dedupe import audit_ceiling, audit_sheet, dhash, hamming, near_duplicates
+from worker.audit import audit_ceiling, audit_sheet
+from worker.verify.dedupe import dhash, hamming, near_duplicates
 from worker.pack import pack_identity
 from worker.verify.inject import run_fault_injection
 from worker.verify.oracles import OracleError, oracle_answer
@@ -865,12 +866,26 @@ def main() -> None:
     g.add_argument("--sheet", type=Path, default=PUBLIC / "data" / "audit" / "audit-sheet.csv")
     g.add_argument("--key", type=Path, default=ROOT / "data" / "audit" / "audit-key.json")
     g.add_argument("--out", type=Path, default=PUBLIC / "data" / "audit" / "audit-grade.json")
+    g.add_argument("--bundle", type=Path, default=PUBLIC / "data" / "run.json")
     args = ap.parse_args()
     if args.cmd == "audit-grade":
         grade = audit_ceiling(args.sheet, args.key)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(grade, indent=1))
-        print(json.dumps(grade, indent=1))
+        if args.bundle.exists():
+            bundle = json.loads(args.bundle.read_text())
+            audit = bundle.setdefault("run", {}).setdefault("audit", {}) or {}
+            audit["grade"] = grade
+            bundle["run"]["audit"] = audit
+            write_bundle(bundle, args.bundle)
+        print(
+            f"audit: {grade['n_items']} items, agreement {grade['agreement']}, "
+            f"ceiling {grade['human_ceiling']} "
+            f"(judges {grade['per_judge']['judge_answer_1']['accuracy']} / "
+            f"{grade['per_judge']['judge_answer_2']['accuracy']}), "
+            f"contested {len(grade['contested'])}"
+        )
+        print(json.dumps({k: grade[k] for k in ("causes", "contested")}, indent=1))
         return
     if args.cmd == "build":
         bundle = build(

@@ -7,6 +7,16 @@ import { archetypeLabel, pct, toneFor } from "@/lib/data";
 import type { Failure, Interval, ModelResult, RunBundle } from "@/lib/types";
 import { useRun } from "@/lib/use-run";
 
+type AuditGrade = {
+  n_items: number;
+  judged: number;
+  agreement: number | null;
+  human_ceiling: number | null;
+  per_judge: Record<string, { accuracy: number | null }>;
+  contested?: string[];
+  causes?: Record<string, number>;
+};
+
 export default function ReportPage() {
   const run = useRun();
   if (run.status === "loading") return <SkeletonBoard rows={7} />;
@@ -61,15 +71,16 @@ function Report({ data }: { data: RunBundle }) {
   // different task subset, so a single "the" baseline would hide the other one.
   const baselines = evalData?.baselines?.length ? evalData.baselines : baseline ? [baseline] : [];
   const holdout = data.run.holdout;
-  const [ceiling, setCeiling] = useState<number | null>(null);
+  const [audit, setAudit] = useState<AuditGrade | null>(null);
+  const ceiling = audit?.human_ceiling ?? null;
   const [said, setSaid] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     fetch("/data/audit/audit-grade.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((grade) => !cancelled && setCeiling(grade?.human_ceiling ?? null))
-      .catch(() => !cancelled && setCeiling(null));
+      .then((grade) => !cancelled && setAudit((grade as AuditGrade | null) ?? null))
+      .catch(() => !cancelled && setAudit(null));
     return () => {
       cancelled = true;
     };
@@ -263,7 +274,21 @@ function Report({ data }: { data: RunBundle }) {
                     ...models.map((m) => m.n),
                   )} answers per model`
             }
-            footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers. Human ceiling from the blind audit: ${ceiling === null ? "not graded yet" : pct(ceiling, 1)}.`}
+            footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers. ${
+              audit
+                ? `Blind audit: ${pct(audit.human_ceiling, 1)} human ceiling on ${audit.n_items} items (judges ${pct(
+                    audit.per_judge?.judge_answer_1?.accuracy ?? null,
+                    1,
+                  )} / ${pct(audit.per_judge?.judge_answer_2?.accuracy ?? null, 1)}, agreement ${pct(
+                    audit.agreement,
+                    1,
+                  )}${
+                    audit.contested?.length
+                      ? `, ${audit.contested.length} contested by the pixel cross-check`
+                      : ""
+                  }). A different sample from the model's, so read the two rates side by side, not as one ranking.`
+                : "Human ceiling from the blind audit: not graded yet."
+            }`}
           >
             <div className="table-scroll">
               <table className="data">
