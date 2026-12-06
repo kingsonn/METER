@@ -5,8 +5,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -37,27 +35,25 @@ def test_readme_holdout_size_matches_the_sealed_index() -> None:
         assert len(json.loads(index_path.read_text())["items"]) == sealed
 
 
-def test_plan_publishes_the_bundle_counts() -> None:
-    plan = ROOT / "PLAN.md"
-    if not plan.exists():
-        pytest.skip("PLAN.md is a local planning log and is kept out of git")
+def test_the_readme_headline_counts_are_the_bundle_counts() -> None:
     data = bundle()
     run = data["run"]
-    plan = plan.read_text()
-    match = re.search(r"\*\*([\d,]+) admitted\*\*", plan)
-    assert match, "PLAN.md no longer states the admitted count"
-    assert int(match.group(1).replace(",", "")) == len(data["tasks"])
-    assert str(run["pairs"]) in plan
-    assert run["pack"]["id"] in plan
+    readme = (ROOT / "README.md").read_text()
+    match = re.search(
+        r"\*\*(\d[\d,]*) items\*\* across \*\*(\d[\d,]*) dashboard images\*\*, "
+        r"\*\*(\d[\d,]*) minimal-edit twin pairs\*\*",
+        readme,
+    )
+    assert match, "README headline no longer states items, scenes and twin pairs"
+    items, scenes, pairs = (int(g.replace(",", "")) for g in match.groups())
+    assert items == len(data["tasks"])
+    assert scenes == run["scenes"]["n"]
+    assert pairs == run["pairs"]
+    assert run["pack"]["id"] in readme
 
 
 def test_the_case_list_count_matches_the_bundle() -> None:
     data = bundle()
-    plan = ROOT / "PLAN.md"
-    if plan.exists():
-        match = re.search(r"the eval set, ([\d,]+) cases", plan.read_text())
-        assert match, "PLAN.md no longer states the eval-set size"
-        assert int(match.group(1).replace(",", "")) == len(data["tasks"])
     lines = (ROOT / "evals" / "meter-eval.jsonl").read_text().strip().splitlines()
     assert len(lines) == len(data["tasks"])
 
