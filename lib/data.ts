@@ -31,6 +31,7 @@ export function splitLabel(s: string): string {
     "in-distribution": "In-distribution",
     "layout-shift": "Layout shift",
     "axis-shift": "Axis shift",
+    "annotation-off": "Annotation off",
     "field-conditions": "Field conditions",
   };
   return map[s] ?? s;

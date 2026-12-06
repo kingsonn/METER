@@ -93,9 +93,17 @@ def contrast_ratio(a: str, b: str) -> float:
 
 
 class Scene:
-    def __init__(self, spec: DashboardSpec, rects: dict[str, tuple[int, int, int, int]] | None = None):
+    def __init__(
+        self,
+        spec: DashboardSpec,
+        rects: dict[str, tuple[int, int, int, int]] | None = None,
+        annotate: bool = True,
+    ):
         self.spec = spec
         self.rects = rects or PANEL_RECTS
+        # Annotation-off draws the same geometry without the numeric scale, so a
+        # value can only be judged by comparing shapes, never by reading a number.
+        self.annotate = annotate
         self.img = Image.new("RGB", (W, H), BG)
         self.draw = ImageDraw.Draw(self.img)
         self.elements: list[dict[str, Any]] = []
@@ -173,9 +181,11 @@ class Scene:
         for v in (0, 25, 50, 75, 100):
             gy = y0 - (v / 100) * (y0 - y100)
             self.draw.line([x0, gy, x1, gy], fill=_rgb(GRID))
-            self.text((x0 - 8, gy), str(v), 10, MUTED, anchor="rm", panel="bars")
+            if self.annotate:
+                self.text((x0 - 8, gy), str(v), 10, MUTED, anchor="rm", panel="bars")
         self.draw.line([x0, y100 - 8, x0, y0], fill=_rgb(PANEL_BORDER))
-        self.text((x0 + 4, 128), self.spec.bars.unit, 10, DIM, panel="bars")
+        if self.annotate:
+            self.text((x0 + 4, 128), self.spec.bars.unit, 10, DIM, panel="bars")
 
         slot_w = (x1 - x0) / 6
         bar_w = 42
@@ -235,9 +245,10 @@ class Scene:
         for t in ticks:
             gy = to_y(t)
             self.draw.line([x0, gy, x1, gy], fill=_rgb(GRID))
-            label = f"{t:g}"
-            self.text((x0 - 8, gy), label, 10, MUTED, anchor="rm", panel="line")
-        self.text((x0 + 4, 130), "LOG" if is_log else "LINEAR", 10, DIM, panel="line")
+            if self.annotate:
+                self.text((x0 - 8, gy), f"{t:g}", 10, MUTED, anchor="rm", panel="line")
+        if self.annotate:
+            self.text((x0 + 4, 130), "LOG" if is_log else "LINEAR", 10, DIM, panel="line")
 
         # legend: colour swatch + series name (no values)
         lx = x1 - 210
@@ -309,11 +320,12 @@ class Scene:
                 fill=_rgb(ZONE_COLOURS[name] if self.spec.gauge_bands else DIM),
                 width=11,
             )
-        for v in (0, 50, 100):
-            a = math.radians(angle(v))
-            tx = cx + math.cos(a) * (r + 17)
-            ty = cy + math.sin(a) * (r + 17)
-            self.text((tx, ty), str(v), 10, MUTED, anchor="mm", panel="gauge")
+        if self.annotate:
+            for v in (0, 50, 100):
+                a = math.radians(angle(v))
+                tx = cx + math.cos(a) * (r + 17)
+                ty = cy + math.sin(a) * (r + 17)
+                self.text((tx, ty), str(v), 10, MUTED, anchor="mm", panel="gauge")
 
         # needle
         a = math.radians(angle(g.value))
@@ -321,7 +333,8 @@ class Scene:
         ny = cy + math.sin(a) * 56
         self.draw.line([cx, cy, nx, ny], fill=_rgb(INK), width=4)
         self.draw.ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=_rgb(INK))
-        self.text((cx, y + h - 26), f"{g.unit} / 0-100", 10, DIM, anchor="mm", panel="gauge")
+        if self.annotate:
+            self.text((cx, y + h - 26), f"{g.unit} / 0-100", 10, DIM, anchor="mm", panel="gauge")
         self.elements.append(
             {
                 "kind": "gauge",
@@ -477,6 +490,10 @@ class Scene:
         return buf.getvalue(), self.manifest
 
 
+# How much of the drawn glyph size survives each degradation, for the manifest.
+DEGRADE_GLYPH_SCALE = {"downscale": 0.55}
+
+
 def degrade(png: bytes, kind: str) -> bytes:
     """Field-conditions variant of the same spec (answer unchanged).
 
@@ -519,7 +536,9 @@ def _translate(manifest: dict[str, Any], offsets: dict[str, tuple[int, int]]) ->
                 continue
             r = el.get("rect")
             if r:
-                el["rect"] = [r[0] + dx, r[1] + dy] + list(r[2:])
+                # element rects are absolute bounding boxes [x1, y1, x2, y2],
+                # unlike panel rects which are [x, y, w, h]
+                el["rect"] = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy]
             n = el.get("needle")
             if n:
                 el["needle"] = [n[0] + dx, n[1] + dy, n[2] + dx, n[3] + dy]
@@ -586,18 +605,29 @@ def render(
     layout: str = "standard",
     degrade_kind: str | None = None,
     axis: str | None = None,
+    annotate: bool = True,
 ) -> tuple[bytes, dict[str, Any]]:
     if axis is not None and axis != spec.line.axis:
         spec = spec.model_copy(deep=True)
         spec.line.axis = axis  # type: ignore[assignment]
-    png, manifest = Scene(spec).render()
+    png, manifest = Scene(spec, annotate=annotate).render()
     img = repanel(Image.open(io.BytesIO(png)).convert("RGB"), manifest, layout)
     manifest["layout"] = layout
     manifest["axis"] = spec.line.axis
+    manifest["annotated"] = annotate
     buf = io.BytesIO()
     img.save(buf, format="PNG", optimize=True)
     png = buf.getvalue()
     if degrade_kind:
         png = degrade(png, degrade_kind)
         manifest["degraded"] = degrade_kind
+        # G1 measures the pixels that ship, not the pixels that were drawn: a
+        # 55% downscale turns a 12px label into 6.6px on the canvas the model
+        # receives, so the manifest has to say so.
+        scale = DEGRADE_GLYPH_SCALE.get(degrade_kind)
+        if scale:
+            manifest["glyph_scale"] = scale
+            for element in manifest["elements"]:
+                if element["kind"] == "text":
+                    element["font_px"] = max(1, round(element["font_px"] * scale))
     return png, manifest

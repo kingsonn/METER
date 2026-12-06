@@ -17,6 +17,7 @@ PACK_VERSION = "1"
 ROOT = Path(__file__).resolve().parents[1]
 
 GENERATOR_SOURCES = [
+    "worker/mix.py",
     "worker/world/spec.py",
     "worker/tasks/compile.py",
     "worker/tasks/ir.py",
@@ -42,6 +43,9 @@ def gate_version() -> str:
             "min_glyph_px": admission.MIN_GLYPH_PX,
             "min_contrast": admission.MIN_CONTRAST,
             "min_contrast_primary": admission.MIN_CONTRAST_PRIMARY,
+            "degraded_glyph_px": admission.DEGRADED_GLYPH_PX,
+            "degraded_contrast": admission.DEGRADED_CONTRAST,
+            "degraded_contrast_primary": admission.DEGRADED_CONTRAST_PRIMARY,
             "gates": [g[0] for g in admission.GATES],
             "max_share": 0.45,
         },

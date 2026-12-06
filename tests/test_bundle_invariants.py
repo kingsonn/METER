@@ -25,7 +25,7 @@ from worker.eval.run import (
     shipping_gate,
 )
 from worker.eval.answers import failure_kind, parse_response
-from worker.gates.admission import check_legibility
+from worker.gates.admission import answer_cap, check_legibility
 from worker.render.scene import _luminance, contrast_ratio, render
 from worker.tasks.compile import abstain_unit
 from worker.verify.dedupe import dhash, hamming
@@ -103,12 +103,17 @@ def test_duplicates_report_recognises_published_pairs() -> None:
 
 
 def test_no_answer_exceeds_the_cap_on_the_shipped_set() -> None:
-    by_arch: dict[str, list[str]] = {}
+    # The cap has one rule (worker/gates/admission.answer_cap): 45% share, never
+    # stricter than an even split of the available answers. Checking a copy of
+    # the formula here let the two drift apart; use the production function.
+    by_arch: dict[str, list[dict]] = {}
     for t in RUN["tasks"]:
         if t["archetype"] != "abstain":
-            by_arch.setdefault(t["archetype"], []).append(t["answer"])
-    for arch, answers in by_arch.items():
-        cap = max(2, int(len(answers) * 0.45))
+            by_arch.setdefault(t["archetype"], []).append(t)
+    for arch, items in by_arch.items():
+        answers = [t["answer"] for t in items]
+        # the bundle is JSON, the production function takes Task objects
+        cap = answer_cap([SimpleNamespace(answer=a) for a in answers])
         top = max(answers.count(a) for a in set(answers))
         assert top <= cap, f"{arch}: {top}/{len(answers)} is over the cap of {cap}"
 
@@ -150,7 +155,11 @@ def test_eval_numbers_recompute_from_recorded_answers() -> None:
     test_shipping_gate_verdict_matches_the_evidence.
     """
     ev = RUN["run"].get("eval")
-    assert ev and ev.get("models"), "bundle carries no evaluation; run python3 -m worker.eval.run"
+    if not ev or not ev.get("models"):
+        # Step 7 fills run.eval. Until then the bundle must publish no accuracy at
+        # all: a number without answers behind it is the thing this test forbids.
+        assert not ev, "an unevaluated bundle published a partial evaluation record"
+        return
     published = {t["id"] for t in RUN["tasks"]}
     res = ev["models"][0]
     answers = res["answers"]
@@ -168,7 +177,13 @@ def test_eval_numbers_recompute_from_recorded_answers() -> None:
 
 def test_shipping_gate_verdict_matches_the_evidence() -> None:
     """A blocked pack must not read as shipped, and a pass must not hide a breach."""
-    ev = RUN["run"]["eval"]
+    ev = RUN["run"].get("eval")
+    if not ev or not ev.get("models"):
+        # No model has read the pack yet: it must carry no verdict either way, and
+        # the gate itself has to call an empty evaluation a reason not to ship.
+        assert not (ev or {}).get("shipping_gate"), "an unevaluated pack published a verdict"
+        assert shipping_gate([], RUN["run"].get("baseline")), "an empty evaluation passed"
+        return
     baseline = RUN["run"].get("baseline")
     reasons = shipping_gate(ev["models"], baseline)
     recorded = ev["shipping_gate"]
@@ -201,9 +216,27 @@ def test_shipping_gate_thresholds_and_logic() -> None:
 
 
 def test_published_gate_records_the_pinned_thresholds() -> None:
-    gate = RUN["run"]["eval"]["shipping_gate"]
+    ev = RUN["run"].get("eval")
+    if not ev or not ev.get("shipping_gate"):
+        assert not ev, "a gate-less evaluation record was published anyway"
+        return
+    gate = ev["shipping_gate"]
     assert gate["min_accuracy"] == SHIP_MIN_ACCURACY, gate
     assert gate["max_text_only_accuracy"] == MAX_TEXT_ONLY_ACCURACY, gate
+
+
+def test_a_pack_with_no_evaluation_is_blocked_not_shipped() -> None:
+    """Absence of evidence must read as blocked. Step 7 fills run.eval.
+
+    An empty result list used to produce no reasons at all, so a pack no model had
+    ever read passed the gate. The published bundle is unevaluated until step 7, so
+    it must carry no passing verdict either.
+    """
+    assert shipping_gate([], None), "an evaluation with no models passed the gate"
+    assert shipping_gate([], {"accuracy": 0.0}), "an evaluation with no models passed the gate"
+    ev = RUN["run"].get("eval")
+    if not ev or not ev.get("models"):
+        assert not (ev or {}).get("shipping_gate", {}).get("passed"), "an unevaluated pack claims to ship"
 
 
 def test_a_reply_that_never_commits_is_a_formatting_failure() -> None:

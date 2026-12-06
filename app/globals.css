@@ -4,7 +4,7 @@
   --paper-3: #ded7c9;
   --ink: #16181c;
   --ink-2: #3d4046;
-  --muted: #6c6860;
+  --muted: #5c5850;
   --line: #cfc7b8;
   --line-strong: #a9a294;
   --accent: #c2410c;
@@ -272,9 +272,13 @@ h3 {
 }
 
 .panel-head .idx {
-  color: var(--accent);
+  color: var(--accent-ink);
   margin-right: 8px;
   font-weight: 700;
+}
+
+.panel-head .muted {
+  color: var(--ink-2);
 }
 
 .panel-body {
@@ -319,7 +323,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--ink);
   border-radius: var(--radius);
@@ -1129,17 +1133,19 @@ select.control {
     gap: 10px;
     flex-wrap: wrap;
   }
-
   .tabs {
     margin-left: 0;
     width: 100%;
     order: 3;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 
   .tab {
     padding: 6px 8px;
+    flex: 1 1 auto;
+    text-align: center;
   }
-
   .headline {
     max-width: none;
     font-size: clamp(26px, 8.4vw, 38px);
@@ -1217,8 +1223,10 @@ select.control {
     display: none;
   }
 
+  /* Wide enough to keep numbers aligned, narrow enough that a three-column table
+     fits the card at 390px without its text running past the edge. */
   .table-scroll > table.data {
-    min-width: 470px;
+    min-width: 318px;
   }
 
   .chip {
@@ -1247,5 +1255,240 @@ select.control {
   .skeleton {
     animation: none;
     background: var(--paper-2);
+  }
+}
+
+/* ---------- blind audit ---------- */
+
+.audit-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+  color: var(--ink-2);
+}
+
+.audit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+
+.audit-item {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr) 320px;
+  gap: 16px;
+  padding: 12px;
+  background: var(--paper);
+  align-items: start;
+}
+
+.audit-thumb {
+  width: 168px;
+  height: auto;
+  border: 1px solid var(--line-strong);
+  display: block;
+}
+
+.audit-q p {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.audit-id {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink);
+  letter-spacing: 0.04em;
+}
+
+.audit-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.audit-inputs label {
+  display: grid;
+  gap: 4px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.audit-inputs input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.audit-inputs input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.audit-cmd {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.audit-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.audit-grade div {
+  border-top: 2px solid var(--ink);
+  padding-top: 8px;
+}
+
+.audit-grade dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.audit-grade dd {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .audit-item {
+    grid-template-columns: 120px minmax(0, 1fr);
+  }
+
+  .audit-thumb {
+    width: 120px;
+  }
+
+  .audit-inputs {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .audit-item {
+    grid-template-columns: 1fr;
+  }
+
+  .audit-thumb {
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+/* ---------- print ---------- */
+
+@media print {
+  .topbar,
+  .footer,
+  .hero-actions,
+  .btn {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .wrap {
+    max-width: none;
+    padding: 0;
+  }
+
+  .panel {
+    break-inside: avoid;
+    border-color: #999;
+  }
+}
+
+.pack-strip {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: 16px;
+  margin: 16px 0 4px;
+  align-items: start;
+}
+
+.pack-strip .audit-cmd {
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .pack-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- skip link ---------- */
+
+.skip {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 10px 14px;
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.skip:focus {
+  left: 8px;
+  top: 8px;
+}
+
+main {
+  display: block;
+}
+
+/* Between 721 and 900px the four tabs plus the status block still do not fit on
+   one row: "RUN REPORT" and "BLIND AUDIT" run under the status text. Wrap the
+   header here too, without touching the phone type scale. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .topbar-inner {
+    height: auto;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+
+  .topbar-meta {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .tabs {
+    margin-left: 0;
+    width: 100%;
+    order: 3;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 }

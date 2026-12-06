@@ -1,35 +1,39 @@
 """Evaluate multimodal models on the run bundle.
 
-Calls Gemini's generateContent endpoint directly (the connected Anthropic app
-only accepts free-text instructions and cannot carry image bytes). Every call
-is cached by (model, task, prompt version); parse failures are recorded apart
-from wrong answers.
+Transport lives in ``worker.eval.providers``: Gemini native, any
+OpenAI-compatible server (Groq, OpenRouter, Together, vLLM, Ollama) or
+Anthropic. Every call is cached by (endpoint, pixels, prompt version), written
+to a trace JSONL, and booked in a daily ledger before the next call is paced;
+parse failures are recorded apart from wrong answers. A run is bound to one
+endpoint: a rate limit parks it, it never falls back to another provider.
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import hashlib
 import json
 import math
 import os
 import re
 import statistics
+import threading
 import time
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
+from worker.eval import providers
 from worker.eval.answers import failure_kind, grade, parse_response
+from worker.eval.paired import paired_metrics
 from worker.eval.stats import METHOD as CI_METHOD
 from worker.eval.stats import interval as scene_interval
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
 CACHE = ROOT / "worker" / ".cache" / "eval"
-API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
+LEDGER = CACHE / "ledger.json"
+RESULTS = ROOT / "evals" / "results"
+TRACES = ROOT / "evals" / "traces"
 PROMPT_VERSION = "v4"
 
 # Shipping gate for a prompt or bundle change. Calibrated on the run-07 gemma run
@@ -39,16 +43,15 @@ SHIP_MIN_ACCURACY = 0.70
 MAX_TEXT_ONLY_ACCURACY = 0.20
 
 LIMITS = [
-    "Only Google multimodal models were reachable from this workspace: Groq's catalog here serves no vision model, the connected Anthropic app accepts free-text instructions only, and Gemini 3.1 Pro returned HTTP 429 at setup.",
-    "Provider-side 5xx and rate limits are retried; any call that still fails is counted as a parse/transport failure, never as a wrong answer by itself.",
+    "One endpoint per run: a model is measured on the provider and server named in its record. When that endpoint rate-limits, the run waits for its stated reset; it never falls back to another provider mid-run, because the score would then describe an endpoint nobody named.",
+    "Provider-side 5xx and rate limits are retried; any call that still fails is counted as a parse/transport failure, never as a wrong answer by itself. A run stopped by its own cap reports the items it did not ask as skipped, not as wrong.",
     "Each item is sampled 3 times at temperature 0.7. pass@1 is the mean over samples, maj@3 is the majority vote, and item variance is the fraction of samples that disagree with each other. Greedy temperature-0 decoding is reported separately where it was run.",
     "Item difficulty is empirical (single-model, k=3) and labelled provisional. A two-parameter IRT fit needs at least three models on the same items; the bundle carries the fields needed for that fit.",
 ]
 
-MODELS = [
-    {"id": "gemma-4-26b-a4b-it", "label": "Gemma 4 26B A4B", "provider": "Google"},
-    {"id": "gemini-3.1-flash-lite", "label": "Gemini 3.1 Flash Lite", "provider": "Google"},
-]
+# Default run: the two Google endpoints the pack was calibrated on. --provider
+# and --model point the harness at any other server without a code change.
+ENDPOINTS = list(providers.CATALOG[:2])
 
 INSTRUCTION = """You are auditing a control-room dashboard screenshot for a reliability team.
 Answer the question using only what is visible in the image.
@@ -88,79 +91,91 @@ def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:
     return max(0.0, round(centre - half, 3)), min(1.0, round(centre + half, 3))
 
 
-def _post(url: str, payload: dict[str, Any], timeout: int = 150) -> dict[str, Any]:
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode())
+class Trace:
+    """One JSON line per model call: prompt digest, pixels, tokens, latency, cost.
+
+    Written before the answer is used, so a run that crashes mid-way still says
+    what it spent. The raw reply is included so a parse failure can be read back
+    instead of guessed at.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._lock = threading.Lock()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def write(self, record: dict[str, Any]) -> None:
+        line = json.dumps(record, sort_keys=True, default=str)
+        with self._lock:
+            with self.path.open("a") as fh:
+                fh.write(line + "\n")
 
 
-def call_gemini(
-    model: str, key: str, prompt: str, image_b64: str | None, temperature: float = 0.0
-) -> tuple[str, float, int, str | None]:
-    parts: list[dict[str, Any]] = [{"text": prompt}]
-    if image_b64:
-        parts.append({"inline_data": {"mime_type": "image/png", "data": image_b64}})
-    payload = {
-        "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {
-            "temperature": temperature,
-            # Reasoning is billed against the same budget as the answer. At 400 the
-            # model narrated to the cap and the JSON never formed, which reads as a
-            # parse failure; 900 leaves room for the narration and the answer.
-            "maxOutputTokens": 900,
-            "responseMimeType": "application/json",
-        },
-    }
-    url = API.format(model=model, key=key)
-    delay = 3.0
-    last: Exception | None = None
-    for attempt in range(6):
-        t0 = time.time()
-        try:
-            data = _post(url, payload)
-            text = ""
-            candidates = data.get("candidates", [])
-            for cand in candidates:
-                for part in cand.get("content", {}).get("parts", []):
-                    if "text" in part:
-                        text += part["text"]
-            reason = candidates[0].get("finishReason") if candidates else None
-            return text.strip(), (time.time() - t0) * 1000, 200, reason
-        except urllib.error.HTTPError as exc:
-            body = exc.read().decode(errors="replace")[:400]
-            last = RuntimeError(f"HTTP {exc.code}: {body}")
-            if exc.code in (429, 500, 502, 503, 504):
-                time.sleep(delay)
-                delay = min(30.0, delay * 1.8)
-                continue
-            raise last
-        except Exception as exc:  # noqa: BLE001 - network variety
-            last = exc
-            time.sleep(delay)
-            delay = min(30.0, delay * 1.8)
-    raise RuntimeError(f"failed after retries: {last}")
+class RunBudget:
+    """This run's own cap on calls and dollars.
+
+    Separate from the daily ledger: the ledger stops a run when the provider's
+    quota is gone, the budget stops it when the person said so.
+    """
+
+    def __init__(self, max_calls: int = 0, max_usd: float = 0.0) -> None:
+        self.max_calls = max_calls
+        self.max_usd = max_usd
+        self.calls = 0
+        self.usd = 0.0
+        self._lock = threading.Lock()
+
+    def spend(self, cost: float | None) -> None:
+        with self._lock:
+            self.calls += 1
+            self.usd += float(cost or 0.0)
+
+    def exhausted(self) -> bool:
+        with self._lock:
+            calls_out = bool(self.max_calls and self.calls >= self.max_calls)
+            usd_out = bool(self.max_usd and self.usd >= self.max_usd)
+            return calls_out or usd_out
+
+
+def result_path(pack_id: str, endpoint: providers.Endpoint, prompt_version: str = PROMPT_VERSION) -> Path:
+    """A fresh file per run: results are never overwritten, so two runs can be diffed."""
+    stem = f"{pack_id}__{endpoint.slug}__{prompt_version}"
+    path = RESULTS / f"{stem}.json"
+    n = 2
+    while path.exists():
+        path = RESULTS / f"{stem}-{n}.json"
+        n += 1
+    return path
+
+
+def latest_result(pack_id: str, endpoint: providers.Endpoint, prompt_version: str = PROMPT_VERSION) -> Path | None:
+    found = sorted(RESULTS.glob(f"{pack_id}__{endpoint.slug}__{prompt_version}*.json"))
+    return found[-1] if found else None
 
 
 def evaluate_model(
-    model: dict[str, str],
+    endpoint: providers.Endpoint,
     tasks: list[dict[str, Any]],
     key: str,
     *,
     baseline: bool = False,
     concurrency: int = 4,
     samples: int = 3,
+    limits: providers.Limits | None = None,
+    ledger: providers.Ledger | None = None,
+    prices: providers.Prices | None = None,
+    trace: Trace | None = None,
+    budget: RunBudget | None = None,
+    prior: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     CACHE.mkdir(parents=True, exist_ok=True)
     results: dict[str, dict[str, Any]] = {}
     legacy_reused: list[str] = []
+    limiter = providers.Limiter(endpoint.key, limits, ledger or providers.Ledger(LEDGER))
+    budget = budget or RunBudget()
 
     def one(task: dict[str, Any], s: int) -> dict[str, Any]:
-        stem = f"{model['id']}|{'text' if baseline else 'image'}|{PROMPT_VERSION}"
+        stem = f"{endpoint.key}|{'text' if baseline else 'image'}|{PROMPT_VERSION}"
         # Key by the pixels, not the task id: an id survives a rebuild while the
         # image under it changes, so an answer recorded against the old image
         # would silently score the new one.
@@ -174,28 +189,90 @@ def evaluate_model(
             question=task["question"],
             format=ANSWER_FORMAT.get(task.get("answer_type", ""), "the shortest exact answer"),
         )
-        image_b64 = None
-        if not baseline:
-            image_b64 = base64.b64encode(img_path.read_bytes()).decode()
+        if budget.exhausted():
+            return {
+                "task_id": task["id"],
+                "sample": s,
+                "raw": None,
+                "parsed": None,
+                "parse_failure": True,
+                "failure_kind": "budget",
+                "correct": False,
+                "why": "run budget exhausted before this call",
+                "latency_ms": None,
+                "status": 0,
+                "skipped": True,
+            }
+        image_b64 = providers.encode_image(img_path) if not baseline and img_path.exists() else None
+        trace_rec = {
+            "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "provider": endpoint.provider,
+            "model": endpoint.model,
+            "base_url": endpoint.base_url,
+            "mode": "text-only" if baseline else "image",
+            "task_id": task["id"],
+            "sample": s,
+            "prompt_sha": providers.prompt_digest(prompt),
+            "image_sha": digest,
+        }
         try:
-            raw, ms, status, finish_reason = call_gemini(
-                model["id"], key, prompt, image_b64, temperature=0.7 if samples > 1 else 0.0
+            res = providers.chat(
+                endpoint,
+                key,
+                prompt,
+                image_b64,
+                limiter=limiter,
+                prices=prices,
+                temperature=0.7 if samples > 1 else 0.0,
             )
-            parsed, parse_fail = parse_response(raw)
+            budget.spend(res.cost_usd)
+            parsed, parse_fail = parse_response(res.text)
             correct, why = grade(task, parsed) if parsed else (False, "no parseable answer")
             rec = {
                 "task_id": task["id"],
                 "sample": s,
-                "raw": raw,
+                "raw": res.text,
                 "parsed": parsed,
                 "parse_failure": parse_fail,
-                "failure_kind": failure_kind(raw, parsed, finish_reason),
-                "finish_reason": finish_reason,
+                "failure_kind": failure_kind(res.text, parsed, res.finish_reason),
+                "finish_reason": res.finish_reason,
                 "correct": correct and not parse_fail,
                 "why": why,
-                "latency_ms": round(ms),
-                "status": status,
+                "latency_ms": round(res.latency_ms),
+                "status": res.status,
+                "tokens_in": res.tokens_in,
+                "tokens_out": res.tokens_out,
+                "cost_usd": res.cost_usd,
             }
+            if trace:
+                trace.write(
+                    {
+                        **trace_rec,
+                        "status": res.status,
+                        "finish_reason": res.finish_reason,
+                        "tokens_in": res.tokens_in,
+                        "tokens_out": res.tokens_out,
+                        "cost_usd": res.cost_usd,
+                        "latency_ms": round(res.latency_ms),
+                        "raw": res.text[:400],
+                    }
+                )
+        except providers.BudgetExceeded as exc:
+            rec = {
+                "task_id": task["id"],
+                "sample": s,
+                "raw": None,
+                "parsed": None,
+                "parse_failure": True,
+                "failure_kind": "budget",
+                "correct": False,
+                "why": f"stopped by quota: {exc}",
+                "latency_ms": None,
+                "status": 0,
+                "skipped": True,
+            }
+            if trace:
+                trace.write({**trace_rec, "status": "budget", "error": str(exc)[:300]})
         except Exception as exc:  # noqa: BLE001
             rec = {
                 "task_id": task["id"],
@@ -209,11 +286,15 @@ def evaluate_model(
                 "latency_ms": None,
                 "status": 0,
             }
+            if trace:
+                trace.write({**trace_rec, "status": "error", "error": str(exc)[:300]})
         if rec["status"] == 200:
             cache_file.write_text(json.dumps(rec))
         return rec
 
     def work(task: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+        if prior and task["id"] in prior:
+            return task["id"], prior[task["id"]]
         runs = [one(task, s) for s in range(samples)]
         answered = [r for r in runs if r["status"] == 200]
         votes = [(r["parsed"] or "").strip().lower() for r in answered if r["parsed"]]
@@ -245,6 +326,11 @@ def evaluate_model(
             if answered and all(r["latency_ms"] for r in answered)
             else None,
             "status": 200 if answered else 0,
+            "tokens_in": sum(int(r.get("tokens_in") or 0) for r in runs),
+            "tokens_out": sum(int(r.get("tokens_out") or 0) for r in runs),
+            "cost_usd": round(sum(float(r.get("cost_usd") or 0) for r in runs), 8)
+            if any(r.get("cost_usd") is not None for r in runs)
+            else None,
         }
         return task["id"], rec
 
@@ -256,25 +342,37 @@ def evaluate_model(
             results[tid] = rec
             done += 1
             if done % 25 == 0:
-                print(f"  {model['id']}{' (text-only)' if baseline else ''}: {done}/{len(tasks)}", flush=True)
+                print(f"  {endpoint.model}{' (text-only)' if baseline else ''}: {done}/{len(tasks)}", flush=True)
 
-    total = len(tasks)
-    answered = sum(1 for r in results.values() if r["status"] == 200)
-    transport_failures = total - answered
-    correct = sum(1 for r in results.values() if r["correct"])
-    pass1 = sum(r.get("pass1", 0.0) for r in results.values()) / max(answered, 1)
-    maj_correct = sum(1 for r in results.values() if r.get("maj_correct"))
+    # Twins are the paired panel, not the headline. A couple is measured by its
+    # flip rate; letting both halves into the accuracy double-weights every
+    # edited item and makes the number move with how many twins were sampled.
+    # The abstain unit is a base plus its restored twin scored as one unit, so it
+    # stays in.
+    scored = [t for t in tasks if t.get("pair_role") != "twin" or t["archetype"] == "abstain"]
+    kept = [results[t["id"]] for t in scored]
+    total = len(scored)
+    answered = sum(1 for r in kept if r["status"] == 200)
+    skipped = sum(1 for r in kept if r.get("skipped"))
+    transport_failures = total - answered - skipped
+    correct = sum(1 for r in kept if r["correct"])
+    pass1 = sum(r.get("pass1", 0.0) for r in kept) / max(answered, 1)
+    maj_correct = sum(1 for r in kept if r.get("maj_correct"))
     unstable = sum(
-        1 for r in results.values() if 0.0 < sum(r.get("samples_correct") or [0]) < len(r.get("samples_correct") or [0])
+        1 for r in kept if 0.0 < sum(r.get("samples_correct") or [0]) < len(r.get("samples_correct") or [0])
     )
-    parse_failures = sum(1 for r in results.values() if r["parse_failure"] and r["status"] == 200)
-    truncated = sum(1 for r in results.values() if r.get("failure_kind") == "truncated")
-    narrated = sum(1 for r in results.values() if r.get("failure_kind") == "narrated")
-    lat = [r["latency_ms"] for r in results.values() if r["latency_ms"]]
+    parse_failures = sum(1 for r in kept if r["parse_failure"] and r["status"] == 200)
+    truncated = sum(1 for r in kept if r.get("failure_kind") == "truncated")
+    narrated = sum(1 for r in kept if r.get("failure_kind") == "narrated")
+    lat = [r["latency_ms"] for r in kept if r["latency_ms"]]
+    tokens_in = sum(int(r.get("tokens_in") or 0) for r in results.values())
+    tokens_out = sum(int(r.get("tokens_out") or 0) for r in results.values())
+    billed = [r.get("cost_usd") for r in results.values() if r.get("cost_usd") is not None]
+    cost_usd = round(sum(float(c) for c in billed), 6) if billed else None
 
     def bucket(field: str) -> list[dict[str, Any]]:
         groups: dict[str, list[tuple[Any, bool]]] = {}
-        for t in tasks:
+        for t in scored:
             groups.setdefault(t[field], []).append((t.get("scene_id"), results[t["id"]]["correct"]))
         out = []
         for name, rows in sorted(groups.items()):
@@ -293,10 +391,10 @@ def evaluate_model(
             )
         return out
 
-    caps = sorted({t["capability"] for t in tasks})
+    caps = sorted({t["capability"] for t in scored})
     matrix = []
     for cap in caps:
-        rows = [(t.get("scene_id"), results[t["id"]]["correct"]) for t in tasks if t["capability"] == cap]
+        rows = [(t.get("scene_id"), results[t["id"]]["correct"]) for t in scored if t["capability"] == cap]
         if not rows:
             continue
         ok = sum(1 for _, correct_ in rows if correct_)
@@ -319,7 +417,7 @@ def evaluate_model(
     # 19 of 20 threshold errors leaned one way.
     directional = {"n_wrong": 0, "safer": 0, "riskier": 0, "by_archetype": []}
     per_arch: dict[str, list[int]] = {}
-    for t in tasks:
+    for t in scored:
         r = results[t["id"]]
         if r["correct"] or not r["parsed"]:
             continue
@@ -341,15 +439,15 @@ def evaluate_model(
         round(directional["safer"] / directional["n_wrong"], 3) if directional["n_wrong"] else None
     )
 
-    abstain_rows = [results[t["id"]] for t in tasks if t["archetype"] == "abstain"]
-    answerable = [results[t["id"]] for t in tasks if t["archetype"] != "abstain"]
+    abstain_rows = [results[t["id"]] for t in scored if t["archetype"] == "abstain"]
+    answerable = [results[t["id"]] for t in scored if t["archetype"] != "abstain"]
     false_abstain = sum(
-        1 for t in tasks if t["archetype"] != "abstain" and results[t["id"]]["parsed"]
+        1 for t in scored if t["archetype"] != "abstain" and results[t["id"]]["parsed"]
         and "cannot determine" in (results[t["id"]]["parsed"] or "").lower()
     )
 
     by_split: dict[str, list[dict[str, Any]]] = {}
-    for t in tasks:
+    for t in scored:
         by_split.setdefault(t.get("split", "in-distribution"), []).append(results[t["id"]])
     splits = []
     for name, rows in sorted(by_split.items()):
@@ -357,7 +455,7 @@ def evaluate_model(
         lo, hi, scenes = scene_interval(
             [
                 (t.get("scene_id"), results[t["id"]]["correct"])
-                for t in tasks
+                for t in scored
                 if t.get("split", "in-distribution") == name
             ]
         )
@@ -374,7 +472,7 @@ def evaluate_model(
         )
 
     failures = []
-    for t in tasks:
+    for t in scored:
         r = results[t["id"]]
         if not r["correct"]:
             failures.append(
@@ -394,16 +492,18 @@ def evaluate_model(
             )
 
     ci_low, ci_high, n_scenes = scene_interval(
-        [(t.get("scene_id"), results[t["id"]]["correct"]) for t in tasks]
+        [(t.get("scene_id"), results[t["id"]]["correct"]) for t in scored]
     )
 
     return {
-        "model": model["id"],
-        "label": model["label"] + (" (text-only)" if baseline else ""),
-        "provider": model["provider"],
+        "model": endpoint.model,
+        "label": endpoint.label + (" (text-only)" if baseline else ""),
+        "provider": endpoint.provider,
+        "base_url": endpoint.base_url,
         "mode": "text-only" if baseline else "image",
         "n": answered,
-        "attempted": total,
+        "attempted": total - skipped,
+        "skipped": skipped,
         "samples": samples,
         "n_scenes": n_scenes,
         "ci_method": CI_METHOD,
@@ -420,6 +520,9 @@ def evaluate_model(
         "narrated_answers": narrated,
         "transport_failures": transport_failures,
         "median_latency_ms": round(statistics.median(lat)) if lat else None,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out,
+        "cost_usd": cost_usd,
         "false_abstain": false_abstain,
         "answerable_n": len(answerable),
         "by_capability": bucket("capability"),
@@ -572,12 +675,14 @@ def abstain_units(model_result: dict[str, Any]) -> dict[str, Any]:
 def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str, Any]:
     results = model_result["results"]
     scenes = {t["id"]: t.get("scene_id") for t in bundle["tasks"]}
+    truth = {t["id"]: t["answer"] for t in bundle["tasks"]}
     pairs = 0
     both = 0
     flipped = 0
     same_when_truth_differs = 0
     both_rows: list[tuple[Any, bool]] = []
     flip_rows: list[tuple[Any, bool]] = []
+    couples: list[dict[str, Any]] = []
     for p in bundle["pairs"]:
         a, b = results.get(p["base"]), results.get(p["twin"])
         if not a or not b:
@@ -595,6 +700,16 @@ def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str
             else:
                 same_when_truth_differs += 1
             flip_rows.append((scene, did_flip))
+            couples.append(
+                {
+                    "base_given": a["parsed"],
+                    "twin_given": b["parsed"],
+                    "base_correct": bool(a["correct"]),
+                    "twin_correct": bool(b["correct"]),
+                    "base_truth": truth.get(p["base"]),
+                    "twin_truth": truth.get(p["twin"]),
+                }
+            )
     both_lo, both_hi, pair_scenes = scene_interval(both_rows)
     flip_lo, flip_hi, _ = scene_interval(flip_rows)
     return {
@@ -611,17 +726,29 @@ def pair_stats(model_result: dict[str, Any], bundle: dict[str, Any]) -> dict[str
         "both_correct_ci_low": both_lo,
         "both_correct_ci_high": both_hi,
         "invariance_rate": round(same_when_truth_differs / pairs, 3) if pairs else None,
+        "metrics": paired_metrics(couples),
+        "note": "a couple is one base item and its edited twin; a model that reads the panel "
+        "moves its answer, a model that recites a prior does not (see metrics.prior_capture)",
     }
 
 
-def shipping_gate(image_results: list[dict[str, Any]], baseline: dict[str, Any] | None) -> list[str]:
-    """Reasons this run may not ship. Empty list means it may."""
+# A reference model should sit inside this band to leave headroom in both
+# directions: below 0.60 the pack is unsolved, above 0.85 it stops separating
+# models. The band is reported, the 0.70 floor is enforced.
+HEADROOM_BAND = (0.60, 0.85)
+SATURATED_AT = 0.95
+CELL_MIN_N = 30
+
+
+def validity_gate(
+    image_results: list[dict[str, Any]], baseline: dict[str, Any] | None
+) -> list[str]:
+    """Is this measuring the image at all? Independent of how hard it is."""
     reasons = []
-    for res in image_results:
-        if res["accuracy"] < SHIP_MIN_ACCURACY:
-            reasons.append(
-                f"{res['label']}: accuracy {res['accuracy']:.3f} < {SHIP_MIN_ACCURACY:.2f} floor"
-            )
+    if not image_results:
+        reasons.append(
+            "no image model read the pack: an empty evaluation is not evidence it ships"
+        )
     if baseline and baseline["accuracy"] > MAX_TEXT_ONLY_ACCURACY:
         reasons.append(
             f"text-only baseline {baseline['accuracy']:.3f} > {MAX_TEXT_ONLY_ACCURACY:.2f} ceiling: "
@@ -630,22 +757,155 @@ def shipping_gate(image_results: list[dict[str, Any]], baseline: dict[str, Any] 
     return reasons
 
 
+def headroom_gate(image_results: list[dict[str, Any]]) -> list[str]:
+    """Is there room to tell models apart? Floor plus no saturated cell."""
+    reasons = []
+    for res in image_results:
+        if res["accuracy"] < SHIP_MIN_ACCURACY:
+            reasons.append(
+                f"{res['label']}: accuracy {res['accuracy']:.3f} < {SHIP_MIN_ACCURACY:.2f} floor"
+            )
+        for cell in list(res.get("by_archetype", [])) + list(res.get("by_capability", [])):
+            if cell.get("n", 0) >= CELL_MIN_N and cell.get("accuracy", 0.0) >= SATURATED_AT:
+                reasons.append(
+                    f"{res['label']}: {cell['name']} saturated at {cell['accuracy']:.3f} "
+                    f"(n={cell['n']}): the cell cannot separate models"
+                )
+    return reasons
+
+
+def shipping_gate(image_results: list[dict[str, Any]], baseline: dict[str, Any] | None) -> list[str]:
+    """Reasons this run may not ship. Empty list means it may."""
+    return validity_gate(image_results, baseline) + headroom_gate(image_results)
+
+
+def parse_endpoints(args: argparse.Namespace) -> list[providers.Endpoint]:
+    """The endpoints this run is bound to: catalog filter, or one explicit target."""
+    if args.provider:
+        if not args.model:
+            raise SystemExit("--provider needs --model <id>")
+        return [providers.resolve(args.provider, args.model, args.base_url, args.label)]
+    wanted = [
+        e
+        for e in providers.CATALOG
+        if e.model in {m.strip() for m in args.models.split(",")}
+    ]
+    if not wanted:
+        known = ", ".join(e.model for e in providers.CATALOG)
+        raise SystemExit(
+            f"no catalog model matches --models; known: {known}. "
+            "Use --provider/--model for any other endpoint."
+        )
+    if args.base_url:
+        wanted = [
+            providers.resolve(e.provider, e.model, args.base_url, args.label or e.label)
+            for e in wanted
+        ]
+    return wanted
+
+
+def prior_results(path: Path | None, mode: str) -> dict[str, dict[str, Any]]:
+    """Item answers from an earlier run of the same pack, endpoint and prompt.
+
+    Resume continues coverage: cached and recorded items are not asked again,
+    and nothing already answered is overwritten. It cannot raise a score, only
+    complete one.
+    """
+    if not path:
+        return {}
+    try:
+        record = json.loads(path.read_text())
+    except (json.JSONDecodeError, OSError):
+        return {}
+    if record.get("mode") != mode:
+        return {}
+    seeded: dict[str, dict[str, Any]] = {}
+    for tid, a in (record.get("answers") or {}).items():
+        seeded[tid] = {
+            "task_id": tid,
+            "raw": None,
+            "parsed": a.get("given"),
+            "parse_failure": bool(a.get("parse_failure")),
+            "failure_kind": None,
+            "correct": bool(a.get("correct")),
+            "pass1": a.get("pass1"),
+            "maj_correct": a.get("maj_correct"),
+            "samples_correct": [],
+            "why": "resumed from an earlier run",
+            "status": 0 if a.get("transport_failure") else 200,
+        }
+    return seeded
+
+
+def write_result(pack_id: str, endpoint: providers.Endpoint, mode: str, res: dict[str, Any], sample_n: int) -> Path:
+    path = result_path(pack_id, endpoint)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(
+            {
+                "pack_id": pack_id,
+                "provider": endpoint.provider,
+                "model": endpoint.model,
+                "base_url": endpoint.base_url,
+                "mode": mode,
+                "prompt_version": PROMPT_VERSION,
+                "sample_n": sample_n,
+                "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "result": res,
+            },
+            indent=1,
+        )
+    )
+    return path
+
+
 def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--models", default=",".join(m["id"] for m in MODELS))
+    ap = argparse.ArgumentParser(description="Score a model on the METER pack.")
+    ap.add_argument("--models", default=",".join(e.model for e in ENDPOINTS))
+    ap.add_argument(
+        "--provider",
+        default="",
+        help="gemini | openai | groq | openrouter | together | vllm | ollama | anthropic",
+    )
+    ap.add_argument("--model", default="", help="model id on that provider")
+    ap.add_argument("--label", default="", help="display name; defaults to the model id")
+    ap.add_argument("--base-url", default="", help="override the provider's server")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--sample", type=int, default=0, help="max items per archetype")
     ap.add_argument("--concurrency", type=int, default=4)
-    ap.add_argument("--samples", type=int, default=3, help="samples per item (1 = single greedy pass)")
+    ap.add_argument(
+        "--samples", type=int, default=3, help="samples per item (1 = single greedy pass)"
+    )
     ap.add_argument("--baseline", action="store_true")
+    ap.add_argument("--rpm", type=int, default=0, help="requests per minute; default by provider")
+    ap.add_argument("--rpd", type=int, default=0, help="requests per UTC day; default by provider")
+    ap.add_argument("--tpm", type=int, default=0, help="tokens per minute")
+    ap.add_argument("--max-calls", type=int, default=0, help="stop after this many calls")
+    ap.add_argument(
+        "--max-usd",
+        type=float,
+        default=0.0,
+        help="stop after this much spend; needs --usd-in and --usd-out",
+    )
+    ap.add_argument("--usd-in", type=float, default=None, help="USD per million input tokens")
+    ap.add_argument("--usd-out", type=float, default=None, help="USD per million output tokens")
+    ap.add_argument(
+        "--resume",
+        action="store_true",
+        help="continue the latest run for this pack and endpoint instead of starting over",
+    )
     args = ap.parse_args()
 
-    key = os.environ.get("GEMINI_API_KEY")
-    if not key:
-        raise SystemExit("GEMINI_API_KEY not set")
+    endpoints = parse_endpoints(args)
+    prices = providers.Prices(args.usd_in, args.usd_out)
+    if args.max_usd and prices.cost(1, 1) is None:
+        raise SystemExit(
+            "--max-usd needs --usd-in and --usd-out: without a declared price the cap cannot be enforced"
+        )
 
     bundle_path = PUBLIC / "data" / "run.json"
     bundle = json.loads(bundle_path.read_text())
+    pack_id = (bundle.get("run", {}).get("pack") or {}).get("id", "unpacked")
     tasks = bundle["tasks"]
     if args.limit:
         tasks = tasks[: args.limit]
@@ -658,15 +918,47 @@ def main() -> None:
             picked.extend(group[: args.sample])
         tasks = picked
 
-    wanted = [m for m in MODELS if m["id"] in args.models.split(",")]
-    model_results = []
-    for m in wanted:
-        print(f"evaluating {m['id']} on {len(tasks)} tasks", flush=True)
-        res = evaluate_model(m, tasks, key, concurrency=args.concurrency, samples=args.samples)
+    ledger = providers.Ledger(LEDGER)
+    budget = RunBudget(args.max_calls, args.max_usd)
+    TRACES.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, Any]] = []
+
+    for endpoint in endpoints:
+        key = providers.key_for(endpoint)
+        limits = (
+            providers.Limits(
+                rpm=args.rpm or None, rpd=args.rpd or None, tpm=args.tpm or None
+            )
+            if args.rpm or args.rpd or args.tpm
+            else providers.DEFAULT_LIMITS.get(endpoint.provider)
+        )
+        daily = ledger.today(endpoint.key)
+        print(
+            f"evaluating {endpoint.provider}/{endpoint.model} on {len(tasks)} tasks "
+            f"(calls today {daily['calls']}, rpm {limits.rpm if limits else '-'})",
+            flush=True,
+        )
+        res = evaluate_model(
+            endpoint,
+            tasks,
+            key,
+            concurrency=args.concurrency,
+            samples=args.samples,
+            limits=limits,
+            ledger=ledger,
+            prices=prices,
+            trace=Trace(TRACES / f"{pack_id}__{endpoint.slug}__{PROMPT_VERSION}.jsonl"),
+            budget=budget,
+            prior=prior_results(latest_result(pack_id, endpoint), "image")
+            if args.resume
+            else None,
+        )
         res["pairs"] = pair_stats(res, bundle)
         res["abstain_quadrant"] = abstain_quadrant(res, bundle)
         res["abstain"] = abstain_units(res)
-        res["samples_by_task"] = {tid: r.get("samples_correct", []) for tid, r in res["results"].items()}
+        res["samples_by_task"] = {
+            tid: r.get("samples_correct", []) for tid, r in res["results"].items()
+        }
         res["answers"] = {
             tid: {
                 "given": r["parsed"],
@@ -679,8 +971,8 @@ def main() -> None:
             for tid, r in res["results"].items()
         }
         res.pop("results", None)
-        model_results.append(res)
-        if len(model_results) == 1:
+        results.append(res)
+        if len(results) == 1:
             calibrate_items(bundle, res)
         bundle["run"]["eval"] = {
             "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -688,27 +980,42 @@ def main() -> None:
             "sample_n": len(tasks),
             "samples": args.samples,
             "temperature": 0.7 if args.samples > 1 else 0.0,
-            "models": list(model_results),
+            "models": list(results),
             "limits": LIMITS,
         }
         bundle_path.write_text(json.dumps(bundle, indent=1))
-        print(f"  accuracy {res['accuracy']} ({res['correct']}/{res['n']})", flush=True)
+        path = write_result(pack_id, endpoint, "image", res, len(tasks))
+        print(
+            f"  accuracy {res['accuracy']} ({res['correct']}/{res['n']}), "
+            f"skipped {res.get('skipped', 0)}, tokens {res.get('tokens_in', 0)}/"
+            f"{res.get('tokens_out', 0)}, cost {res.get('cost_usd')}, "
+            f"median {res.get('median_latency_ms')} ms -> {path.relative_to(ROOT)}",
+            flush=True,
+        )
+        if budget.exhausted():
+            print("  run budget spent; stopping here", flush=True)
+            break
 
-    bundle["run"]["eval"] = {
-        "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "prompt_version": PROMPT_VERSION,
-        "sample_n": len(tasks),
-        "samples": args.samples,
-        "temperature": 0.7 if args.samples > 1 else 0.0,
-        "models": model_results,
-        "limits": LIMITS,
-    }
-
-    if args.baseline:
-        m = wanted[-1]
-        print(f"text-only baseline with {m['id']}", flush=True)
+    if args.baseline and endpoints:
+        endpoint = endpoints[-1]
+        key = providers.key_for(endpoint)
+        limits = providers.DEFAULT_LIMITS.get(endpoint.provider)
+        print(f"text-only baseline with {endpoint.model}", flush=True)
         base = evaluate_model(
-            m, tasks, key, baseline=True, concurrency=args.concurrency, samples=args.samples
+            endpoint,
+            tasks,
+            key,
+            baseline=True,
+            concurrency=args.concurrency,
+            samples=args.samples,
+            limits=limits,
+            ledger=ledger,
+            prices=prices,
+            trace=Trace(TRACES / f"{pack_id}__{endpoint.slug}__{PROMPT_VERSION}__text.jsonl"),
+            budget=budget,
+            prior=prior_results(latest_result(pack_id, endpoint), "text-only")
+            if args.resume
+            else None,
         )
         base["pairs"] = pair_stats(base, bundle)
         base["abstain_quadrant"] = abstain_quadrant(base, bundle)
@@ -720,14 +1027,20 @@ def main() -> None:
             "Text-only prompt: the same questions with no image. Accuracy near chance "
             "means the answers are not recoverable from surface wording alone."
         )
+        write_result(pack_id, endpoint, "text-only", base, len(tasks))
 
     bundle_path.write_text(json.dumps(bundle, indent=1))
     print("wrote", bundle_path)
 
-    blocked = shipping_gate(model_results, bundle["run"].get("baseline"))
+    validity = validity_gate(results, bundle["run"].get("baseline"))
+    headroom = headroom_gate(results)
+    blocked = validity + headroom
     bundle["run"]["eval"]["shipping_gate"] = {
         "min_accuracy": SHIP_MIN_ACCURACY,
         "max_text_only_accuracy": MAX_TEXT_ONLY_ACCURACY,
+        "headroom_band": list(HEADROOM_BAND),
+        "validity": validity,
+        "headroom": headroom,
         "blocked_by": blocked,
         "passed": not blocked,
     }

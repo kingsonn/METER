@@ -12,10 +12,21 @@ from pathlib import Path
 from typing import Any
 
 from worker.gates.admission import GATES, balance, balance_shipped, evaluate, first_failure
+from worker.mix import (
+    ANNOTATION_OFF_ARCHETYPES,
+    DEGRADE_KINDS,
+    SCENE_SLOTS,
+    VARIANT_ITEM_TARGET,
+    VARIANT_MIX,
+    VARIANT_SCENE_SHARE,
+    plan_scene,
+    scene_variation,
+    variant_for,
+)
 from worker.render.scene import H, W, render
-from worker.tasks.compile import ABSTAIN_CONDITIONS, Task, abstain_unit, compile_tasks, frame_of
+from worker.tasks.compile import ABSTAIN_CONDITIONS, Task, abstain_unit, compile_tasks
 from worker.tasks import ir
-from worker.verify.dedupe import audit_sheet, dhash, hamming, near_duplicates
+from worker.verify.dedupe import audit_ceiling, audit_sheet, dhash, hamming, near_duplicates
 from worker.pack import pack_identity
 from worker.verify.inject import run_fault_injection
 from worker.verify.oracles import OracleError, oracle_answer
@@ -29,8 +40,11 @@ PUBLIC = ROOT / "public"
 # refuses a bundle newer than the one it was built against.
 SCHEMA_VERSION = 2
 
-# Scene identity. A scene is its clean base render; twins, OOD clones and
-# abstention bases are derived renders of it and never speak for it. The hash is
+# Scene identity. A scene is its own render; twins, restored abstention twins
+# and degenerate copies are derived renders of it and never speak for it. Only
+# clean scenes take part: a variant scene's pixels are not a substitute for a
+# clean dashboard, and a clean scene must not be dropped because a degraded copy
+# of another resembles it. The hash is
 # 16x16 because at 8x8 the gradient hash separates layout families, not images:
 # on run-08 distinct dashboards sat 2-4 bits apart (8003 and 8188 differ in every
 # bar, series and alarm yet were called one image) while minimal edits ran to 42.
@@ -38,6 +52,10 @@ SCHEMA_VERSION = 2
 # renders never came closer than 17, so 8 fires on a repeat and on nothing else.
 SCENE_HASH_SIZE = 16
 SCENE_MAX_DISTANCE = 8
+
+# A twin for about a third of the items: the paired panel is a measurement of
+# its own, it is not what the headline accuracy rests on.
+TWIN_PERCENT = 34
 
 
 def stable_seed(text: str) -> int:
@@ -137,11 +155,43 @@ def twin_for(spec: DashboardSpec, task: Task, seed: int) -> tuple[DashboardSpec,
         if abs(max(vals) - int(round(top / 5) * 5)) < 5:
             m.line.series[0].values = [max(m.line.min_value, min(vmax, v * 1.7)) for v in m.line.series[0].values]
     elif t == "threshold":
+        # Move the limit clear of the curve, with a visible gap. A limit that
+        # lands on the peak renders an ambiguous crossing: the old clamp snapped
+        # it onto the axis top, so the oracle still read "above" and the twin was
+        # dropped by G3. When the curve has no headroom above it, the curve is
+        # what moves.
         top = max(m.line.series[0].values)
         cur = answer_for(m, task)
-        target = top * (0.8 if cur == "above" else 1.25)
-        target = max(m.line.min_value + 2, min(m.line.max_value - 2, target))
-        m.line.threshold = round(target / 5) * 5
+        gap = max(5.0, 0.08 * (m.line.max_value - m.line.min_value))
+
+        def snap(value: float) -> float:
+            return max(m.line.min_value, min(m.line.max_value - gap / 2, round(value / 5) * 5))
+
+        def with_limit(value: float) -> DashboardSpec:
+            moved = m.model_copy(deep=True)
+            moved.line.threshold = value
+            return moved
+
+        def with_curve(factor: float) -> DashboardSpec:
+            moved = m.model_copy(deep=True)
+            moved.line.series[0].values = [
+                max(moved.line.min_value, min(moved.line.max_value, v * factor))
+                for v in moved.line.series[0].values
+            ]
+            return moved
+
+        # Two ways to cross the comparison: move the limit past the curve, or —
+        # when the curve already sits on the axis edge and the limit has nowhere
+        # to go — move the curve past the limit. The first candidate that really
+        # flips the answer wins; if neither does, the twin stays and G4 rejects it.
+        tries = [with_limit(snap(top + gap if cur == "above" else top - gap))]
+        if top:
+            under = (m.line.threshold - gap) / top if cur == "above" else (m.line.threshold + gap) / top
+            tries.append(with_curve(under))
+        for candidate in tries:
+            if answer_for(candidate, task) != cur:
+                m = candidate
+                break
     elif t == "abstain":
         m.blank_panel = None
     elif t == "bar_above_peak":
@@ -192,7 +242,6 @@ def build(
     out_path: Path | None = None,
     images_root: Path | None = None,
 ) -> dict[str, Any]:
-    rng = random.Random(run_seed)
     img_dir = (images_root or (PUBLIC / "runs")) / run_id
     if img_dir.exists():
         shutil.rmtree(img_dir)
@@ -210,24 +259,32 @@ def build(
     rejects: list[dict[str, Any]] = []
     pairs: list[dict[str, Any]] = []
     gen_tasks: list[Task] = []
-    splits: dict[str, int] = Counter()
     holdout_tasks: list[dict[str, Any]] = []
     holdout_hashes: dict[str, str] = {}
-
-    spec_mix = ("standard", "standard", "standard", "standard", "layout", "axis", "degraded")
 
     for i in range(n_specs):
         seed = run_seed * 1000 + i
         held_out = i % 5 == 4
         spec = generate_spec(seed)
-        clean_png, clean_man = render(spec)
-        tasks = compile_tasks(spec, seed)
+        variant, render_kw, label = scene_variation(seed)
+        if label == "axis-shift":
+            # The shifted axis is this scene's frame, so the spec carries it
+            # before anything is compiled: every answer and tolerance is read
+            # off the scale that is actually drawn.
+            spec = spec.model_copy(deep=True)
+            spec.line.axis = "log" if spec.line.axis == "linear" else "linear"
+        split = variant or "in-distribution"
+        scene_png, scene_man = render(spec, **render_kw)
+        tasks = compile_tasks(spec, seed, slots=plan_scene(seed, variant))
+        for t in tasks:
+            t.split = split
+            t.variant = label
 
         if held_out:
             # private split: rendered, hashed, never published
             for t in tasks:
-                holdout_hashes[t.id] = dhash(clean_png)
-            (holdout_dir / f"{seed}.png").write_bytes(clean_png)
+                holdout_hashes[t.id] = dhash(scene_png)
+            (holdout_dir / f"{seed}.png").write_bytes(scene_png)
             holdout_tasks.extend(
                 {
                     "id": t.id,
@@ -235,45 +292,53 @@ def build(
                     "question": t.question,
                     "answer": t.answer,
                     "image": f"{seed}.png",
+                    "split": split,
                 }
                 for t in tasks
             )
             continue
 
-        images[str(seed)] = (clean_png, clean_man)
+        images[str(seed)] = (scene_png, scene_man)
         specs_by_image[str(seed)] = spec
-        for t in tasks:
-            gen_tasks.append(t)
+        gen_tasks.extend(tasks)
 
-        # a twin for every single-hop and every compositional item
-        twin_budget = rng.random() < 0.85
-        if twin_budget:
-            for t in tasks:
-                try:
-                    twin_spec, twin_task, edit_kind = twin_for(spec, t, seed + stable_seed(t.id) % 997)
-                except (ValueError, StopIteration):
-                    continue
-                tp, tm = render(twin_spec)
-                images[twin_task.image_key] = (tp, tm)
-                specs_by_image[twin_task.image_key] = twin_spec
-                t.pair_id = t.id
-                t.pair_role = "base"
-                pairs.append({"base": t.id, "twin": twin_task.id, "archetype": t.archetype, "edit": edit_kind})
-                gen_tasks.append(twin_task)
+        # A twin for about a third of the items: enough couples to measure flip,
+        # few enough that the pairs do not double the pack. Twins are the paired
+        # panel; they are never counted in the headline accuracy.
+        for t in tasks:
+            if stable_seed(f"twin:{t.id}") % 100 >= TWIN_PERCENT:
+                continue
+            try:
+                twin_spec, twin_task, edit_kind = twin_for(spec, t, seed + stable_seed(t.id) % 997)
+            except (ValueError, StopIteration):
+                continue
+            twin_png, twin_man = render(twin_spec, **render_kw)
+            images[twin_task.image_key] = (twin_png, twin_man)
+            specs_by_image[twin_task.image_key] = twin_spec
+            t.pair_id = t.id
+            t.pair_role = "base"
+            twin_task.split = split
+            twin_task.variant = label
+            pairs.append({"base": t.id, "twin": twin_task.id, "archetype": t.archetype, "edit": edit_kind})
+            gen_tasks.append(twin_task)
 
         # One abstention unit per dashboard: a condition that withdraws evidence,
         # plus the restored twin that proves the item was answerable.
         base_spec, ab, twin_spec, ct = abstain_unit(spec, seed, ABSTAIN_CONDITIONS[i % len(ABSTAIN_CONDITIONS)])
+        ab.split = split
+        ab.variant = label
+        ct.split = split
+        ct.variant = label
         ab.pair_id = ab.id
         ab.pair_role = "base"
         ct.pair_id = ab.id
         ct.pair_role = "twin"
-        images[ab.image_key] = render(base_spec)
+        images[ab.image_key] = render(base_spec, **render_kw)
         specs_by_image[ab.image_key] = base_spec
         gen_tasks.append(ab)
-        # The restored twin is the clean dashboard for three conditions; only the
-        # contradictory badge needs its own render, where the badge now agrees.
-        images[ct.image_key] = images[str(seed)] if twin_spec == spec else render(twin_spec)
+        # The restored twin is the scene's own dashboard for three conditions;
+        # only the contradictory badge needs its own render, where it agrees.
+        images[ct.image_key] = images[str(seed)] if twin_spec == spec else render(twin_spec, **render_kw)
         specs_by_image[ct.image_key] = twin_spec
         gen_tasks.append(ct)
         pairs.append(
@@ -284,59 +349,6 @@ def build(
                 "edit": f"evidence-restored:{ab.ref['condition']}",
             }
         )
-
-        # out-of-distribution splits, same spec, same answers
-        mix = spec_mix[i % len(spec_mix)]
-        if mix != "standard" and (i % 6 == 0 or i % 9 == 0 or i % 11 == 0):
-            sampled = [t for t in tasks if t.pair_role in (None, "base")]
-            if mix == "degraded":
-                kind = ["downscale", "jpeg", "glare"][i % 3]
-                dp, dm = render(spec, degrade_kind=kind)
-                for t in sampled:
-                    clone = t.model_copy(deep=True)
-                    clone.id = f"{t.id}-ood"
-                    clone.image_key = f"{seed}-d"
-                    clone.pair_id = t.id
-                    clone.pair_role = "ood_clone"
-                    clone.split = "field-conditions"
-                    clone.variant = kind
-                    gen_tasks.append(clone)
-                    splits["field-conditions"] += 1
-                images[f"{seed}-d"] = (dp, dm)
-                specs_by_image[f"{seed}-d"] = spec
-            elif mix == "layout":
-                lp, lm = render(spec, layout="swapped")
-                for t in sampled:
-                    clone = t.model_copy(deep=True)
-                    clone.id = f"{t.id}-ood"
-                    clone.image_key = f"{seed}-l"
-                    clone.pair_id = t.id
-                    clone.pair_role = "ood_clone"
-                    clone.split = "layout-shift"
-                    gen_tasks.append(clone)
-                    splits["layout-shift"] += 1
-                images[f"{seed}-l"] = (lp, lm)
-                specs_by_image[f"{seed}-l"] = spec
-            else:
-                other = "log" if spec.line.axis == "linear" else "linear"
-                ap, am = render(spec, axis=other)
-                fr = dict(spec.line and frame_of(spec))
-                fr["line_scale"] = other
-                for t in sampled:
-                    if t.archetype not in ("line_peak", "threshold", "series_higher_peak"):
-                        continue
-                    clone = t.model_copy(deep=True)
-                    clone.id = f"{t.id}-ood"
-                    clone.image_key = f"{seed}-a"
-                    clone.pair_id = t.id
-                    clone.pair_role = "ood_clone"
-                    clone.split = "axis-shift"
-                    clone.frame = fr
-                    gen_tasks.append(clone)
-                    splits["axis-shift"] += 1
-                images[f"{seed}-a"] = (ap, am)
-                specs_by_image[f"{seed}-a"] = spec.model_copy(deep=True)
-                specs_by_image[f"{seed}-a"].line.axis = other
 
     # gate every candidate
     for task in gen_tasks:
@@ -616,6 +628,11 @@ def build(
                 "max_hamming": 3,
             },
             "splits": dict(by_split),
+            "mix": {
+                "declared": {kind: share / 100 for kind, share in VARIANT_MIX},
+                "variant_target": VARIANT_ITEM_TARGET,
+                "slots": {archetype: share / 100 for archetype, share in SCENE_SLOTS},
+            },
             "eval": None,
             "baseline": None,
             "image_size": [W, H],
@@ -639,7 +656,9 @@ def build(
     )
     try:
         audit_dir = (out_path.parent / "audit") if out_path else (PUBLIC / "data" / "audit")
-        bundle["run"]["audit"] = audit_sheet(bundle, audit_dir)
+        bundle["run"]["audit"] = audit_sheet(
+            bundle, audit_dir, key_dir=ROOT / "data" / "audit"
+        )
     except (KeyError, ValueError):
         bundle["run"]["audit"] = None
     write_bundle(bundle, out_path)
@@ -722,11 +741,12 @@ def _tier_a_summary(tasks: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _scene_identity_keys(candidates: list[tuple[Any, Any]], drop: set[str]) -> set[str]:
-    """Image keys that speak for a scene: its base clean render, nothing else.
+    """Image keys that speak for a scene: a clean scene's own render, nothing else.
 
-    A twin, an OOD clone, a degraded copy and an abstention base are derived
-    renders of a scene. They can resemble an unrelated dashboard without that
-    dashboard being a repeat of anything, so they never stand in for one.
+    A twin, a restored abstention twin and every variant render (degraded,
+    annotation-off, layout or axis shifted) are derived views of a scene. They
+    can resemble an unrelated dashboard without that dashboard being a repeat of
+    anything, so they never stand in for one.
     """
     return {
         t.image_key
@@ -836,12 +856,22 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--run-id", default="run-08")
-    b.add_argument("--specs", type=int, default=210)
+    b.add_argument("--specs", type=int, default=480)
     b.add_argument("--seed", type=int, default=7)
     b.add_argument("--fault-seeds", type=int, default=12)
     b.add_argument("--out", type=Path, default=None, help="bundle path (default public/data/run.json)")
     b.add_argument("--images-dir", type=Path, default=None, help="image root (default public/runs)")
+    g = sub.add_parser("audit-grade", help="score a completed human audit sheet against the hidden key")
+    g.add_argument("--sheet", type=Path, default=PUBLIC / "data" / "audit" / "audit-sheet.csv")
+    g.add_argument("--key", type=Path, default=ROOT / "data" / "audit" / "audit-key.json")
+    g.add_argument("--out", type=Path, default=PUBLIC / "data" / "audit" / "audit-grade.json")
     args = ap.parse_args()
+    if args.cmd == "audit-grade":
+        grade = audit_ceiling(args.sheet, args.key)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(grade, indent=1))
+        print(json.dumps(grade, indent=1))
+        return
     if args.cmd == "build":
         bundle = build(
             args.run_id,

@@ -12,8 +12,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
         <SiteHeader />
-        {children}
+        <main id="main">{children}</main>
         <footer className="footer">
           <span>METER / VISUAL TASK FACTORY</span>
           <span>Image family: synthetic control-room dashboards</span>

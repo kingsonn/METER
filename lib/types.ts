@@ -12,7 +12,12 @@ export type Task = {
   archetype: string;
   capability: string;
   depth: number;
-  split: "in-distribution" | "layout-shift" | "axis-shift" | "field-conditions";
+  split:
+    | "in-distribution"
+    | "layout-shift"
+    | "axis-shift"
+    | "annotation-off"
+    | "field-conditions";
   scene_id?: string;
   variant: string;
   hops: Hop[] | null;
@@ -147,6 +152,11 @@ export type ModelResult = {
   ci_high: number;
   parse_failures: number;
   median_latency_ms: number | null;
+  tokens_in?: number;
+  tokens_out?: number;
+  cost_usd?: number | null;
+  skipped?: number;
+  base_url?: string;
   abstain: {
     n: number;
     correct: number;
@@ -204,6 +214,15 @@ export type ModelResult = {
     both_correct_ci_low?: number;
     both_correct_ci_high?: number;
     invariance_rate: number | null;
+    metrics?: {
+      n: number;
+      exact_equality: number | null;
+      normalised_equality: number | null;
+      flip_rate: number | null;
+      conditional_flip: number | null;
+      prior_capture: number | null;
+      base_correct_n: number;
+    };
     by_edit?: { edit: string; n: number; flipped: number; flip_rate: number | null }[];
   };
 };

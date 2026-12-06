@@ -50,7 +50,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
   const healthy = run.yield >= 0.9 && run.oracle_agreement === 1;
 
   return (
-    <main className="wrap">
+    <div className="wrap">
       <section className="hero">
         <div>
           <p className="eyebrow">
@@ -69,6 +69,18 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
             you can read at 3am. The images are synthetic control-room dashboards; the questions are
             about the values those panels show.
           </p>
+          <div className="pack-strip">
+            <div>
+              <p className="eyebrow">Pack</p>
+              <p className="small mono">{data.run.pack?.id ?? "unpacked"}</p>
+            </div>
+            <div>
+              <p className="eyebrow">Score a model in one command</p>
+              <pre className="audit-cmd">
+                <code>make bench MODEL=&lt;model&gt; PROVIDER=gemini</code>
+              </pre>
+            </div>
+          </div>
           <div className="hero-actions">
             <Link className="btn btn-primary" href="/tasks">
               Open the run board →
@@ -112,8 +124,9 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
                     className="dot"
                     data-tone={ok ? "ok" : "warn"}
                     style={{ marginLeft: 8 }}
-                    aria-label={ok ? "nominal" : "attention"}
+                    aria-hidden="true"
                   />
+                  <span className="sr-only">{ok ? "nominal" : "attention"}</span>
                 </span>
               </div>
             );
@@ -222,7 +235,12 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
           meta={`${data.rejected.length} of ${run.rejected_total} logged`}
           footer="A rejected candidate never reaches the eval set; the reason code is kept so the generator can be fixed."
         >
-          <div className="table-scroll" style={{ maxHeight: 342, overflowY: "auto" }}>
+          <div
+            className="table-scroll"
+            style={{ maxHeight: 342, overflowY: "auto" }}
+            tabIndex={0}
+            aria-label="Rejected candidates"
+          >
             <table className="data">
               <thead>
                 <tr>
@@ -395,7 +413,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
           </div>
         </Panel>
       </div>
-    </main>
+    </div>
   );
 }
 

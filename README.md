@@ -2,19 +2,55 @@
 
 **M**ultimodal **E**valuation of **T**elemetry, **E**vidence and **R**eferences.
 
-A pipeline that synthesises operations dashboards, compiles visual questions against them,
-derives each answer twice from independent sources, and measures how accurately a multimodal
-model reads the result. Shipped tasks come with a reference answer that was checked against
-the rendered pixels, not just against the data that produced them.
+METER builds synthetic operations dashboards, compiles questions against them, derives every
+answer twice from independent sources, and scores a multimodal model on the result. The shipped
+pack has one identity (`run.pack.id`), a published score, a sealed holdout and a human audit
+that runs before any number is published.
 
-## Why this problem
+## What it measures
 
-Control-room operators read bar charts, pressure dials, lamp strips and alarm tables under
-time pressure. A model that misreads a dial angle or counts WARN rows where the table says CRIT
-is not "slightly off" — it is the wrong escalation. Benchmarks built on natural photographs
-measure a different skill, and older synthetic sets (CLEVR-style renders) have been saturated
-by language priors. This factory targets the console-reading skill directly, and keeps a
-record of *why* each shipped item is answerable.
+Reading values off a dashboard: bar extents, gauge zones, threshold crossings, lamp and alarm
+counts, series peaks, rankings, and compositions that join two panels. A model that misreads a
+dial or counts WARN rows where the table says CRIT is the wrong escalation, not "slightly off".
+Photographic benchmarks measure a different skill; CLEVR-style renders have been saturated by
+language priors. This pack targets console reading and records why every item is answerable.
+
+## Score a model in one command
+
+```bash
+make bench MODEL=gemma-4-26b-a4b-it PROVIDER=gemini
+make bench MODEL=qwen/qwen3-vl-32b-instruct PROVIDER=groq -- ARGS="--samples 1"
+make bench MODEL=llava-1.6 PROVIDER=vllm BASE_URL=http://127.0.0.1:8000/v1 ARGS="--samples 1"
+```
+
+Providers: `gemini` (native), any OpenAI-compatible server (`openai`, `groq`, `openrouter`,
+`together`, `vllm`, `ollama`), and `anthropic`. The credential comes from `GEMINI_API_KEY`,
+`GROQ_API_KEY`, … in the environment or the Vault; it never goes in a URL or a result file.
+
+One run = one endpoint. When the provider rate-limits, the run waits for the stated reset and
+continues; it never falls back to another provider, because the score would then describe an
+endpoint nobody named. Spend is booked in `worker/.cache/eval/ledger.json` per UTC day, so two
+runs on one day share one quota.
+
+- results: `evals/results/<pack-id>__<endpoint>__<prompt>.json`, one file per run, never overwritten
+- trace: `evals/traces/<pack-id>__<endpoint>__<prompt>.jsonl`, one line per call with tokens,
+  latency, cost and the raw reply
+- caps: `--max-calls`, `--max-usd` (needs `--usd-in/--usd-out`), `--rpm`, `--rpd`, `--tpm`
+- resume: `--resume` continues the latest run for that pack and endpoint; it completes coverage
+  and cannot raise a score
+
+## The pack
+
+```bash
+python3 -m worker.cli build --run-id run-08 --specs 480 --seed 8   # bundle + images + audit sheet
+python3 -m worker.cli audit-grade --sheet public/data/audit/audit-sheet.csv
+make pack                                                          # dist/meter-1.0.tar.zst + manifest
+```
+
+`make pack` writes `dist/meter-1.0.tar.zst`, `dist/manifest.json` and `DATASET_CARD.md`, and
+`make check` builds twice to prove the manifest is reproducible. The archive is `dist/meter-1.0.tar.gz`
+where `zstd` is not on PATH; the manifest records which format it wrote. It never contains
+`worker/holdout` (the sealed 270 items) or `data/audit` (the answer key).
 
 ## How the pieces fit
 
@@ -23,82 +59,60 @@ world spec (typed, seeded)      worker/world/spec.py
       │  constructive ground truth, no image code
       ▼
 renderer + element registry     worker/render/scene.py
-      │  Pillow, 1280×760 panels, bbox / occlusion / contrast per element
+      │  Pillow, panels, bbox / occlusion / contrast per element
       ▼
-question compiler              worker/tasks/compile.py
-      │  12 archetypes: bar read, gauge zone, lamp count, alarm count,
-      │  series peak, threshold, rank, abstain, and four composites
-      │  (gauge-gated rank, taller series, alarm-gated lamps, count above peak)
+question compiler              worker/tasks/compile.py  + worker/mix.py (declared mix)
+      │  archetypes: bar read, gauge zone, lamp count, alarm count, series peak,
+      │  threshold, rank, abstain, and four composites
       ▼
 pixel oracles                  worker/verify/oracles.py
-      │  re-derives the answer from the PNG alone: bar extent against
-      │  axis calibration, needle angle against the dial ring, chip colour
-      │  against the severity legend. No OCR, no model, no world spec.
+      │  re-derives the answer from the PNG alone: bar extent against axis
+      │  calibration, needle angle against the dial ring, chip colour against
+      │  the severity legend. No OCR, no model, no world spec.
       ▼
 admission gates G1–G7          worker/gates/admission.py + worker/cli.py
       │  legibility, evidence sufficiency, dual provenance, discrimination,
       │  answer balance, text-only baseline, effective question
       ▼
-fault-injection harness        worker/verify/inject.py
-      │  mutates known-correct renders (bar shift, blank, chip colour, light,
-      │  needle, series); a working oracle must catch every one
+eval harness                   worker/eval/run.py + providers.py + paired.py
+      │  transport, pacing, ledger, trace, paired-evidence metrics, gate
       ▼
-eval runner                    worker/eval/run.py
-      │  Gemini generateContent, cached per (model, task, prompt version)
+public/data/run.json + public/runs/<run-id>/*.png + public/data/audit/
       ▼
-public/data/run.json + public/runs/<run-id>/*.png
-      │
-      ▼
-Next.js console                app/  (health board, task explorer, run report)
+Next.js console                app/ (health board, task explorer, run report, blind audit)
 ```
 
-**Dual provenance.** Every shipped task carries two answers: the *constructed* answer from the
-typed spec, and the *oracle* answer re-derived from the PNG. A task only ships when both agree
-inside the answer tolerance (gate G3). If the renderer truncates an axis, mis-maps a legend
-colour or draws an unreadable label, the oracle disagrees, the item is quarantined, and the
-rejection is recorded with its reason code. The model is therefore never blamed for a
-rendering bug.
+**Dual provenance.** Every task carries the constructed answer from the typed spec and the
+oracle answer re-derived from the PNG. It ships only when both agree inside tolerance (G3). A
+truncated axis or a mis-mapped legend colour quarantines the item with a reason code, so the
+model is never blamed for a rendering bug.
 
-## Running it
+## The gate
 
-```bash
-# 1. build a run bundle (writes public/data/run.json + public/runs/<id>/)
-python3 -m worker.cli build --run-id run-07 --specs 42 --seed 7 --fault-seeds 14
+A run ships only when accuracy is at least **0.70** and the text-only baseline is at most
+**0.20**. The reference model's position inside the 0.60–0.85 band is reported; a cell at or
+above 0.95 with n ≥ 30 is reported as saturated and blocks the run. Validity (is it the image
+being measured?) and headroom (is there room to separate models?) are recorded separately, so a
+blocked pack can stay green in tests without the floor moving.
 
-# 2. evaluate a model on the bundle (needs GEMINI_API_KEY; results are cached)
-python3 -m worker.eval.run --models gemma-4-26b-a4b-it --baseline
+## The blind audit
 
-# 3. the console
-npm install
-npm run dev          # http://localhost:3000
-npm run build
-```
+`public/data/audit/audit-sheet.csv` is a 30-item sheet with the answers withheld; the key sits at
+`data/audit/audit-key.json`, outside the web root. Two judges answer independently, then
+`worker.cli audit-grade` compares them. Agreement below 98% means the answer convention needs
+fixing before any score counts. The lower of the two judges' accuracies is the human ceiling and
+appears on the `/audit` page.
 
-The bundle is deterministic for a given `--seed`: same specs, same images, same answers.
-Evaluation calls are cached in `worker/.cache/eval`, so a re-run costs nothing and only new
-items hit the network.
+## Licence
 
-## What the console shows
-
-- **Health board** — yield, oracle agreement, fault detection, rejects by gate, why items were
-  rejected, task mix by capability, constructed-vs-oracle agreement, and the text-only baseline
-  once measured.
-- **Task explorer** — filter by capability, difficulty or free text; inspect any task's image,
-  both answers, its minimal-edit twin and its admission checks.
-- **Run report** — Wilson intervals per model, abstention behaviour on blank panels, the
-  paired-item flip rate, accuracy by capability × difficulty, and a failure gallery.
+Code MIT (`LICENSE`); images and generated data CC BY 4.0. Cite with `CITATION.cff`.
 
 ## Honest limits
 
-- **One image family, one renderer.** Accuracy here says how a model reads *this* console
-  language. It does not transfer to dashboards in general.
-- **Free-tier model access.** The available Google key exhausted its daily quota for the
-  current Gemini 3.x models (HTTP 429) and returned 503 for `gemma-4-31b-it`. The run reports
-  whatever model it actually reached, and shows transport and parse failures separately from
-  wrong answers; a call that never returned is never counted as a visual error.
-- **Sampling is explicit.** The runner takes 3 samples per task at temperature 0.7 by default
-  and reports pass@1, majority vote and item variance. The run-07 scores on the report page predate
-  that default: they are single-sample temperature-0 calls, reused from cache through a
-  compatibility key and labelled as such in the result file.
-- **Admission gates remove ambiguous items before evaluation**, so the shipped set is easier
-  than a raw generator would produce. The yield and the reject reasons are on the health board.
+- **One image family, one renderer.** Accuracy says how a model reads *this* console language.
+- **Transport is reported apart from failure.** A call that never returned, or returned prose,
+  is a parse or transport failure, never a wrong answer.
+- **Sampling is explicit.** 3 samples at temperature 0.7 by default; pass@1, majority vote and
+  item variance are reported separately and never compared across sample counts.
+- **Gates remove ambiguous items before evaluation**, so the shipped set is easier than a raw
+  generator's output. Yield and reject reasons are on the health board.

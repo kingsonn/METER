@@ -14,26 +14,51 @@ with a run that justifies the new floor. The measured run-08 rebuild sits at 0.6
 6/10 line_peak items unparsed: that is headroom, not a reason to move the bar. Tests separate
 validity (the recorded accuracy recomputes from the answers) from the floor (a unit test pins
 0.70 / 0.20 and the boundary), so a blocked bundle can stay green without the floor moving.
+Twins are excluded from the headline and from every per-archetype and per-split rate: a couple is
+measured by its flip rate, and counting both halves made accuracy depend on twin sampling.
 
 ## Pack id names the generator, so edit-then-no-rebuild fails the suite
 `run.pack.id` (`worker/pack.py`) hashes the generator sources, seed, spec count and gate
 constants. `tests/test_pack_and_stats.py` asserts the shipped `public/data/run.json` still matches
-the current sources, so any edit under `worker/world|tasks|render|gates|verify` requires a rebuild
-before the tests pass. That is deliberate: a score must be traceable to the code that made the
-pixels. `worker/cli.py` decides which specs ship and is not in that list yet — adding it changes
-the id, so it lands with the next rebuild, not before.
+the current sources, so any edit under `worker/world|tasks|render|gates|verify|mix.py` requires a
+rebuild before the tests pass. That is deliberate: a score must be traceable to the code that made
+the pixels. `worker/cli.py` decides which specs ship and is not in that list — adding it changes
+the id, so it lands with the next rebuild.
+
+## A variant is the scene's render, not a second image beside a clean one
+`worker/mix.py:scene_variation` returns the render kwargs (or the axis flip, applied to the spec
+before anything is compiled) and `worker/cli.py` publishes one image per scene. Reason: the paired
+design (clean render plus a degraded copy of the same spec) spent two images on one dashboard and
+diluted the variant slice to 13.1% of items against a 30% target. Whole-scene variants make the
+share of scenes the share of items (29.7% projected on the run-08 block), keep "scene" meaning one
+picture a model looked at, and halve the images a variant dashboard costs.
+
+## The mix is a declared table, assigned by a stratified walk of the run index
+`SCENE_SLOTS` and `VARIANT_MIX` in `worker/mix.py` are shares of 100 published scenes, and
+`_bucket(seed, label)` walks them with a per-decision step coprime with 100 over `seed % 1000`.
+Reason: a hash mod 100 over the run-08 block gave 23.5% variant where the table says 30 and
+per-archetype counts from 74 to 208 against a declared 104. A stratified walk puts each archetype
+within a few items of its declared share on every build (measured: 136 bar_read, 145 gauge_zone,
+136 threshold, 101-142 for the rest, 3.7 items a scene, 39.7% compositional at 480 specs).
+
+## A degraded render is judged at the floor its pixels can meet
+G1 uses the clean floor (10px, contrast 3.0/4.5) for every in-distribution item and the declared
+degraded floor (6px, 1.8/2.5) when the manifest says `degraded`
+(`DEGRADED_*` in `worker/gates/admission.py`, pinned in `gate_version`). The manifest carries the
+glyph scale a downscale applies, so the gate measures the shipped pixels rather than the drawn
+ones, and the oracle still has to read the degraded item or G2/G3 reject it.
 
 ## Scenes, not items, are the unit of evidence
 Every accuracy in the eval is interval-estimated by resampling `scene_id` clusters
 (`worker/eval/stats.py`), and each row reports the scene count it rests on. Item-level Wilson
 intervals were too narrow once it was clear that 1,000+ items sit on ~130-480 dashboards.
 
-## Scene identity is the base clean render at 16x16, not any render at 8x8
-Cross-scene near-duplicates still fail G4 and the later scene leaves whole, but identity is now
-judged on base clean renders only (`_scene_identity_keys` in `worker/cli.py`) and with a 16x16
-dhash (`SCENE_HASH_SIZE`, `SCENE_MAX_DISTANCE = 8`). Reason: at 8x8 the hash separated layout
-families, not images — 8003 and 8188 differ in every bar, series and alarm yet sat 2-4 bits apart
-and 8188 was dropped, while minimal edits ran to 42. At 16x16 a re-render is distance 0 and two
-distinct clean renders never came closer than 17 on run-08. Twins, OOD clones, degraded copies and
-abstention bases are derived renders: 44 of the 61 scene removals in the shipped bundle were
-caused by one of them, which is why the next rebuild is expected to restore those scenes.
+## Scene identity is a clean scene's own render at 16x16, not any render at 8x8
+Cross-scene near-duplicates still fail G4 and the later scene leaves whole, but identity is judged
+on clean scenes only (`_scene_identity_keys` in `worker/cli.py`) and with a 16x16 dhash
+(`SCENE_HASH_SIZE`, `SCENE_MAX_DISTANCE = 8`). Reason: at 8x8 the hash separated layout families,
+not images — 8003 and 8188 differ in every bar, series and alarm yet sat 2-4 bits apart and 8188
+was dropped, while minimal edits ran to 42. At 16x16 a re-render is distance 0 and two distinct
+clean renders never came closer than 17 on run-08. Twins, restored abstention twins and every
+variant render are derived views of a scene: 44 of the 61 scene removals in the run-08 bundle were
+caused by one of them, which is why the rebuild is expected to restore those scenes.

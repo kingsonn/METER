@@ -68,7 +68,7 @@ function Explorer({ data }: { data: RunBundle }) {
   };
 
   return (
-    <main className="wrap">
+    <div className="wrap">
       <section style={{ padding: "30px 0 22px", borderBottom: "1px solid var(--ink)" }}>
         <p className="eyebrow">
           <span>Task explorer / {data.run.label}</span>
@@ -184,23 +184,23 @@ function Explorer({ data }: { data: RunBundle }) {
                 }
               />
             ) : (
-              <div className="task-list" role="list" aria-label="Admitted tasks">
+              <div className="task-list" role="list" aria-label="Admitted tasks" tabIndex={0}>
                 {filtered.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="listitem"
-                    className="task-row"
-                    aria-current={current?.id === t.id ? "true" : "false"}
-                    onClick={() => pick(t.id)}
-                  >
-                    <span className="tid">{t.id}</span>
-                    <span className="tq">{t.question}</span>
-                    <span className="tmeta">{t.capability}</span>
-                    <span className="tmeta" style={{ textAlign: "right" }}>
-                      {t.depth === 2 ? "2-hop" : splitLabel(t.split)}
-                    </span>
-                  </button>
+                  <div key={t.id} role="listitem">
+                    <button
+                      type="button"
+                      className="task-row"
+                      aria-current={current?.id === t.id ? "true" : "false"}
+                      onClick={() => pick(t.id)}
+                    >
+                      <span className="tid">{t.id}</span>
+                      <span className="tq">{t.question}</span>
+                      <span className="tmeta">{t.capability}</span>
+                      <span className="tmeta" style={{ textAlign: "right" }}>
+                        {t.depth === 2 ? "2-hop" : splitLabel(t.split)}
+                      </span>
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
@@ -247,7 +247,7 @@ function Explorer({ data }: { data: RunBundle }) {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -307,6 +307,8 @@ function TaskDetail({ task, run }: { task: Task; run: RunBundle }) {
           </dd>
           <dt>Split</dt>
           <dd>{splitLabel(task.split)}</dd>
+          <dt>Scene</dt>
+          <dd className="mono">{task.scene_id ?? "—"}</dd>
           <dt>Tolerance</dt>
           <dd>{task.tolerance === null ? "exact match" : `± ${task.tolerance}`}</dd>
           <dt>Evidence</dt>

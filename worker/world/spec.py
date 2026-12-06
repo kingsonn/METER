@@ -204,10 +204,18 @@ def generate_spec(seed: int) -> DashboardSpec:
     # on B at the same index and the peak marker is half-covered.
     _separate_peaks(spans, axis, vmin, vmax)
     top = max(spans[0])
+    # Clearance is measured against the axis span, because that is what the
+    # compile-time guard uses to decide a limit question is ambiguous. A fixed
+    # multiple of the peak put low peaks and log axes inside that margin, so the
+    # guard silently turned them into peak questions and `threshold` shipped 4
+    # items out of 1,520.
+    span = vmax - vmin
     if seed % 2 == 0:
-        threshold = round(max(vmin + 10, top * r.uniform(0.72, 0.88)) / 5) * 5
+        gap = r.uniform(0.09, 0.2) * span
+        threshold = round(max(vmin + 10, top - gap) / 5) * 5
     else:
-        threshold = round(min(vmax - 5, top * r.uniform(1.14, 1.3)) / 5) * 5
+        gap = r.uniform(0.07, 0.18) * span
+        threshold = round(min(vmax - 5, top + gap) / 5) * 5
 
     lights = [LightSpec(label=LIGHT_LABELS[i], on=r.random() < 0.5) for i in range(6)]
     if sum(l.on for l in lights) in (0, 6):

@@ -8,6 +8,7 @@ const TABS = [
   { href: "/", label: "Health board" },
   { href: "/tasks", label: "Task explorer" },
   { href: "/report", label: "Run report" },
+  { href: "/audit", label: "Blind audit" },
 ];
 
 export function SiteHeader() {

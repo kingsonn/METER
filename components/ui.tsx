@@ -59,7 +59,7 @@ export function Pill({
 
 export function SkeletonBoard({ rows = 6 }: { rows?: number }) {
   return (
-    <main className="wrap" aria-busy="true" aria-label="Loading run bundle">
+    <div className="wrap" aria-busy="true" aria-label="Loading run bundle">
       <div style={{ padding: "34px 0 26px", borderBottom: "1px solid var(--ink)" }}>
         <div className="skeleton" style={{ width: 180, height: 11 }} />
         <div className="skeleton" style={{ width: "min(560px, 80%)", height: 40, marginTop: 18 }} />
@@ -83,13 +83,13 @@ export function SkeletonBoard({ rows = 6 }: { rows?: number }) {
       <p className="small muted" style={{ marginTop: 18 }}>
         Loading run bundle…
       </p>
-    </main>
+    </div>
   );
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <main className="wrap">
+    <div className="wrap">
       <div className="state" role="alert" style={{ marginTop: 48 }}>
         <p className="mark">BUNDLE READ FAILED</p>
         <h2>The run board could not load its data</h2>
@@ -103,7 +103,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
           </button>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

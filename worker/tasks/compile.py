@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import math
 import random
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from worker.mix import ANNOTATION_OFF_ARCHETYPES, COMPOSITIONAL, SCENE_SLOTS, plan_scene
 from worker.tasks import ir
 from worker.world.spec import DashboardSpec
 
@@ -126,14 +128,22 @@ def _composed_task(spec: DashboardSpec, seed: int, program: dict[str, Any], *, i
     )
 
 
-def _compose(spec: DashboardSpec, seed: int, r: random.Random) -> list[Task]:
-    """Up to two compositional items per spec, kept only if G7-effective.
+def _compose(
+    spec: DashboardSpec,
+    seed: int,
+    r: random.Random,
+    wanted: Sequence[str] | None = None,
+    allowed: frozenset[str] | None = None,
+) -> list[Task]:
+    """The compositional items the scene was planned to ask, if G7-effective.
 
     Every template is built, then pruned: the item survives only when no
     shortcut program reproduces its answer. A spec where the gauge happens to
     be nominal would make the "is it critical" clause decorative, so that
     candidate is dropped at generation time — the admission gate then rarely
     has anything to reject, which is how a gate that can fail should look.
+    A planned template that pruning removes is replaced by another
+    compositional item, so a scene asks the number the mix planned.
     """
     bar_labels = [b.label for b in spec.bars.items]
     peak_a = max(spec.line.series[0].values)
@@ -221,9 +231,13 @@ def _compose(spec: DashboardSpec, seed: int, r: random.Random) -> list[Task]:
     )
 
     r.shuffle(cands)
+    planned = [c for c in cands if wanted is None or c[0] in wanted]
+    planned_ids = {c[0] for c in planned}
+    fill = [c for c in cands if c[0] not in planned_ids and (allowed is None or c[0] in allowed)]
+    limit = len(planned) if wanted is not None else 2
     out: list[Task] = []
-    for archetype, program, question, answer_type, tol in cands:
-        if len(out) == 2:
+    for archetype, program, question, answer_type, tol in planned + fill:
+        if len(out) >= limit:
             break
         answer = ir.spec_answer(program, spec)
         pruned = [ir.spec_answer(p, spec) for p in ir.prune(program, spec)]
@@ -248,7 +262,16 @@ def frame_of(spec: DashboardSpec) -> dict[str, Any]:
     }
 
 
-def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id: str | None = None) -> list[Task]:
+def compile_tasks(
+    spec: DashboardSpec,
+    seed: int,
+    *,
+    slots: Sequence[str] | None = None,
+    twin: bool = False,
+    pair_id: str | None = None,
+) -> list[Task]:
+    """The items one scene asks: the slot plan, drawn from the declared mix."""
+    asks = frozenset(slots if slots is not None else plan_scene(seed))
     r = random.Random(seed * 7919 + 13)
     tasks: list[Task] = []
     image_key = f"{seed}"
@@ -266,37 +289,41 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
         )
 
     bars = spec.bars.items
-    bi = r.randrange(6)
-    target = bars[bi]
-    add(
-        id=f"{seed}-bar",
-        archetype="bar_read",
-        capability=CAPABILITY["bar_read"],
-        question=_pick(
-            r,
-            [
-                f"What value does {target.label} read on the throughput chart? Answer to the nearest 5.",
-                f"Read the throughput bar for {target.label}. Give the value to the nearest 5.",
-                f"On the bar chart, what throughput does {target.label} show? Nearest 5.",
-            ],
-        ),
-        answer=str(int(round(target.value / 5) * 5)),
-        answer_type="number",
-        tolerance=3.0,
-        ref={"bar": target.label},
-    )
+    if "bar_read" in asks:
+        target = bars[r.randrange(6)]
+        add(
+            id=f"{seed}-bar",
+            archetype="bar_read",
+            capability=CAPABILITY["bar_read"],
+            question=_pick(
+                r,
+                [
+                    f"What value does {target.label} read on the throughput chart? Answer to the nearest 5.",
+                    f"Read the throughput bar for {target.label}. Give the value to the nearest 5.",
+                    f"On the bar chart, what throughput does {target.label} show? Nearest 5.",
+                ],
+            ),
+            answer=str(int(round(target.value / 5) * 5)),
+            answer_type="number",
+            tolerance=3.0,
+            ref={"bar": target.label},
+        )
 
-    add(
-        id=f"{seed}-gauge",
-        archetype="gauge_zone",
-        capability=CAPABILITY["gauge_zone"],
-        question=gauge_question(spec, r),
-        answer=zone_for(spec),
-        answer_type="label",
-        ref={},
-    )
+    if "gauge_zone" in asks:
+        add(
+            id=f"{seed}-gauge",
+            archetype="gauge_zone",
+            capability=CAPABILITY["gauge_zone"],
+            question=gauge_question(spec, r),
+            answer=zone_for(spec),
+            answer_type="label",
+            ref={},
+        )
 
-    if r.random() < 0.6:
+    # The two counting questions look at different panels, so a scene that
+    # planned both asks both. They used to be mutually exclusive, which starved
+    # light_count to 58 items against its declared share.
+    if "light_count" in asks:
         lit = sum(1 for l in spec.lights if l.on)
         add(
             id=f"{seed}-lights",
@@ -314,7 +341,7 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             tolerance=0.0,
             ref={},
         )
-    else:
+    if "alarm_count" in asks:
         sev = "CRIT" if r.random() < 0.6 else "WARN"
         cnt = sum(1 for a in spec.alarms if a.severity == sev)
         add(
@@ -334,16 +361,13 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             ref={"severity": sev},
         )
 
-    # chart task, rotated; guard against ambiguous threshold/peak cases
+    # chart task, from the plan; a threshold within 5% of the peak draws an
+    # ambiguous crossing, so that item is not asked rather than made unfair
     peak_a = max(spec.line.series[0].values)
-    peak_b = max(spec.line.series[1].values)
     top = peak_a
     span = spec.line.max_value - spec.line.min_value
-    chart_choice = r.choice(["rank", "peak", "threshold"])
-    if chart_choice == "threshold" and abs(top - spec.line.threshold) < 0.05 * span:
-        chart_choice = "peak"
 
-    if chart_choice == "rank":
+    if "bar_rank" in asks:
         best = max(bars, key=lambda b: b.value)
         add(
             id=f"{seed}-rank",
@@ -360,7 +384,7 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             answer_type="label",
             ref={},
         )
-    elif chart_choice == "peak":
+    if "line_peak" in asks:
         add(
             id=f"{seed}-peak",
             archetype="line_peak",
@@ -377,7 +401,7 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             tolerance=line_tolerance(spec, top),
             ref={"series": "FLOW-A"},
         )
-    else:
+    if "threshold" in asks and abs(top - spec.line.threshold) >= 0.05 * span:
         add(
             id=f"{seed}-thresh",
             archetype="threshold",
@@ -394,7 +418,16 @@ def compile_tasks(spec: DashboardSpec, seed: int, *, twin: bool = False, pair_id
             ref={"series": "FLOW-A"},
         )
 
-    tasks.extend(_compose(spec, seed, r))
+    ordinal_only = bool(asks) and asks <= ANNOTATION_OFF_ARCHETYPES
+    tasks.extend(
+        _compose(
+            spec,
+            seed,
+            r,
+            wanted=[a for a, _share in SCENE_SLOTS if a in COMPOSITIONAL and a in asks],
+            allowed=ANNOTATION_OFF_ARCHETYPES if ordinal_only else None,
+        )
+    )
     fr = frame_of(spec)
     for t in tasks:
         t.frame = fr

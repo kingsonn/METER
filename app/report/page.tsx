@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState, ErrorState, Panel, Pill, SkeletonBoard } from "@/components/ui";
 import { archetypeLabel, pct, toneFor } from "@/lib/data";
 import type { Failure, Interval, ModelResult, RunBundle } from "@/lib/types";
@@ -31,10 +31,80 @@ function gallery(failures: Failure[]): Failure[] {
   return out;
 }
 
+function saveFile(name: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function toCsv(rows: (string | number | null)[][]): string {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const text = cell === null || cell === undefined ? "" : String(cell);
+          return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        })
+        .join(","),
+    )
+    .join("\r\n");
+}
+
 function Report({ data }: { data: RunBundle }) {
   const evalData = data.run.eval;
   const models = evalData?.models ?? [];
   const baseline = data.run.baseline;
+  const holdout = data.run.holdout;
+  const [ceiling, setCeiling] = useState<number | null>(null);
+  const [said, setSaid] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/data/audit/audit-grade.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((grade) => !cancelled && setCeiling(grade?.human_ceiling ?? null))
+      .catch(() => !cancelled && setCeiling(null));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const exportJson = () => {
+    saveFile(
+      `meter-report-${data.run.pack?.id ?? "pack"}.json`,
+      JSON.stringify(data.run.eval ?? {}, null, 1),
+      "application/json",
+    );
+    setSaid("Downloaded the evaluation report as JSON.");
+  };
+
+  const exportCsv = () => {
+    const rows: (string | number | null)[][] = [
+      ["model", "provider", "mode", "n", "correct", "accuracy", "ci_low", "ci_high", "parse_failures", "median_latency_ms", "cost_usd"],
+      ...models.map((m) => [
+        m.label,
+        m.provider,
+        m.mode,
+        m.n,
+        m.correct,
+        m.accuracy,
+        m.ci_low,
+        m.ci_high,
+        m.parse_failures,
+        m.median_latency_ms,
+        m.cost_usd ?? null,
+      ]),
+    ];
+    saveFile(
+      `meter-report-${data.run.pack?.id ?? "pack"}.csv`,
+      toCsv(rows),
+      "text/csv;charset=utf-8",
+    );
+    setSaid(`Downloaded ${models.length} model rows as CSV.`);
+  };
 
   const matrix = useMemo(() => {
     if (!models.length) return null;
@@ -43,8 +113,13 @@ function Report({ data }: { data: RunBundle }) {
     return { caps, diffs };
   }, [models]);
 
+  const splits = useMemo(
+    () => Array.from(new Set(models.flatMap((m) => m.by_split?.map((s) => s.name) ?? []))),
+    [models],
+  );
+
   return (
-    <main className="wrap">
+    <div className="wrap">
       <section style={{ padding: "30px 0 22px", borderBottom: "1px solid var(--ink)" }}>
         <p className="eyebrow">
           <span>Run report / {data.run.label}</span>
@@ -80,8 +155,84 @@ function Report({ data }: { data: RunBundle }) {
           <Pill tone={baseline ? "ok" : "warn"}>
             {baseline ? `text-only ${pct(baseline.accuracy, 0)}` : "baseline pending"}
           </Pill>
+          <Pill tone={ceiling === null ? "warn" : "ok"}>
+            {ceiling === null ? "human ceiling not graded" : `human ceiling ${pct(ceiling, 1)}`}
+          </Pill>
         </div>
+        <div className="hero-actions" style={{ marginTop: 12 }}>
+          <button className="btn" type="button" onClick={exportJson} disabled={!evalData}>
+            Download JSON
+          </button>
+          <button className="btn" type="button" onClick={exportCsv} disabled={!evalData}>
+            Download CSV
+          </button>
+          <button className="btn" type="button" onClick={() => window.print()}>
+            Print / save PDF
+          </button>
+        </div>
+        <p className="small muted" role="status" aria-live="polite" style={{ marginTop: 8 }}>
+          {said}
+        </p>
       </section>
+
+      <div style={{ paddingTop: 24 }}>
+        <Panel
+          index="S"
+          title="Sealed holdout"
+          meta={
+            holdout
+              ? `${holdout.n_specs} scenes · ${holdout.n_items} items`
+              : "held by the pack owner"
+          }
+          footer="This is the one score a model provider cannot tune against. The sealed split is scored by whoever holds the pack, outside this bundle, and it never travels in the archive."
+        >
+          <div className="panel-body">
+            <p className="small" style={{ marginTop: 0, maxWidth: "68ch" }}>
+              One scene in five is planned, rendered and gated with the rest, then withheld: its
+              images live outside <code>public/</code>, its items are absent from{" "}
+              <code>run.json</code>, and any sealed scene within{" "}
+              {holdout ? holdout.max_hamming : 3} bits of a published image is dropped rather than
+              shipped in either direction.
+            </p>
+            <div className="metrics" style={{ marginTop: 14 }}>
+              <div className="metric">
+                <div className="metric-label">
+                  <span className="dot" data-tone="ok" aria-hidden="true" />
+                  sealed scenes
+                </div>
+                <div className="metric-value">
+                  <span className="num">{holdout ? holdout.n_specs : "—"}</span>
+                </div>
+                <div className="metric-note">never rendered to a public path</div>
+              </div>
+              <div className="metric">
+                <div className="metric-label">
+                  <span className="dot" data-tone="ok" aria-hidden="true" />
+                  sealed items
+                </div>
+                <div className="metric-value">
+                  <span className="num">{holdout ? holdout.n_items : "—"}</span>
+                </div>
+                <div className="metric-note">questions this bundle cannot answer</div>
+              </div>
+              <div className="metric">
+                <div className="metric-label">
+                  <span className="dot" data-tone="ok" aria-hidden="true" />
+                  contamination
+                </div>
+                <div className="metric-value">
+                  <span className="num">{holdout ? holdout.overlap : "—"}</span>
+                </div>
+                <div className="metric-note">
+                  {holdout
+                    ? `${holdout.excluded_near_duplicate} near-duplicate scenes dropped`
+                    : "measured at build time"}
+                </div>
+              </div>
+            </div>
+          </div>
+        </Panel>
+      </div>
 
       {!evalData ? (
         <div style={{ paddingTop: 24 }}>
@@ -101,7 +252,7 @@ function Report({ data }: { data: RunBundle }) {
             index="01"
             title="Model summary"
             meta={`${evalData.sample_n} tasks each`}
-            footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers.`}
+            footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers. Human ceiling from the blind audit: ${ceiling === null ? "not graded yet" : pct(ceiling, 1)}.`}
           >
             <div className="table-scroll">
               <table className="data">
@@ -120,6 +271,12 @@ function Report({ data }: { data: RunBundle }) {
                     <th scope="col">95% CI</th>
                     <th className="right" scope="col">
                       Parse fail
+                    </th>
+                    <th className="right" scope="col">
+                      Median ms
+                    </th>
+                    <th className="right" scope="col">
+                      Cost
                     </th>
                   </tr>
                 </thead>
@@ -142,6 +299,12 @@ function Report({ data }: { data: RunBundle }) {
                         <CiBar b={baseline} />
                       </td>
                       <td className="right num">{baseline.parse_failures}</td>
+                      <td className="right num">{baseline.median_latency_ms ?? "—"}</td>
+                      <td className="right num">
+                        {baseline.cost_usd === null || baseline.cost_usd === undefined
+                          ? "—"
+                          : `$${baseline.cost_usd.toFixed(4)}`}
+                      </td>
                     </tr>
                   ) : null}
                 </tbody>
@@ -253,6 +416,25 @@ function Report({ data }: { data: RunBundle }) {
                 </tbody>
               </table>
             </div>
+            {models.map((m) =>
+              m.pairs?.metrics ? (
+                <p key={m.model} className="small muted" style={{ marginTop: 8 }}>
+                  {m.label}: conditional flip{" "}
+                  {m.pairs.metrics.conditional_flip === null
+                    ? "—"
+                    : pct(m.pairs.metrics.conditional_flip, 0)}{" "}
+                  (base read right, {m.pairs.metrics.base_correct_n} couples) · prior capture{" "}
+                  {m.pairs.metrics.prior_capture === null
+                    ? "—"
+                    : pct(m.pairs.metrics.prior_capture, 0)}{" "}
+                  · normalised equality{" "}
+                  {m.pairs.metrics.normalised_equality === null
+                    ? "—"
+                    : pct(m.pairs.metrics.normalised_equality, 0)}{" "}
+                  of {m.pairs.metrics.n}.
+                </p>
+              ) : null,
+            )}
           </Panel>
 
           <Panel
@@ -393,6 +575,108 @@ function Report({ data }: { data: RunBundle }) {
 
           <Panel
             index="07"
+            title="Split robustness"
+            meta="clean vs variations"
+            footer="A variation changes one thing about the scene: degraded pixels, swapped panels, removed number labels or a flipped axis. A model that scores well only on the clean renders is reading the template, not the chart."
+          >
+            <div className="panel-body">
+              {splits.length > 1 ? (
+                <div className="table-scroll">
+                  <table className="data">
+                    <thead>
+                      <tr>
+                        <th scope="col">Split</th>
+                        <th className="right" scope="col">
+                          n
+                        </th>
+                        {models.map((m) => (
+                          <th className="right" scope="col" key={m.model}>
+                            {m.label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {splits.map((name) => (
+                        <tr key={name}>
+                          <td>{name}</td>
+                          <td className="right num">
+                            {models[0].by_split?.find((s) => s.name === name)?.n ?? "—"}
+                          </td>
+                          {models.map((m) => {
+                            const row = m.by_split?.find((s) => s.name === name);
+                            return (
+                              <td className="right num" key={m.model}>
+                                {row ? `${pct(row.accuracy, 1)} (${row.correct}/${row.n})` : "—"}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="small muted" style={{ margin: 0 }}>
+                  No per-split results in this bundle.
+                </p>
+              )}
+            </div>
+          </Panel>
+
+          <Panel
+            index="08"
+            title="Severity direction"
+            meta="did a wrong answer over- or under-read risk"
+            footer="An error rate hides direction. Reading a critical zone as healthy is a different failure from reading a healthy zone as critical, and only one of them is safe to ship against."
+          >
+            <div className="panel-body">
+              {models[0].directional && models[0].directional.n_wrong > 0 ? (
+                <>
+                  <p className="small" style={{ marginTop: 0 }}>
+                    Of {models[0].directional.n_wrong} wrong answers,{" "}
+                    <strong>{models[0].directional.safer}</strong> read the scene safer than it was
+                    and <strong>{models[0].directional.riskier}</strong> read it as more severe.
+                  </p>
+                  <div className="table-scroll">
+                    <table className="data">
+                      <thead>
+                        <tr>
+                          <th scope="col">Archetype</th>
+                          <th className="right" scope="col">
+                            wrong
+                          </th>
+                          <th className="right" scope="col">
+                            safer
+                          </th>
+                          <th className="right" scope="col">
+                            riskier
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {models[0].directional.by_archetype.map((d) => (
+                          <tr key={d.name}>
+                            <td>{d.name}</td>
+                            <td className="right num">{d.n}</td>
+                            <td className="right num">{d.safer}</td>
+                            <td className="right num">{d.riskier}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              ) : (
+                <p className="small muted" style={{ margin: 0 }}>
+                  No wrong answers to classify in this bundle.
+                </p>
+              )}
+            </div>
+          </Panel>
+
+          <Panel
+            index="09"
             title="What this run does not prove"
             meta="limits"
             footer="Reported so the numbers are read at the right size."
@@ -416,7 +700,7 @@ function Report({ data }: { data: RunBundle }) {
           </Panel>
         </div>
       )}
-    </main>
+    </div>
   );
 }
 
@@ -442,6 +726,10 @@ function ModelRow({ m }: { m: ModelResult }) {
             +{m.transport_failures} net
           </span>
         ) : null}
+      </td>
+      <td className="right num">{m.median_latency_ms ?? "—"}</td>
+      <td className="right num">
+        {m.cost_usd === null || m.cost_usd === undefined ? "—" : `$${m.cost_usd.toFixed(4)}`}
       </td>
     </tr>
   );

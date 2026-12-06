@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+title: "METER: a minimal-edit benchmark for reading dashboard values from pixels"
+message: "If you score a model on this pack or publish a number from it, cite it as below."
+type: dataset
+authors:
+  - name: "METER contributors"
+version: 1.0
+date-released: 2026-12-05
+license: MIT
+abstract: >-
+  Synthetic control-room dashboards with oracle-verified answers, minimal-edit
+  couples, whole-scene render variants and abstention units of two. Code is MIT;
+  images and generated data are CC BY 4.0.

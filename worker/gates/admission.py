@@ -6,6 +6,7 @@ discriminates. Answer balance is enforced at batch level.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from typing import Any
@@ -15,6 +16,17 @@ from worker.tasks.compile import Task
 MIN_GLYPH_PX = 10
 MIN_CONTRAST = 3.0
 MIN_CONTRAST_PRIMARY = 4.5
+
+# A degraded render is judged at the floor its shipped pixels can meet: a 55%
+# downscale turns the smallest 10px label into 5.5px on the canvas the model
+# receives, and a q42 JPEG eats contrast. The floor is declared here, so the
+# pack never claims 10px text in an image that does not have it. Every clean
+# item still has to meet the clean floor, and the oracle still has to read the
+# degraded item or G2/G3 reject it.
+DEGRADED_GLYPH_PX = 6
+DEGRADED_CONTRAST = 1.8
+DEGRADED_CONTRAST_PRIMARY = 2.5
+SCALE_NUMERAL = re.compile(r"\d+(?:\.\d+)?")
 
 GATES = [
     ("G1", "Legibility"),
@@ -79,6 +91,10 @@ def _inside(rect: list[float], panel: list[float], margin: float = 2.0) -> bool:
 def check_legibility(manifest: dict[str, Any], task: Task) -> GateResult:
     panels = TARGET_PANELS.get(task.archetype, [TARGET_PANEL[task.archetype]])
     rects = {p: manifest["panels"][p] for p in panels}
+    degraded = bool(manifest.get("degraded"))
+    floor_px = DEGRADED_GLYPH_PX if degraded else MIN_GLYPH_PX
+    floor_contrast = DEGRADED_CONTRAST if degraded else MIN_CONTRAST
+    floor_primary = DEGRADED_CONTRAST_PRIMARY if degraded else MIN_CONTRAST_PRIMARY
     bad = []
     for el in manifest["elements"]:
         if el["kind"] != "text" or not el.get("text", "").strip():
@@ -88,23 +104,45 @@ def check_legibility(manifest: dict[str, Any], task: Task) -> GateResult:
             continue
         if not el.get("panel"):
             # header chrome: legible but not inside a panel by design
-            if el["font_px"] < MIN_GLYPH_PX or el["contrast"] < MIN_CONTRAST:
+            if el["font_px"] < floor_px or el["contrast"] < floor_contrast:
                 bad.append(f"{el['text']!r} chrome {el['font_px']}px contrast {el['contrast']}")
             continue
-        if el["font_px"] < MIN_GLYPH_PX:
+        if el["font_px"] < floor_px:
             bad.append(f"{el['text']!r} at {el['font_px']}px")
-        if el["contrast"] < MIN_CONTRAST:
+        if el["contrast"] < floor_contrast:
             bad.append(f"{el['text']!r} contrast {el['contrast']}")
     primary = [e for e in manifest["elements"] if e.get("panel") in rects and e["kind"] == "text"]
     for el in primary:
-        if el["contrast"] < MIN_CONTRAST_PRIMARY and el["font_px"] >= 11:
+        if el["contrast"] < floor_primary and el["font_px"] >= 11:
             bad.append(f"{el['text']!r} primary contrast {el['contrast']}")
     if bad:
         return GateResult("G1", "Legibility", False, "; ".join(bad[:3]))
-    return GateResult("G1", "Legibility", True, "all labels within panel, >=10px, contrast >=3.0")
+    floor = f">={floor_px}px, contrast >={floor_contrast}"
+    if degraded:
+        floor += f" (degraded floor: {manifest['degraded']})"
+    return GateResult("G1", "Legibility", True, f"all labels within panel, {floor}")
 
 
 def check_sufficiency(manifest: dict[str, Any], task: Task, oracle_error: str | None) -> GateResult:
+    if task.split == "annotation-off":
+        # The variant only means something if the scale is really gone: a panel
+        # that still prints tick values can be answered by reading them. Panel
+        # titles are allowed to carry digits ("LINES 1-6"); scale numerals are not.
+        leaked = [
+            e
+            for e in manifest.get("elements", [])
+            if e.get("kind") == "text"
+            and e.get("panel") in ("bars", "line", "gauge")
+            and SCALE_NUMERAL.fullmatch(str(e.get("text", "")).strip())
+        ]
+        if leaked:
+            return GateResult(
+                "G2", "Evidence sufficiency", False,
+                f"numeric label still drawn: {leaked[0]['text']!r}",
+            )
+        if manifest.get("annotated", True):
+            return GateResult("G2", "Evidence sufficiency", False, "manifest says annotations were left on")
+        return GateResult("G2", "Evidence sufficiency", True, "no numeric scale on the dashboard")
     panels = TARGET_PANELS.get(task.archetype, [TARGET_PANEL[task.archetype]])
     panel = panels[0]
     rect = manifest["panels"][panel]
@@ -240,6 +278,19 @@ def first_failure(results: list[GateResult]) -> GateResult | None:
     return next((r for r in results if not r.passed), None)
 
 
+def answer_cap(items: list[Task], max_share: float = 0.45) -> int:
+    """How many items may share one answer before the split is a constant guess.
+
+    A 45% cap is unreachable for an archetype whose answers are 50/50: dropping
+    units from a balanced set keeps it balanced, so the old cap shrank the
+    archetype to the two-item floor. Threshold shipped 4 of 136 items that way.
+    The cap therefore never asks for a better split than an even one.
+    """
+    distinct = len({t.answer for t in items}) or 1
+    even = -(-len(items) // distinct)
+    return max(2, int(len(items) * max_share), even)
+
+
 def balance_shipped(
     tasks: list[Task], max_share: float = 0.45
 ) -> tuple[set[str], list[dict[str, Any]]]:
@@ -265,7 +316,7 @@ def balance_shipped(
         changed = False
         for arch in sorted(by_arch):
             items = by_arch[arch]
-            cap = max(2, int(len(items) * max_share))
+            cap = answer_cap(items, max_share)
             counts = Counter(t.answer for t in items)
             over = [(a, n) for a, n in counts.items() if n > cap]
             if not over:
@@ -311,7 +362,7 @@ def balance(tasks: list[Task], max_share: float = 0.45) -> tuple[list[Task], lis
             keep.extend(items)
             continue
         counts = Counter(t.answer for t in items)
-        cap = max(2, int(len(items) * max_share))
+        cap = answer_cap(items, max_share)
         seen: Counter[str] = Counter()
         for t in sorted(items, key=lambda t: t.id):
             if seen[t.answer] >= cap and counts[t.answer] > cap:
