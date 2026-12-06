@@ -8,6 +8,7 @@ from __future__ import annotations
 import io
 import json
 import urllib.error
+from pathlib import Path
 
 import pytest
 
@@ -28,6 +29,45 @@ class FakeClock:
 
 def ledger(tmp_path, clock):
     return providers.Ledger(tmp_path / "ledger.json", clock=clock)
+
+
+def test_the_token_day_binds_before_the_request_day(tmp_path) -> None:
+    """Groq's free tier allows 200k tokens/day, ~100 dashboard images, against
+    1000 requests: pacing on requests alone spends the day in the first hour."""
+    clock = FakeClock()
+    book = ledger(tmp_path, clock)
+    lim = providers.Limiter(
+        "groq:qwen",
+        providers.Limits(rpm=30, tpm=8_000, rpd=1_000, tpd=200_000),
+        book,
+        clock=clock,
+        sleep=clock.sleep,
+    )
+    lim.acquire(est_tokens=2_000)
+    book.add("groq:qwen", 199_000, 500, None)
+    with pytest.raises(providers.BudgetExceeded) as caught:
+        lim.acquire(est_tokens=2_000)
+    assert "token budget" in str(caught.value)
+
+
+def test_the_limiter_learns_the_token_window_and_parks_until_it_resets(tmp_path) -> None:
+    clock = FakeClock()
+    lim = providers.Limiter(
+        "groq:qwen", providers.Limits(rpm=30, rpd=1_000), ledger(tmp_path, clock),
+        clock=clock, sleep=clock.sleep,
+    )
+    lim.observe(
+        {
+            "x-ratelimit-limit-requests": "1000",
+            "x-ratelimit-limit-tokens": "8000",
+            "x-ratelimit-remaining-tokens": "0",
+            "x-ratelimit-reset-tokens": "12s",
+        }
+    )
+    assert lim.limits.tpm == 8_000
+    before = clock.now
+    lim.acquire(est_tokens=10)
+    assert clock.now - before >= 12
 
 
 def test_ledger_counts_a_day_and_resets_on_the_next(tmp_path) -> None:
@@ -172,6 +212,77 @@ def test_a_rate_limited_call_waits_and_stays_on_the_same_endpoint(tmp_path, monk
     assert lim.key == "gemini:m"
 
 
+def test_every_provider_gets_the_temperature_field_it_reads(tmp_path, monkeypatch) -> None:
+    """Regression: a Gemini-only field was written for every provider, so a
+    Groq call died with KeyError: 'generationConfig' before it left the process."""
+    seen: dict[str, dict] = {}
+
+    def fake_request(url, payload, headers, timeout):
+        seen["payload"] = payload
+        if "generationConfig" in payload:
+            return (
+                {"candidates": [{"content": {"parts": [{"text": "ok"}]}}], "usageMetadata": {}},
+                {},
+            )
+        if url.endswith("/v1/messages"):
+            return ({"content": [{"type": "text", "text": "ok"}]}, {})
+        return ({"choices": [{"message": {"content": "ok"}}], "usage": {}}, {})
+
+    monkeypatch.setattr(providers, "_request", fake_request)
+    clock = FakeClock()
+    for provider, model, in (("groq", "qwen-x"), ("anthropic", "claude-x")):
+        lim = providers.Limiter(
+            f"{provider}:{model}", None, ledger(tmp_path, clock), clock=clock, sleep=clock.sleep
+        )
+        result = providers.chat(
+            providers.resolve(provider, model), "k", "prompt", None, limiter=lim, temperature=0.7
+        )
+        assert result.text == "ok"
+        assert seen["payload"]["temperature"] == 0.7
+        assert "generationConfig" not in seen["payload"]
+
+    lim = providers.Limiter("gemini:m", None, ledger(tmp_path, clock), clock=clock, sleep=clock.sleep)
+    providers.chat(providers.resolve("gemini", "m"), "k", "prompt", None, limiter=lim, temperature=0.7)
+    assert seen["payload"]["generationConfig"]["temperature"] == 0.7
+    assert "temperature" not in seen["payload"]
+
+
+def test_a_second_invocation_adds_its_model_instead_of_replacing_the_first() -> None:
+    """A free tier finishes a pack over several days: day 2 must not erase day 1."""
+    day1 = {
+        "provider": "gemini",
+        "model": "m1",
+        "n": 78,
+        "accuracy": 0.7,
+        "prompt_version": run.PROMPT_VERSION,
+    }
+    failed = {
+        "provider": "groq",
+        "model": "gone",
+        "n": 0,
+        "accuracy": 0.0,
+        "prompt_version": run.PROMPT_VERSION,
+    }
+    stale = {"provider": "gemini", "model": "old", "n": 40, "prompt_version": "v1"}
+    merged = run.merge_model_rows([day1, failed, stale])
+    assert set(merged) == {"gemini:m1"}, "a failed or stale row was kept"
+
+    day2 = {
+        "provider": "groq",
+        "model": "m2",
+        "n": 300,
+        "accuracy": 0.6,
+        "prompt_version": run.PROMPT_VERSION,
+    }
+    merged[run.row_key(day2)] = day2
+    assert sorted(merged) == ["gemini:m1", "groq:m2"]
+
+    redo = dict(day1, n=117, accuracy=0.72)
+    merged[run.row_key(redo)] = redo
+    assert merged["gemini:m1"]["n"] == 117, "a rerun did not replace its own row"
+    assert len(merged) == 2
+
+
 def test_costs_are_null_until_the_caller_declares_a_price() -> None:
     assert providers.Prices().cost(1000, 1000) is None
     assert providers.Prices(3.0, 15.0).cost(1_000_000, 0) == 3.0
@@ -251,3 +362,78 @@ def test_trace_lines_are_json_and_append(tmp_path) -> None:
     lines = [json.loads(line) for line in path.read_text().splitlines()]
     assert [l["task_id"] for l in lines] == ["8000", "8001"]
     assert trace is providers
+
+
+def test_the_sealed_arm_reads_the_holdout_and_keeps_the_public_gate(monkeypatch) -> None:
+    """Regression: the holdout was never scored because the harness only read the public pack.
+
+    A sealed run must read ``worker/holdout/index.json``, point each item at its
+    held-out image, and record its rows beside the public ones — the public
+    headline and shipping gate describe the public pack only.
+    """
+    bundle = json.loads((run.PUBLIC / "data" / "run.json").read_text())
+    tasks = run.sealed_tasks(bundle)
+
+    assert len(tasks) == 267
+    public_ids = {t["id"] for t in bundle["tasks"]}
+    assert not (set(t["id"] for t in tasks) & public_ids)
+    for task in tasks:
+        image = Path(task["image"])
+        assert image.is_absolute() and image.exists(), task["id"]
+        assert image.parent.name == "holdout"
+        assert task["answer_type"] in {"number", "string", "abstain"}
+        assert task["capability"] != "unknown"
+
+    # The public gate is written by the public run; a sealed row lands elsewhere.
+    assert run.result_path("pk1-x", providers.resolve("gemini", "m"), suffix="__sealed").name.endswith(
+        "__v4__sealed.json"
+    )
+    assert run.latest_result  # the suffix is threaded through the resume lookup
+
+
+def test_every_published_task_resolves_to_a_readable_image() -> None:
+    """Regression: a public task carries ``/runs/...``, a site path.
+
+    Read as an absolute filesystem path it does not exist, so the call went out
+    text-only while the row was still labelled ``image``; the Groq arm published
+    n=81 at 0.247 that way. Every task's image must resolve to real bytes.
+    """
+    bundle = json.loads((run.PUBLIC / "data" / "run.json").read_text())
+
+    missing = [
+        (t["id"], t["image"])
+        for t in bundle["tasks"]
+        if not run.image_path(t).exists()
+    ]
+    assert not missing, missing[:5]
+
+    sample = run.image_path(bundle["tasks"][0])
+    assert sample.is_relative_to(run.PUBLIC), sample
+    assert sample.read_bytes()[:4] == b"\x89PNG", sample
+
+
+def test_a_429_waits_for_the_token_window_not_the_requests_window(tmp_path) -> None:
+    """Groq answers a vision 429 with a four-minute requests reset beside a
+    twenty-second tokens reset; the token window is the one that ran out."""
+    clock = FakeClock()
+    lim = providers.Limiter(
+        "groq:qwen", providers.Limits(rpm=30), ledger(tmp_path, clock),
+        clock=clock, sleep=clock.sleep,
+    )
+    body = (
+        '{"error":{"message":"Rate limit reached for model `m` on input tokens per '
+        'minute (ITPM): Limit 7000, Used 6984, Requested 2181. Please try again in '
+        '18.557142857s. Need more tokens","type":"tokens"}}'
+    )
+    headers = {
+        "x-ratelimit-reset-requests": "4m19.2s",
+        "x-ratelimit-reset-tokens": "18.5s",
+    }
+    waited = lim.park(headers, body)
+    assert 18.0 <= waited <= 19.0, waited
+
+    bare = providers.Limiter(
+        "groq:qwen", providers.Limits(rpm=30), ledger(tmp_path, clock),
+        clock=clock, sleep=clock.sleep,
+    )
+    assert bare.park(headers, "") == 18.5

@@ -1187,7 +1187,15 @@ select.control {
   }
 
   .task-row .tq {
-    -webkit-line-clamp: 3;
+    /* A question cut to "More CRIT than WARN alarms? Co" cannot be answered:
+       the stacked phone row has room, so show it whole. */
+    display: block;
+    overflow: visible;
+  }
+
+  /* A nowrap header wider than its column is a clipped word, not a table rule. */
+  table.data th {
+    white-space: normal;
   }
 
   .gallery {
@@ -1348,6 +1356,8 @@ select.control {
   overflow-x: auto;
   font-family: var(--mono);
   font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .audit-grade {

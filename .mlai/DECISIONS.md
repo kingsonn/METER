@@ -16,6 +16,10 @@ validity (the recorded accuracy recomputes from the answers) from the floor (a u
 0.70 / 0.20 and the boundary), so a blocked bundle can stay green without the floor moving.
 Twins are excluded from the headline and from every per-archetype and per-split rate: a couple is
 measured by its flip rate, and counting both halves made accuracy depend on twin sampling.
+An evaluation with no model results is blocked, not passed: `validity_gate` returns a reason for
+an empty result list, so a pack nobody has read cannot report "may ship" (it used to return no
+reasons at all). `tests/test_bundle_invariants.py:test_a_pack_with_no_evaluation_is_blocked_not_shipped`
+pins it; the three tests that read recorded eval numbers skip until step 7 fills `run.eval`.
 
 ## Pack id names the generator, so edit-then-no-rebuild fails the suite
 `run.pack.id` (`worker/pack.py`) hashes the generator sources, seed, spec count and gate
@@ -40,6 +44,16 @@ Reason: a hash mod 100 over the run-08 block gave 23.5% variant where the table 
 per-archetype counts from 74 to 208 against a declared 104. A stratified walk puts each archetype
 within a few items of its declared share on every build (measured: 136 bar_read, 145 gauge_zone,
 136 threshold, 101-142 for the rest, 3.7 items a scene, 39.7% compositional at 480 specs).
+The table is currently 0.13 field-conditions / 0.10 annotation-off / 0.08 layout-shift /
+0.04 axis-shift (35 scenes of 100): after the swapped-layout fix restored the layout-shift
+questions, the 480-spec build admits 2,502 items with 809 variant (32.3%), inside the 27-33%
+band `test_the_shipped_bundle_carries_the_declared_mix` enforces.
+
+## A published pair carries both halves, so the twin budget is a share of the pack
+`twins / bases` is 1.0 by construction — `pair_role` is published only when the partner survived,
+so every pair contributes one base task and one twin task. The shipped-bundle test therefore
+asserts `twins == bases == len(run.pairs)` and `0.20 <= twins / items <= 0.45`; an earlier
+`twins / bases <= 0.45` could never pass once any pair existed.
 
 ## A degraded render is judged at the floor its pixels can meet
 G1 uses the clean floor (10px, contrast 3.0/4.5) for every in-distribution item and the declared

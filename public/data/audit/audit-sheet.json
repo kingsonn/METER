@@ -1,0 +1,186 @@
+{
+ "instructions": "Two judges answer independently from the image only. Fill both columns before opening the key.",
+ "grading": "python3 -m worker.cli audit-grade --sheet public/data/audit/audit-sheet.csv",
+ "items": [
+  {
+   "id": "8252-absent",
+   "question": "Are there more CRIT alarms than WARN alarms listed in the alarm table?",
+   "image": "/runs/run-08/8252-absent.png",
+   "archetype": "abstain"
+  },
+  {
+   "id": "8330-alarms",
+   "question": "Count the CRIT rows in the alarm table.",
+   "image": "/runs/run-08/8330.png",
+   "archetype": "alarm_count"
+  },
+  {
+   "id": "8281-compose2",
+   "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+   "image": "/runs/run-08/8281.png",
+   "archetype": "alarm_gated_lights"
+  },
+  {
+   "id": "8188-compose1",
+   "question": "Count the pump bars whose value exceeds the FLOW-A peak.",
+   "image": "/runs/run-08/8188.png",
+   "archetype": "bar_above_peak"
+  },
+  {
+   "id": "8198-rank",
+   "question": "Which pump shows the highest throughput?",
+   "image": "/runs/run-08/8198.png",
+   "archetype": "bar_rank"
+  },
+  {
+   "id": "8100-bar",
+   "question": "On the bar chart, what throughput does PUMP-E show? Nearest 5.",
+   "image": "/runs/run-08/8100.png",
+   "archetype": "bar_read"
+  },
+  {
+   "id": "8048-compose3",
+   "question": "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+   "image": "/runs/run-08/8048.png",
+   "archetype": "gauge_gated_rank"
+  },
+  {
+   "id": "8061-gauge",
+   "question": "Is the header pressure gauge nominal, warning or critical?",
+   "image": "/runs/run-08/8061.png",
+   "archetype": "gauge_zone"
+  },
+  {
+   "id": "8200-lights",
+   "question": "Count the lit indicator lamps. How many are on?",
+   "image": "/runs/run-08/8200.png",
+   "archetype": "light_count"
+  },
+  {
+   "id": "8447-peak",
+   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "image": "/runs/run-08/8447.png",
+   "archetype": "line_peak"
+  },
+  {
+   "id": "8267-compose2",
+   "question": "Take the series with the taller peak and read it, nearest 5.",
+   "image": "/runs/run-08/8267.png",
+   "archetype": "series_higher_peak"
+  },
+  {
+   "id": "8307-thresh",
+   "question": "Does the FLOW-A series rise above the threshold line? Answer above or below.",
+   "image": "/runs/run-08/8307.png",
+   "archetype": "threshold"
+  },
+  {
+   "id": "8245-absent",
+   "question": "Are there more CRIT alarms than WARN alarms listed in the alarm table?",
+   "image": "/runs/run-08/8245-absent.png",
+   "archetype": "abstain"
+  },
+  {
+   "id": "8168-alarms",
+   "question": "Count the CRIT rows in the alarm table.",
+   "image": "/runs/run-08/8168.png",
+   "archetype": "alarm_count"
+  },
+  {
+   "id": "8286-compose2",
+   "question": "If there are more CRIT alarms than WARN alarms, how many indicator lamps are lit? Otherwise, how many are dark?",
+   "image": "/runs/run-08/8286.png",
+   "archetype": "alarm_gated_lights"
+  },
+  {
+   "id": "8148-compose2",
+   "question": "Count the pump bars whose value exceeds the FLOW-A peak.",
+   "image": "/runs/run-08/8148.png",
+   "archetype": "bar_above_peak"
+  },
+  {
+   "id": "8257-rank",
+   "question": "Rank by throughput: which pump is highest?",
+   "image": "/runs/run-08/8257.png",
+   "archetype": "bar_rank"
+  },
+  {
+   "id": "8082-bar",
+   "question": "What value does PUMP-F read on the throughput chart? Answer to the nearest 5.",
+   "image": "/runs/run-08/8082.png",
+   "archetype": "bar_read"
+  },
+  {
+   "id": "8458-compose1",
+   "question": "If the header pressure gauge is in the critical zone, name the pump with the highest throughput; otherwise name the pump with the lowest.",
+   "image": "/runs/run-08/8458.png",
+   "archetype": "gauge_gated_rank"
+  },
+  {
+   "id": "8336-gauge",
+   "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
+   "image": "/runs/run-08/8336.png",
+   "archetype": "gauge_zone"
+  },
+  {
+   "id": "8167-lights",
+   "question": "How many of the six indicator lights are lit?",
+   "image": "/runs/run-08/8167.png",
+   "archetype": "light_count"
+  },
+  {
+   "id": "8461-peak",
+   "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+   "image": "/runs/run-08/8461.png",
+   "archetype": "line_peak"
+  },
+  {
+   "id": "8161-compose3",
+   "question": "Take the series with the taller peak and read it, nearest 5.",
+   "image": "/runs/run-08/8161.png",
+   "archetype": "series_higher_peak"
+  },
+  {
+   "id": "8296-thresh",
+   "question": "Is the FLOW-A peak above the red threshold line? Answer above or below.",
+   "image": "/runs/run-08/8296.png",
+   "archetype": "threshold"
+  },
+  {
+   "id": "8090-absent",
+   "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+   "image": "/runs/run-08/8090-absent.png",
+   "archetype": "abstain"
+  },
+  {
+   "id": "8316-alarms",
+   "question": "How many CRIT alarms are listed in the alarm table?",
+   "image": "/runs/run-08/8316.png",
+   "archetype": "alarm_count"
+  },
+  {
+   "id": "8036-compose3",
+   "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+   "image": "/runs/run-08/8036.png",
+   "archetype": "alarm_gated_lights"
+  },
+  {
+   "id": "8128-compose2",
+   "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+   "image": "/runs/run-08/8128.png",
+   "archetype": "bar_above_peak"
+  },
+  {
+   "id": "8138-rank",
+   "question": "Which pump shows the highest throughput?",
+   "image": "/runs/run-08/8138.png",
+   "archetype": "bar_rank"
+  },
+  {
+   "id": "8107-bar",
+   "question": "Read the throughput bar for PUMP-F. Give the value to the nearest 5.",
+   "image": "/runs/run-08/8107.png",
+   "archetype": "bar_read"
+  }
+ ]
+}

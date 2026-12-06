@@ -19,8 +19,9 @@ language priors. This pack targets console reading and records why every item is
 
 ```bash
 make bench MODEL=gemma-4-26b-a4b-it PROVIDER=gemini
-make bench MODEL=qwen/qwen3-vl-32b-instruct PROVIDER=groq -- ARGS="--samples 1"
+make bench MODEL=qwen/qwen3.8-27b PROVIDER=groq -- ARGS="--samples 1"
 make bench MODEL=llava-1.6 PROVIDER=vllm BASE_URL=http://127.0.0.1:8000/v1 ARGS="--samples 1"
+make bench MODEL=gemini-3.1-flash-lite PROVIDER=gemini ARGS="--sample 9 --samples 1 --baseline --dry-run"
 ```
 
 Providers: `gemini` (native), any OpenAI-compatible server (`openai`, `groq`, `openrouter`,
@@ -31,6 +32,13 @@ One run = one endpoint. When the provider rate-limits, the run waits for the sta
 continues; it never falls back to another provider, because the score would then describe an
 endpoint nobody named. Spend is booked in `worker/.cache/eval/ledger.json` per UTC day, so two
 runs on one day share one quota.
+
+On a free tier, size the run to the quota before spending it: `--dry-run` prints the calls it
+needs, the quota already used today and the minutes at the declared requests-per-minute. `--sample N`
+walks each archetype evenly rather than taking its head, and `--baseline` scores the same tasks with
+no image (the ceiling check). A day's slice is written into the report and the next invocation adds
+its own rows, so a pack can be finished over several days; `--resume` reuses every call already on
+disk instead of paying for it twice.
 
 - results: `evals/results/<pack-id>__<endpoint>__<prompt>.json`, one file per run, never overwritten
 - trace: `evals/traces/<pack-id>__<endpoint>__<prompt>.jsonl`, one line per call with tokens,
@@ -50,7 +58,7 @@ make pack                                                          # dist/meter-
 `make pack` writes `dist/meter-1.0.tar.zst`, `dist/manifest.json` and `DATASET_CARD.md`, and
 `make check` builds twice to prove the manifest is reproducible. The archive is `dist/meter-1.0.tar.gz`
 where `zstd` is not on PATH; the manifest records which format it wrote. It never contains
-`worker/holdout` (the sealed 270 items) or `data/audit` (the answer key).
+`worker/holdout` (the sealed 267 items) or `data/audit` (the answer key).
 
 ## How the pieces fit
 

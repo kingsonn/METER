@@ -43,6 +43,23 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+EVAL_CASES = ROOT / "evals" / "meter-eval.jsonl"
+
+
+def stale_inputs(bundle: dict[str, Any], path: Path = EVAL_CASES) -> list[str]:
+    """The shipped case list must be a view of this bundle, case for case."""
+    if not path.exists():
+        return [f"{path.name} is missing; run python3 scripts/export_eval.py"]
+    ids = [json.loads(line)["id"] for line in path.read_text().splitlines() if line.strip()]
+    published = [t["id"] for t in bundle["tasks"]]
+    if ids != published:
+        return [
+            f"{path.name} carries {len(ids)} cases, this pack publishes "
+            f"{len(published)}; run python3 scripts/export_eval.py"
+        ]
+    return []
+
+
 def entries(bundle: dict[str, Any]) -> list[Path]:
     """Every file the archive carries, sorted."""
     paths: list[Path] = []
@@ -154,6 +171,9 @@ Code MIT (`LICENSE`). Images and generated data CC BY 4.0: cite this pack.
 def build(out_dir: Path, version: str = "1.0") -> dict[str, Any]:
     bundle = json.loads(BUNDLE.read_text())
     run = bundle["run"]
+    stale = stale_inputs(bundle)
+    if stale:
+        raise SystemExit("; ".join(stale))
     out_dir.mkdir(parents=True, exist_ok=True)
     files = entries(bundle)
     for path in files:

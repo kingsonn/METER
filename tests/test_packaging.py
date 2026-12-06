@@ -68,3 +68,20 @@ def test_the_card_reports_the_pack_and_its_gate() -> None:
     assert bundle["run"]["pack"]["id"] in card
     assert "Sealed holdout" in card
     assert "make bench MODEL=" in card
+
+
+def test_a_stale_case_list_stops_the_build(tmp_path: Path) -> None:
+    packager = load_packager()
+    bundle = json.loads((ROOT / "public/data/run.json").read_text())
+    good = (ROOT / "evals/meter-eval.jsonl").read_text().splitlines()
+    stale = tmp_path / "meter-eval.jsonl"
+    stale.write_text("\n".join(good[:-1]) + "\n")
+    problems = packager.stale_inputs(bundle, stale)
+    assert problems and "export_eval" in problems[0]
+    assert packager.stale_inputs(bundle, tmp_path / "absent.jsonl")
+
+
+def test_the_shipped_case_list_is_accepted() -> None:
+    packager = load_packager()
+    bundle = json.loads((ROOT / "public/data/run.json").read_text())
+    assert packager.stale_inputs(bundle) == []

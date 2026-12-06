@@ -323,6 +323,7 @@ export type RunBundle = {
       samples?: number;
       temperature?: number;
       models: ModelResult[];
+      baselines?: ModelResult[];
       limits: string[];
       baseline_note?: string;
     } | null;

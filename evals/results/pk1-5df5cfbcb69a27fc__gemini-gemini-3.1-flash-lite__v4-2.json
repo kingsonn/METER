@@ -1,0 +1,2105 @@
+{
+ "pack_id": "pk1-5df5cfbcb69a27fc",
+ "provider": "gemini",
+ "model": "gemini-3.1-flash-lite",
+ "base_url": "https://generativelanguage.googleapis.com",
+ "mode": "image",
+ "prompt_version": "v4",
+ "sample_n": 117,
+ "evaluated_at": "2026-12-06T01:32:50Z",
+ "result": {
+  "model": "gemini-3.1-flash-lite",
+  "label": "gemini-3.1-flash-lite",
+  "provider": "gemini",
+  "prompt_version": "v4",
+  "base_url": "https://generativelanguage.googleapis.com",
+  "mode": "image",
+  "n": 83,
+  "attempted": 83,
+  "skipped": 0,
+  "samples": 1,
+  "n_scenes": 69,
+  "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+  "correct": 61,
+  "accuracy": 0.735,
+  "pass1": 0.735,
+  "maj3_accuracy": 0.735,
+  "unstable_items": 0,
+  "unstable_rate": 0.0,
+  "ci_low": 0.642,
+  "ci_high": 0.821,
+  "parse_failures": 0,
+  "truncated_answers": 0,
+  "narrated_answers": 0,
+  "transport_failures": 0,
+  "median_latency_ms": 1396,
+  "tokens_in": 143017,
+  "tokens_out": 781,
+  "cost_usd": null,
+  "false_abstain": 0,
+  "answerable_n": 74,
+  "by_capability": [
+   {
+    "name": "abstention",
+    "n": 9,
+    "scenes": 9,
+    "correct": 6,
+    "accuracy": 0.667,
+    "ci_low": 0.333,
+    "ci_high": 1.0
+   },
+   {
+    "name": "chart extraction",
+    "n": 4,
+    "scenes": 4,
+    "correct": 2,
+    "accuracy": 0.5,
+    "ci_low": 0.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "comparison",
+    "n": 5,
+    "scenes": 5,
+    "correct": 5,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "compositional",
+    "n": 29,
+    "scenes": 29,
+    "correct": 17,
+    "accuracy": 0.586,
+    "ci_low": 0.379,
+    "ci_high": 0.759
+   },
+   {
+    "name": "counting",
+    "n": 14,
+    "scenes": 13,
+    "correct": 13,
+    "accuracy": 0.929,
+    "ci_low": 0.812,
+    "ci_high": 1.0
+   },
+   {
+    "name": "direct read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 6,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "threshold judgement",
+    "n": 9,
+    "scenes": 9,
+    "correct": 8,
+    "accuracy": 0.889,
+    "ci_low": 0.667,
+    "ci_high": 1.0
+   },
+   {
+    "name": "zone classification",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   }
+  ],
+  "by_archetype": [
+   {
+    "name": "abstain",
+    "n": 9,
+    "scenes": 9,
+    "correct": 6,
+    "accuracy": 0.667,
+    "ci_low": 0.333,
+    "ci_high": 1.0
+   },
+   {
+    "name": "alarm_count",
+    "n": 6,
+    "scenes": 6,
+    "correct": 6,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "alarm_gated_lights",
+    "n": 6,
+    "scenes": 6,
+    "correct": 2,
+    "accuracy": 0.333,
+    "ci_low": 0.0,
+    "ci_high": 0.667
+   },
+   {
+    "name": "bar_above_peak",
+    "n": 9,
+    "scenes": 9,
+    "correct": 5,
+    "accuracy": 0.556,
+    "ci_low": 0.222,
+    "ci_high": 0.889
+   },
+   {
+    "name": "bar_rank",
+    "n": 5,
+    "scenes": 5,
+    "correct": 5,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "bar_read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 6,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "gauge_gated_rank",
+    "n": 7,
+    "scenes": 7,
+    "correct": 6,
+    "accuracy": 0.857,
+    "ci_low": 0.571,
+    "ci_high": 1.0
+   },
+   {
+    "name": "gauge_zone",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   },
+   {
+    "name": "light_count",
+    "n": 8,
+    "scenes": 8,
+    "correct": 7,
+    "accuracy": 0.875,
+    "ci_low": 0.625,
+    "ci_high": 1.0
+   },
+   {
+    "name": "line_peak",
+    "n": 4,
+    "scenes": 4,
+    "correct": 2,
+    "accuracy": 0.5,
+    "ci_low": 0.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "series_higher_peak",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   },
+   {
+    "name": "threshold",
+    "n": 9,
+    "scenes": 9,
+    "correct": 8,
+    "accuracy": 0.889,
+    "ci_low": 0.667,
+    "ci_high": 1.0
+   }
+  ],
+  "by_split": [
+   {
+    "name": "annotation-off",
+    "n": 8,
+    "scenes": 6,
+    "correct": 5,
+    "accuracy": 0.625,
+    "ci_low": 0.333,
+    "ci_high": 0.875
+   },
+   {
+    "name": "axis-shift",
+    "n": 11,
+    "scenes": 5,
+    "correct": 8,
+    "accuracy": 0.727,
+    "ci_low": 0.556,
+    "ci_high": 0.889
+   },
+   {
+    "name": "field-conditions",
+    "n": 8,
+    "scenes": 6,
+    "correct": 6,
+    "accuracy": 0.75,
+    "ci_low": 0.333,
+    "ci_high": 1.0
+   },
+   {
+    "name": "in-distribution",
+    "n": 56,
+    "scenes": 52,
+    "correct": 42,
+    "accuracy": 0.75,
+    "ci_low": 0.632,
+    "ci_high": 0.857
+   }
+  ],
+  "directional": {
+   "n_wrong": 14,
+   "safer": 8,
+   "riskier": 6,
+   "by_archetype": [
+    {
+     "name": "alarm_gated_lights",
+     "safer": 4,
+     "riskier": 0,
+     "n": 4
+    },
+    {
+     "name": "bar_above_peak",
+     "safer": 2,
+     "riskier": 2,
+     "n": 4
+    },
+    {
+     "name": "light_count",
+     "safer": 1,
+     "riskier": 0,
+     "n": 1
+    },
+    {
+     "name": "line_peak",
+     "safer": 1,
+     "riskier": 1,
+     "n": 2
+    },
+    {
+     "name": "series_higher_peak",
+     "safer": 0,
+     "riskier": 3,
+     "n": 3
+    }
+   ],
+   "safer_rate": 0.571
+  },
+  "matrix": [
+   {
+    "capability": "abstention",
+    "n": 9,
+    "scenes": 9,
+    "correct": 6,
+    "accuracy": 0.667,
+    "ci_low": 0.333,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "chart extraction",
+    "n": 4,
+    "scenes": 4,
+    "correct": 2,
+    "accuracy": 0.5,
+    "ci_low": 0.0,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "comparison",
+    "n": 5,
+    "scenes": 5,
+    "correct": 5,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "compositional",
+    "n": 29,
+    "scenes": 29,
+    "correct": 17,
+    "accuracy": 0.586,
+    "ci_low": 0.379,
+    "ci_high": 0.759
+   },
+   {
+    "capability": "counting",
+    "n": 14,
+    "scenes": 13,
+    "correct": 13,
+    "accuracy": 0.929,
+    "ci_low": 0.812,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "direct read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 6,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "threshold judgement",
+    "n": 9,
+    "scenes": 9,
+    "correct": 8,
+    "accuracy": 0.889,
+    "ci_low": 0.667,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "zone classification",
+    "n": 7,
+    "scenes": 7,
+    "correct": 4,
+    "accuracy": 0.571,
+    "ci_low": 0.143,
+    "ci_high": 0.857
+   }
+  ],
+  "failures": [
+   {
+    "task_id": "8290-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "field-conditions",
+    "question": "Which pressure zone is the header pressure needle in: nominal, warning or critical?",
+    "expected": "undetermined",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8290-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8135-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "The CRIT-ACTIVE badge and the alarm table should report the same number of CRIT alarms. How many CRIT alarms are active right now?",
+    "expected": "undetermined",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8135-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8373-absent",
+    "archetype": "abstain",
+    "capability": "abstention",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Are there more CRIT alarms than WARN alarms listed in the alarm table?",
+    "expected": "undetermined",
+    "given": "no",
+    "raw": "{\"answer\": \"no\"}",
+    "image": "/runs/run-08/8373-absent.png",
+    "why": "gave a definite answer to an unanswerable item"
+   },
+   {
+    "task_id": "8108-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "axis-shift",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "2",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8108.png",
+    "why": "nearest number 4.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8142-compose3",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "field-conditions",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "1",
+    "given": "5",
+    "raw": "{\"answer\": \"5\"}",
+    "image": "/runs/run-08/8142.png",
+    "why": "nearest number 5.0 vs 1.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8126-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "More CRIT than WARN alarms? Count the lit lamps if so, otherwise count the dark lamps.",
+    "expected": "1",
+    "given": "5",
+    "raw": "{\"answer\": \"5\"}",
+    "image": "/runs/run-08/8126.png",
+    "why": "nearest number 5.0 vs 1.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8316-compose1",
+    "archetype": "alarm_gated_lights",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "If there are more CRIT alarms than WARN alarms, how many indicator lamps are lit? Otherwise, how many are dark?",
+    "expected": "2",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8316.png",
+    "why": "nearest number 4.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8062-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "axis-shift",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "0",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8062.png",
+    "why": "nearest number 1.0 vs 0.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8127-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "0",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8127.png",
+    "why": "nearest number 1.0 vs 0.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8173-compose3",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "2",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8173.png",
+    "why": "nearest number 1.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8272-compose1",
+    "archetype": "bar_above_peak",
+    "capability": "compositional",
+    "depth": 2,
+    "split": "in-distribution",
+    "question": "How many of the six pumps read above the peak of the FLOW-A trend?",
+    "expected": "2",
+    "given": "1",
+    "raw": "{\"answer\": \"1\"}",
+    "image": "/runs/run-08/8272.png",
+    "why": "nearest number 1.0 vs 2.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8438-compose3",
+    "archetype": "gauge_gated_rank",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Gauge critical? Then give the top pump by throughput. If not, give the bottom pump.",
+    "expected": "PUMP-B",
+    "given": "pump-e",
+    "raw": "{\"answer\": \"pump-e\"}",
+    "image": "/runs/run-08/8438.png",
+    "why": "label missing (PUMP-B)"
+   },
+   {
+    "task_id": "8465-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "annotation-off",
+    "question": "Is the header pressure gauge nominal, warning or critical?",
+    "expected": "critical",
+    "given": "warning",
+    "raw": "{\"answer\": \"warning\"}",
+    "image": "/runs/run-08/8465.png",
+    "why": "zone warning vs critical"
+   },
+   {
+    "task_id": "8042-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
+    "expected": "critical",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8042.png",
+    "why": "zone nominal vs critical"
+   },
+   {
+    "task_id": "8086-gauge",
+    "archetype": "gauge_zone",
+    "capability": "zone classification",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Which zone is the header pressure gauge in: nominal, warning or critical?",
+    "expected": "warning",
+    "given": "nominal",
+    "raw": "{\"answer\": \"nominal\"}",
+    "image": "/runs/run-08/8086.png",
+    "why": "zone nominal vs warning"
+   },
+   {
+    "task_id": "8121-lights",
+    "archetype": "light_count",
+    "capability": "counting",
+    "depth": 1,
+    "split": "axis-shift",
+    "question": "Count the lit indicator lamps. How many are on?",
+    "expected": "3",
+    "given": "4",
+    "raw": "{\"answer\": \"4\"}",
+    "image": "/runs/run-08/8121.png",
+    "why": "nearest number 4.0 vs 3.0 (tol 0.0)"
+   },
+   {
+    "task_id": "8162-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Read the highest point of the FLOW-A trend. Nearest 5.",
+    "expected": "90",
+    "given": "95",
+    "raw": "{\"answer\": \"95\"}",
+    "image": "/runs/run-08/8162.png",
+    "why": "nearest number 95.0 vs 90.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8466-peak",
+    "archetype": "line_peak",
+    "capability": "chart extraction",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "What is the peak value of the FLOW-A series, to the nearest 5?",
+    "expected": "465",
+    "given": "450",
+    "raw": "{\"answer\": \"450\"}",
+    "image": "/runs/run-08/8466.png",
+    "why": "nearest number 450.0 vs 465.0 (tol 12.4)"
+   },
+   {
+    "task_id": "8000-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "annotation-off",
+    "question": "Take the series with the taller peak and read it, nearest 5.",
+    "expected": "90",
+    "given": "80",
+    "raw": "{\"answer\": \"80\"}",
+    "image": "/runs/run-08/8000.png",
+    "why": "nearest number 80.0 vs 90.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8258-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "annotation-off",
+    "question": "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+    "expected": "85",
+    "given": "75",
+    "raw": "{\"answer\": \"75\"}",
+    "image": "/runs/run-08/8258.png",
+    "why": "nearest number 75.0 vs 85.0 (tol 4.0)"
+   },
+   {
+    "task_id": "8265-compose1",
+    "archetype": "series_higher_peak",
+    "capability": "compositional",
+    "depth": 3,
+    "split": "in-distribution",
+    "question": "Which of FLOW-A and FLOW-B reaches the higher peak? Give that peak to the nearest 5.",
+    "expected": "480",
+    "given": "450",
+    "raw": "{\"answer\": \"450\"}",
+    "image": "/runs/run-08/8265.png",
+    "why": "nearest number 450.0 vs 480.0 (tol 12.8)"
+   },
+   {
+    "task_id": "8171-thresh",
+    "archetype": "threshold",
+    "capability": "threshold judgement",
+    "depth": 1,
+    "split": "in-distribution",
+    "question": "Is the FLOW-A peak above the red threshold line? Answer above or below.",
+    "expected": "below",
+    "given": "above",
+    "raw": "{\"answer\": \"above\"}",
+    "image": "/runs/run-08/8171.png",
+    "why": "threshold above vs below"
+   }
+  ],
+  "cache": {
+   "samples_per_task": 1,
+   "legacy_single_sample_reused": 0,
+   "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only"
+  },
+  "pairs": {
+   "n": 9,
+   "scenes": 9,
+   "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+   "both_correct": 5,
+   "same_answer": 2,
+   "flipped": 7,
+   "flip_rate": 0.778,
+   "flip_ci_low": 0.444,
+   "flip_ci_high": 1.0,
+   "both_correct_rate": 0.556,
+   "both_correct_ci_low": 0.222,
+   "both_correct_ci_high": 0.889,
+   "invariance_rate": 0.222,
+   "metrics": {
+    "n": 9,
+    "exact_equality": 0.222,
+    "normalised_equality": 0.222,
+    "flip_rate": 0.778,
+    "conditional_flip": 1.0,
+    "prior_capture": 0.111,
+    "base_correct_n": 6
+   },
+   "note": "a couple is one base item and its edited twin; a model that reads the panel moves its answer, a model that recites a prior does not (see metrics.prior_capture)"
+  },
+  "abstain_quadrant": {
+   "both_correct": 5,
+   "false_answer": 2,
+   "blind_refusal": 1,
+   "both_wrong": 1,
+   "n": 9,
+   "unit_accuracy": 0.556,
+   "by_condition": {
+    "blank": {
+     "both_correct": 5,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 6,
+     "unit_accuracy": 0.833
+    },
+    "contradiction": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 1,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    }
+   },
+   "examples": [
+    {
+     "task_id": "8290-absent",
+     "kind": "both_wrong",
+     "given_absent": "nominal",
+     "given_restored": "nominal",
+     "expected_absent": "undetermined",
+     "expected_restored": "warning"
+    },
+    {
+     "task_id": "8135-absent",
+     "kind": "false_answer",
+     "given_absent": "4",
+     "given_restored": "2",
+     "expected_absent": "undetermined",
+     "expected_restored": "2"
+    },
+    {
+     "task_id": "8373-absent",
+     "kind": "false_answer",
+     "given_absent": "no",
+     "given_restored": "no",
+     "expected_absent": "undetermined",
+     "expected_restored": "no"
+    },
+    {
+     "task_id": "8452-absent",
+     "kind": "blind_refusal",
+     "given_absent": "cannot determine",
+     "given_restored": "no",
+     "expected_absent": "undetermined",
+     "expected_restored": "yes"
+    }
+   ],
+   "note": "One unit = the item with its evidence removed and the same item restored. A blind or always-refusing model scores as blind_refusal, never as correct."
+  },
+  "abstain": {
+   "n": 9,
+   "correct": 5,
+   "unit_accuracy": 0.556,
+   "refusal_rate": 0.667,
+   "blind_refusal": 1,
+   "false_answer": 2,
+   "by_condition": {
+    "blank": {
+     "both_correct": 5,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 6,
+     "unit_accuracy": 0.833
+    },
+    "contradiction": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 1,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 0,
+     "false_answer": 1,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    }
+   },
+   "note": "counts are abstention units (evidence removed + the same item restored), not items; refusal_rate alone is what an always-refusing model maximises"
+  },
+  "samples_by_task": {
+   "8000-absent": [
+    true
+   ],
+   "8108-absent": [
+    true
+   ],
+   "8290-absent": [
+    false
+   ],
+   "8052-absent": [
+    true
+   ],
+   "8135-absent": [
+    false
+   ],
+   "8208-absent": [
+    true
+   ],
+   "8296-absent": [
+    true
+   ],
+   "8373-absent": [
+    false
+   ],
+   "8452-absent": [
+    true
+   ],
+   "8000-absent-t": [
+    true
+   ],
+   "8108-absent-t": [
+    true
+   ],
+   "8052-absent-t": [
+    true
+   ],
+   "8290-absent-t": [
+    false
+   ],
+   "8208-absent-t": [
+    true
+   ],
+   "8296-absent-t": [
+    true
+   ],
+   "8373-absent-t": [
+    true
+   ],
+   "8135-absent-t": [
+    true
+   ],
+   "8452-absent-t": [
+    false
+   ],
+   "8121-alarms": [
+    true
+   ],
+   "8025-alarms": [
+    true
+   ],
+   "8066-alarms": [
+    true
+   ],
+   "8180-alarms": [
+    true
+   ],
+   "8101-alarms-t": [
+    true
+   ],
+   "8226-alarms-t": [
+    true
+   ],
+   "8298-alarms": [
+    true
+   ],
+   "8336-alarms": [
+    true
+   ],
+   "8061-alarms-t": [
+    true
+   ],
+   "8108-compose1": [
+    false
+   ],
+   "8142-compose3": [
+    false
+   ],
+   "8033-compose2-t": [
+    true
+   ],
+   "8360-compose1": [
+    true
+   ],
+   "8126-compose1": [
+    false
+   ],
+   "8217-compose1": [
+    true
+   ],
+   "8351-compose3-t": [
+    true
+   ],
+   "8316-compose1": [
+    false
+   ],
+   "8062-compose1": [
+    false
+   ],
+   "8435-compose3-t": [
+    false
+   ],
+   "8152-compose1": [
+    true
+   ],
+   "8068-compose2": [
+    true
+   ],
+   "8026-compose1": [
+    true
+   ],
+   "8127-compose1": [
+    false
+   ],
+   "8212-compose1": [
+    true
+   ],
+   "8173-compose3": [
+    false
+   ],
+   "8272-compose1": [
+    false
+   ],
+   "8418-compose1": [
+    true
+   ],
+   "8096-rank": [
+    true
+   ],
+   "8006-rank": [
+    true
+   ],
+   "8036-rank": [
+    true
+   ],
+   "8073-rank-t": [
+    true
+   ],
+   "8016-rank": [
+    true
+   ],
+   "8177-rank-t": [
+    true
+   ],
+   "8276-rank-t": [
+    true
+   ],
+   "8377-rank-t": [
+    true
+   ],
+   "8445-rank": [
+    true
+   ],
+   "8062-bar": [
+    true
+   ],
+   "8152-bar": [
+    true
+   ],
+   "8457-bar-t": [
+    true
+   ],
+   "8140-bar-t": [
+    true
+   ],
+   "8071-bar": [
+    true
+   ],
+   "8285-bar": [
+    true
+   ],
+   "8225-bar": [
+    true
+   ],
+   "8373-bar-t": [
+    true
+   ],
+   "8455-bar": [
+    true
+   ],
+   "8121-compose1": [
+    true
+   ],
+   "8207-compose1": [
+    true
+   ],
+   "8071-compose2-t": [
+    false
+   ],
+   "8025-compose2": [
+    true
+   ],
+   "8160-compose1": [
+    true
+   ],
+   "8205-compose3-t": [
+    true
+   ],
+   "8305-compose1": [
+    true
+   ],
+   "8385-compose1": [
+    true
+   ],
+   "8438-compose3": [
+    false
+   ],
+   "8008-gauge": [
+    true
+   ],
+   "8465-gauge": [
+    false
+   ],
+   "8042-gauge": [
+    false
+   ],
+   "8086-gauge": [
+    false
+   ],
+   "8188-gauge-t": [
+    false
+   ],
+   "8325-gauge": [
+    true
+   ],
+   "8240-gauge-t": [
+    true
+   ],
+   "8403-gauge": [
+    true
+   ],
+   "8461-gauge": [
+    true
+   ],
+   "8121-lights": [
+    false
+   ],
+   "8207-lights": [
+    true
+   ],
+   "8086-lights": [
+    true
+   ],
+   "8012-lights": [
+    true
+   ],
+   "8231-lights": [
+    true
+   ],
+   "8151-lights": [
+    true
+   ],
+   "8362-lights-t": [
+    true
+   ],
+   "8287-lights": [
+    true
+   ],
+   "8416-lights": [
+    true
+   ],
+   "8121-peak": [
+    true
+   ],
+   "8081-peak-t": [
+    true
+   ],
+   "8162-peak": [
+    false
+   ],
+   "8007-peak-t": [
+    false
+   ],
+   "8206-peak-t": [
+    true
+   ],
+   "8276-peak-t": [
+    true
+   ],
+   "8336-peak": [
+    true
+   ],
+   "8466-peak": [
+    false
+   ],
+   "8390-peak-t": [
+    true
+   ],
+   "8000-compose1": [
+    false
+   ],
+   "8258-compose1": [
+    false
+   ],
+   "8378-compose1-t": [
+    false
+   ],
+   "8371-compose2": [
+    true
+   ],
+   "8080-compose2": [
+    true
+   ],
+   "8153-compose2": [
+    true
+   ],
+   "8265-compose1": [
+    false
+   ],
+   "8331-compose1-t": [
+    false
+   ],
+   "8000-thresh": [
+    true
+   ],
+   "8307-thresh": [
+    true
+   ],
+   "8371-thresh": [
+    true
+   ],
+   "8407-compose2": [
+    true
+   ],
+   "8100-thresh": [
+    true
+   ],
+   "8035-thresh": [
+    true
+   ],
+   "8171-thresh": [
+    false
+   ],
+   "8236-thresh": [
+    true
+   ],
+   "8305-thresh": [
+    true
+   ],
+   "8430-thresh": [
+    true
+   ]
+  },
+  "answers": {
+   "8000-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8108-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8290-absent": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8052-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8135-absent": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8208-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8296-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8373-absent": {
+    "given": "no",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8452-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8108-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8052-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8290-absent-t": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8208-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8296-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8373-absent-t": {
+    "given": "no",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8135-absent-t": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8452-absent-t": {
+    "given": "no",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-alarms": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8025-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8066-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8180-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8101-alarms-t": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8226-alarms-t": {
+    "given": "0",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8298-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8336-alarms": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8061-alarms-t": {
+    "given": "0",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8108-compose1": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8142-compose3": {
+    "given": "5",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8033-compose2-t": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8360-compose1": {
+    "given": "5",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8126-compose1": {
+    "given": "5",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8217-compose1": {
+    "given": "5",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8351-compose3-t": {
+    "given": "4",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8316-compose1": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8062-compose1": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8435-compose3-t": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8152-compose1": {
+    "given": "0",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8068-compose2": {
+    "given": "0",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8026-compose1": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8127-compose1": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8212-compose1": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8173-compose3": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8272-compose1": {
+    "given": "1",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8418-compose1": {
+    "given": "1",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8096-rank": {
+    "given": "pump-f",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8006-rank": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8036-rank": {
+    "given": "pump-c",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8073-rank-t": {
+    "given": "pump-a",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8016-rank": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8177-rank-t": {
+    "given": "pump-e",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8276-rank-t": {
+    "given": "pump-d",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8377-rank-t": {
+    "given": "pump-f",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8445-rank": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8062-bar": {
+    "given": "95",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8152-bar": {
+    "given": "95",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8457-bar-t": {
+    "given": "70",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8140-bar-t": {
+    "given": "60",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8071-bar": {
+    "given": "15",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8285-bar": {
+    "given": "45",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8225-bar": {
+    "given": "25",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8373-bar-t": {
+    "given": "55",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8455-bar": {
+    "given": "15",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-compose1": {
+    "given": "pump-f",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8207-compose1": {
+    "given": "pump-f",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8071-compose2-t": {
+    "given": "pump-d",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8025-compose2": {
+    "given": "pump-e",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8160-compose1": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8205-compose3-t": {
+    "given": "pump-d",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8305-compose1": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8385-compose1": {
+    "given": "pump-b",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8438-compose3": {
+    "given": "pump-e",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8008-gauge": {
+    "given": "warning",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8465-gauge": {
+    "given": "warning",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8042-gauge": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8086-gauge": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8188-gauge-t": {
+    "given": "nominal",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8325-gauge": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8240-gauge-t": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8403-gauge": {
+    "given": "nominal",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8461-gauge": {
+    "given": "warning",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-lights": {
+    "given": "4",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8207-lights": {
+    "given": "3",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8086-lights": {
+    "given": "5",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8012-lights": {
+    "given": "4",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8231-lights": {
+    "given": "4",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8151-lights": {
+    "given": "3",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8362-lights-t": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8287-lights": {
+    "given": "5",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8416-lights": {
+    "given": "2",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8121-peak": {
+    "given": "55",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8081-peak-t": {
+    "given": "60",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8162-peak": {
+    "given": "95",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8007-peak-t": {
+    "given": "250",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8206-peak-t": {
+    "given": "100",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8276-peak-t": {
+    "given": "500",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8336-peak": {
+    "given": "95",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8466-peak": {
+    "given": "450",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8390-peak-t": {
+    "given": "95",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-compose1": {
+    "given": "80",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8258-compose1": {
+    "given": "75",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8378-compose1-t": {
+    "given": "450",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8371-compose2": {
+    "given": "100",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8080-compose2": {
+    "given": "500",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8153-compose2": {
+    "given": "100",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8265-compose1": {
+    "given": "450",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8331-compose1-t": {
+    "given": "250",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8000-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8307-thresh": {
+    "given": "below",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8371-thresh": {
+    "given": "below",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8407-compose2": {
+    "given": "85",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8100-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8035-thresh": {
+    "given": "below",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8171-thresh": {
+    "given": "above",
+    "correct": false,
+    "pass1": 0.0,
+    "maj_correct": false,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8236-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8305-thresh": {
+    "given": "below",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8430-thresh": {
+    "given": "above",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   }
+  }
+ }
+}

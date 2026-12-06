@@ -1,0 +1,170 @@
+{
+ "pack_id": "pk1-5df5cfbcb69a27fc",
+ "provider": "gemini",
+ "model": "gemini-3.1-flash-lite",
+ "base_url": "https://generativelanguage.googleapis.com",
+ "mode": "image",
+ "prompt_version": "v4",
+ "sample_n": 2,
+ "evaluated_at": "2026-12-06T01:08:57Z",
+ "result": {
+  "model": "gemini-3.1-flash-lite",
+  "label": "gemini-3.1-flash-lite",
+  "provider": "gemini",
+  "base_url": "https://generativelanguage.googleapis.com",
+  "mode": "image",
+  "n": 2,
+  "attempted": 2,
+  "skipped": 0,
+  "samples": 1,
+  "n_scenes": 2,
+  "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+  "correct": 2,
+  "accuracy": 1.0,
+  "pass1": 1.0,
+  "maj3_accuracy": 1.0,
+  "unstable_items": 0,
+  "unstable_rate": 0.0,
+  "ci_low": 1.0,
+  "ci_high": 1.0,
+  "parse_failures": 0,
+  "truncated_answers": 0,
+  "narrated_answers": 0,
+  "transport_failures": 0,
+  "median_latency_ms": 3180,
+  "tokens_in": 2410,
+  "tokens_out": 14,
+  "cost_usd": null,
+  "false_abstain": 0,
+  "answerable_n": 0,
+  "by_capability": [
+   {
+    "name": "abstention",
+    "n": 2,
+    "scenes": 2,
+    "correct": 2,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   }
+  ],
+  "by_archetype": [
+   {
+    "name": "abstain",
+    "n": 2,
+    "scenes": 2,
+    "correct": 2,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   }
+  ],
+  "by_split": [
+   {
+    "name": "annotation-off",
+    "n": 2,
+    "scenes": 2,
+    "correct": 2,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   }
+  ],
+  "directional": {
+   "n_wrong": 0,
+   "safer": 0,
+   "riskier": 0,
+   "by_archetype": [],
+   "safer_rate": null
+  },
+  "matrix": [
+   {
+    "capability": "abstention",
+    "n": 2,
+    "scenes": 2,
+    "correct": 2,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   }
+  ],
+  "failures": [],
+  "cache": {
+   "samples_per_task": 1,
+   "legacy_single_sample_reused": 0,
+   "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only"
+  },
+  "pairs": {
+   "n": 0,
+   "scenes": 0,
+   "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+   "both_correct": 0,
+   "same_answer": 0,
+   "flipped": 0,
+   "flip_rate": null,
+   "flip_ci_low": 0.0,
+   "flip_ci_high": 0.0,
+   "both_correct_rate": null,
+   "both_correct_ci_low": 0.0,
+   "both_correct_ci_high": 0.0,
+   "invariance_rate": null,
+   "metrics": {
+    "n": 0,
+    "exact_equality": null,
+    "normalised_equality": null,
+    "flip_rate": null,
+    "conditional_flip": null,
+    "prior_capture": null,
+    "base_correct_n": 0
+   },
+   "note": "a couple is one base item and its edited twin; a model that reads the panel moves its answer, a model that recites a prior does not (see metrics.prior_capture)"
+  },
+  "abstain_quadrant": {
+   "both_correct": 0,
+   "false_answer": 0,
+   "blind_refusal": 0,
+   "both_wrong": 0,
+   "n": 0,
+   "unit_accuracy": null,
+   "by_condition": {},
+   "examples": [],
+   "note": "One unit = the item with its evidence removed and the same item restored. A blind or always-refusing model scores as blind_refusal, never as correct."
+  },
+  "abstain": {
+   "n": 0,
+   "correct": 0,
+   "unit_accuracy": null,
+   "refusal_rate": null,
+   "blind_refusal": 0,
+   "false_answer": 0,
+   "by_condition": {},
+   "note": "counts are abstention units (evidence removed + the same item restored), not items; refusal_rate alone is what an always-refusing model maximises"
+  },
+  "samples_by_task": {
+   "8000-absent": [
+    true
+   ],
+   "8006-absent": [
+    true
+   ]
+  },
+  "answers": {
+   "8000-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   },
+   "8006-absent": {
+    "given": "cannot determine",
+    "correct": true,
+    "pass1": 1.0,
+    "maj_correct": true,
+    "parse_failure": false,
+    "transport_failure": false
+   }
+  }
+ }
+}

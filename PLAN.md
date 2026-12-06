@@ -1,10 +1,11 @@
 # Build plan — status
 
-Checkpoint: 770f5d1c47e2 (all work uncommitted on top of it).
+Checkpoint: release `1.0`, pack `pk1-5df5cfbcb69a27fc`.
 
-Live bundle `run-08`: 240 specs → 2,299 candidates → **1,973 admitted** (yield 0.858), oracle
-agreement 1.0, fault gate 1.0 detected / 1.0 clean, **853 pairs**, splits
-1,894 in-distribution / 41 field-conditions / 32 layout-shift / 6 axis-shift.
+Live bundle `run-08`: 480 specs → 2,730 candidates → **2,502 admitted** (yield 0.916), oracle
+agreement 1.0, fault gate 1.0 detected / 1.0 clean, **787 pairs**, 384 scenes,
+splits 1,693 in-distribution / 311 field-conditions / 218 layout-shift / 179 annotation-off /
+101 axis-shift. Sealed holdout: 267 items.
 
 | # | Step | Status |
 |---|------|--------|
@@ -30,24 +31,23 @@ agreement 1.0, fault gate 1.0 detected / 1.0 clean, **853 pairs**, splits
 - `npx tsc --noEmit -p tsconfig.json` → exit 0
 - `npx next build` → exit 0, routes `/`, `/report`, `/tasks`
 - pairing integrity script over `public/data/run.json` → 0 bases without a partner, 0 pairs with a
-  missing member, `run.pairs == len(pairs) == 853`
+  missing member, `run.pairs == len(pairs) == 787`
 - gate logic on synthetic results → 4/4 cases as designed
 
 ## Eval artifacts
 
-- `evals/meter-eval.jsonl` — the eval set, 1,973 cases with `tags = [archetype, capability, split]`,
-  expected answer and tolerance, generated from `public/data/run.json`.
-- `worker/eval/run.py` — the runner (prompt v3), now ending in `shipping_gate()`.
-- `evals/results/gemma-run07-v3.json` — per-tag pass rates, latency and gate outcome from the 426
-  cached calls. Regression slice is the 288-item private holdout, kept out of the public set.
+- `evals/meter-eval.jsonl` — the eval set, 2,502 cases with `tags = [archetype, capability, split]`,
+  expected answer and tolerance, exported from `public/data/run.json` by `scripts/export_eval.py`
+  (the packager refuses a case list that does not match the bundle case for case).
+- `worker/eval/run.py` — the runner (prompt v4), now ending in `shipping_gate()`; `--sealed` scores
+  the 267-item holdout into `run.eval.sealed`, beside the public numbers rather than inside them.
+- `evals/results/` — per-tag pass rates, latency and gate outcome, one file per endpoint and run.
+  Regression slice is the 267-item private holdout, kept out of the public set.
 
 ## External — needs the user
 
-- **Model eval on run-08.** `worker/.cache/eval` holds 426 cached answers for the *7000-series*
-  bundle (prompt v3): image 164/212 = 77.4%, text-only 6/214 = 2.8%. The live bundle is 8000-series
-  and uncached, so scoring it is ~2 × 1,973 Gemini calls. No numbers exist for run-08 yet, which is
-  why `/report` says "no model results in this bundle".
-- **Blind human audit.** `public/data/audit/audit-sheet.csv` (30 items) is exported but unjudged;
-  it needs a person who does not see `audit-key.json`.
-- **Cost accounting.** The cache stores latency (median 2.7 s image, 4.1 s text) but no token counts,
-  so per-run cost is still not measurable.
+- **Blind human audit (H1).** `public/data/audit/audit-sheet.csv` (30 items) is exported but unjudged;
+  it needs a person who does not see `audit-key.json`, then
+  `python3 -m worker.cli audit-grade --sheet public/data/audit/audit-sheet.csv`.
+- **Sealed arm at full size.** `--sealed` scores the 267-item holdout; on the free Gemini tier
+  (250 calls a day) that is two days with `--resume`.

@@ -161,18 +161,24 @@ def test_eval_numbers_recompute_from_recorded_answers() -> None:
         assert not ev, "an unevaluated bundle published a partial evaluation record"
         return
     published = {t["id"] for t in RUN["tasks"]}
-    res = ev["models"][0]
-    answers = res["answers"]
-    assert answers, "evaluation recorded no answers"
-    assert set(answers) <= published, sorted(set(answers) - published)[:3]
-    measured = [a for a in answers.values() if not a.get("transport_failure")]
-    assert res["n"] == len(measured), (res["n"], len(measured))
-    assert res["correct"] == sum(1 for a in measured if a["correct"]), res["correct"]
-    assert res["accuracy"] == round(res["correct"] / res["n"], 3), (
-        res["accuracy"],
-        res["correct"],
-        res["n"],
-    )
+    scored = {
+        t["id"]
+        for t in RUN["tasks"]
+        if t.get("pair_role") != "twin" or t["archetype"] == "abstain"
+    }
+    for res in ev["models"]:
+        answers = res["answers"]
+        assert answers, "evaluation recorded no answers"
+        assert set(answers) <= published, sorted(set(answers) - published)[:3]
+        assert set(answers) <= scored, sorted(set(answers) - scored)[:3]
+        measured = [a for a in answers.values() if not a.get("transport_failure")]
+        assert res["n"] == len(measured), (res["model"], res["n"], len(measured))
+        assert res["correct"] == sum(1 for a in measured if a["correct"]), res["correct"]
+        assert res["accuracy"] == round(res["correct"] / res["n"], 3), (
+            res["accuracy"],
+            res["correct"],
+            res["n"],
+        )
 
 
 def test_shipping_gate_verdict_matches_the_evidence() -> None:

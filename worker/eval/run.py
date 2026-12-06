@@ -30,6 +30,7 @@ from worker.eval.stats import interval as scene_interval
 
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT / "public"
+HOLDOUT = ROOT / "worker" / "holdout"
 CACHE = ROOT / "worker" / ".cache" / "eval"
 LEDGER = CACHE / "ledger.json"
 RESULTS = ROOT / "evals" / "results"
@@ -44,7 +45,7 @@ MAX_TEXT_ONLY_ACCURACY = 0.20
 
 LIMITS = [
     "One endpoint per run: a model is measured on the provider and server named in its record. When that endpoint rate-limits, the run waits for its stated reset; it never falls back to another provider mid-run, because the score would then describe an endpoint nobody named.",
-    "Provider-side 5xx and rate limits are retried; any call that still fails is counted as a parse/transport failure, never as a wrong answer by itself. A run stopped by its own cap reports the items it did not ask as skipped, not as wrong.",
+    "Provider-side 5xx and rate limits are retried; any call that still fails is counted as a parse/transport failure, never as a wrong answer by itself. A run stopped by its own cap reports the items it did not ask as skipped, not as wrong. Pacing follows the provider's measured window: requests and tokens per minute, and tokens per day where that binds before requests do (the Groq free tier allows 200k tokens/day, about 100 dashboard images).",
     "Each item is sampled 3 times at temperature 0.7. pass@1 is the mean over samples, maj@3 is the majority vote, and item variance is the fraction of samples that disagree with each other. Greedy temperature-0 decoding is reported separately where it was run.",
     "Item difficulty is empirical (single-model, k=3) and labelled provisional. A two-parameter IRT fit needs at least three models on the same items; the bundle carries the fields needed for that fit.",
 ]
@@ -137,9 +138,14 @@ class RunBudget:
             return calls_out or usd_out
 
 
-def result_path(pack_id: str, endpoint: providers.Endpoint, prompt_version: str = PROMPT_VERSION) -> Path:
+def result_path(
+    pack_id: str,
+    endpoint: providers.Endpoint,
+    prompt_version: str = PROMPT_VERSION,
+    suffix: str = "",
+) -> Path:
     """A fresh file per run: results are never overwritten, so two runs can be diffed."""
-    stem = f"{pack_id}__{endpoint.slug}__{prompt_version}"
+    stem = f"{pack_id}__{endpoint.slug}__{prompt_version}{suffix}"
     path = RESULTS / f"{stem}.json"
     n = 2
     while path.exists():
@@ -148,9 +154,72 @@ def result_path(pack_id: str, endpoint: providers.Endpoint, prompt_version: str 
     return path
 
 
-def latest_result(pack_id: str, endpoint: providers.Endpoint, prompt_version: str = PROMPT_VERSION) -> Path | None:
-    found = sorted(RESULTS.glob(f"{pack_id}__{endpoint.slug}__{prompt_version}*.json"))
+def latest_result(
+    pack_id: str,
+    endpoint: providers.Endpoint,
+    prompt_version: str = PROMPT_VERSION,
+    suffix: str = "",
+) -> Path | None:
+    found = sorted(RESULTS.glob(f"{pack_id}__{endpoint.slug}__{prompt_version}{suffix}*.json"))
     return found[-1] if found else None
+
+
+def image_path(task: dict[str, Any]) -> Path:
+    """The file behind a task's image.
+
+    A public task carries a site path (``/runs/run-08/8000.png``) that means
+    ``public/`` + that path; the sealed holdout carries a real absolute path.
+    Only an on-disk absolute path is taken as a file, so a site path is never
+    read as ``/runs/...`` and silently sent as a text-only prompt.
+    """
+    location = Path(task["image"])
+    if location.is_absolute() and location.exists():
+        return location
+    return PUBLIC / task["image"].lstrip("/")
+
+
+def sealed_tasks(bundle: dict[str, Any]) -> list[dict[str, Any]]:
+    """The sealed arm's items, read from the holdout index and pointed at its images.
+
+    The holdout carries its own images under ``worker/holdout`` and predates the
+    public task schema, so the answer type is inferred from the answer and the
+    capability is taken from the archetype the public pack uses for it.
+    """
+    index_path = HOLDOUT / "index.json"
+    if not index_path.exists():
+        raise SystemExit(f"no sealed index at {index_path.relative_to(ROOT)}")
+    index = json.loads(index_path.read_text())
+    capability = {t["archetype"]: t.get("capability") for t in bundle["tasks"]}
+    tasks: list[dict[str, Any]] = []
+    for item in index["items"]:
+        answer = item["answer"]
+        if item.get("answer_type"):
+            kind = item["answer_type"]
+        elif answer == "undetermined":
+            kind = "abstain"
+        else:
+            try:
+                float(answer)
+                kind = "number"
+            except ValueError:
+                kind = "string"
+        tasks.append(
+            {
+                "id": item["id"],
+                "archetype": item["archetype"],
+                "capability": capability.get(item["archetype"], "unknown"),
+                "depth": item.get("depth", 1),
+                "split": item.get("split", "sealed"),
+                "scene_id": item["id"].split("-")[0],
+                "question": item["question"],
+                "answer": answer,
+                "answer_type": kind,
+                "tolerance": item.get("tolerance"),
+                "image": str(HOLDOUT / item["image"]),
+                "pair_id": item["id"],
+            }
+        )
+    return tasks
 
 
 def evaluate_model(
@@ -179,7 +248,7 @@ def evaluate_model(
         # Key by the pixels, not the task id: an id survives a rebuild while the
         # image under it changes, so an answer recorded against the old image
         # would silently score the new one.
-        img_path = PUBLIC / task["image"].lstrip("/")
+        img_path = image_path(task)
         digest = hashlib.sha1(img_path.read_bytes()).hexdigest()[:12] if img_path.exists() else "noimg"
         cache_key = f"{stem}|s{s}|{digest}|{task['id']}"
         cache_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", cache_key) + ".json")
@@ -311,6 +380,7 @@ def evaluate_model(
         pass1 = sum(1 for r in answered if r["correct"]) / max(len(answered), 1)
         first = runs[0]
         rec = {
+            "task_id": task["id"],
             "task_id": task["id"],
             "raw": first["raw"],
             "parsed": first["parsed"],
@@ -499,6 +569,7 @@ def evaluate_model(
         "model": endpoint.model,
         "label": endpoint.label + (" (text-only)" if baseline else ""),
         "provider": endpoint.provider,
+        "prompt_version": PROMPT_VERSION,
         "base_url": endpoint.base_url,
         "mode": "text-only" if baseline else "image",
         "n": answered,
@@ -531,6 +602,21 @@ def evaluate_model(
         "directional": directional,
         "matrix": matrix,
         "failures": failures,
+        # Exactly the items n and correct count: a published accuracy has to
+        # recompute from the answers beside it, so twins and resumed extras that
+        # the headline excludes are not in here either.
+        "answers": {
+            r["task_id"]: {
+                "given": r["parsed"],
+                "correct": r["correct"],
+                "pass1": r.get("pass1"),
+                "maj_correct": r.get("maj_correct"),
+                "parse_failure": r["parse_failure"],
+                "transport_failure": r["status"] != 200,
+            }
+            for r in kept
+        },
+        "samples_by_task": {r["task_id"]: r.get("samples_correct", []) for r in kept},
         "results": results,
         "cache": {
             "samples_per_task": samples,
@@ -837,8 +923,15 @@ def prior_results(path: Path | None, mode: str) -> dict[str, dict[str, Any]]:
     return seeded
 
 
-def write_result(pack_id: str, endpoint: providers.Endpoint, mode: str, res: dict[str, Any], sample_n: int) -> Path:
-    path = result_path(pack_id, endpoint)
+def write_result(
+    pack_id: str,
+    endpoint: providers.Endpoint,
+    mode: str,
+    res: dict[str, Any],
+    sample_n: int,
+    suffix: str = "",
+) -> Path:
+    path = result_path(pack_id, endpoint, suffix=suffix)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(
@@ -859,6 +952,38 @@ def write_result(pack_id: str, endpoint: providers.Endpoint, mode: str, res: dic
     return path
 
 
+def row_key(row: dict[str, Any]) -> str:
+    return f"{row.get('provider')}:{row.get('model')}"
+
+
+def merge_model_rows(previous: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Rows already recorded for this pack and prompt, keyed by endpoint.
+
+    A free tier finishes a pack over several days, so each invocation adds rows
+    to the report instead of replacing them. A row with no answered item is a
+    failed endpoint, not a measurement, and is dropped so its zero cannot drag
+    the pack's report or its gate verdict down.
+    """
+    return {
+        row_key(m): m
+        for m in previous
+        if m.get("prompt_version") == PROMPT_VERSION and (m.get("n") or 0) > 0
+    }
+
+
+def limits_for(args: argparse.Namespace, endpoint: providers.Endpoint) -> providers.Limits | None:
+    """Provider defaults, with any explicit flag overriding one dimension only."""
+    base = providers.DEFAULT_LIMITS.get(endpoint.provider)
+    if not (args.rpm or args.rpd or args.tpm):
+        return base
+    return providers.Limits(
+        rpm=args.rpm or (base.rpm if base else None),
+        rpd=args.rpd or (base.rpd if base else None),
+        tpm=args.tpm or (base.tpm if base else None),
+        tpd=base.tpd if base else None,
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Score a model on the METER pack.")
     ap.add_argument("--models", default=",".join(e.model for e in ENDPOINTS))
@@ -877,6 +1002,11 @@ def main() -> None:
         "--samples", type=int, default=3, help="samples per item (1 = single greedy pass)"
     )
     ap.add_argument("--baseline", action="store_true")
+    ap.add_argument(
+        "--sealed",
+        action="store_true",
+        help="score the sealed holdout instead of the public pack; recorded apart from the public headline",
+    )
     ap.add_argument("--rpm", type=int, default=0, help="requests per minute; default by provider")
     ap.add_argument("--rpd", type=int, default=0, help="requests per UTC day; default by provider")
     ap.add_argument("--tpm", type=int, default=0, help="tokens per minute")
@@ -894,6 +1024,11 @@ def main() -> None:
         action="store_true",
         help="continue the latest run for this pack and endpoint instead of starting over",
     )
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the plan and the quota it needs, then stop without calling a model",
+    )
     args = ap.parse_args()
 
     endpoints = parse_endpoints(args)
@@ -907,6 +1042,11 @@ def main() -> None:
     bundle = json.loads(bundle_path.read_text())
     pack_id = (bundle.get("run", {}).get("pack") or {}).get("id", "unpacked")
     tasks = bundle["tasks"]
+    if args.sealed:
+        # The sealed arm is scored on the holdout, never on the public items: a
+        # holdout score is only worth reporting if the items behind it are not
+        # the ones the pack publishes and the report prints.
+        tasks = sealed_tasks(bundle)
     if args.limit:
         tasks = tasks[: args.limit]
     if args.sample:
@@ -915,23 +1055,62 @@ def main() -> None:
             groups.setdefault(t["archetype"], []).append(t)
         picked: list[dict[str, Any]] = []
         for group in groups.values():
-            picked.extend(group[: args.sample])
+            # Walk the archetype instead of taking its head: build order follows
+            # scene and seed, so group[:n] samples one corner of the archetype.
+            step = max(1, len(group) // args.sample)
+            picked.extend(group[::step][: args.sample])
         tasks = picked
 
     ledger = providers.Ledger(LEDGER)
+    if args.dry_run:
+        plan: dict[str, Any] = {
+            "pack": pack_id,
+            "tasks": len(tasks),
+            "samples": args.samples,
+            "endpoints": [],
+        }
+        for endpoint in endpoints:
+            limits = limits_for(args, endpoint)
+            daily = ledger.today(endpoint.key)
+            calls = len(tasks) * args.samples
+            rpm = limits.rpm if limits else None
+            plan["endpoints"].append(
+                {
+                    "provider": endpoint.provider,
+                    "model": endpoint.model,
+                    "key_env": endpoint.api_key_env,
+                    "key_set": bool(os.environ.get(endpoint.api_key_env))
+                    if endpoint.api_key_env
+                    else True,
+                    "image_calls": calls,
+                    "baseline_calls": calls if args.baseline else 0,
+                    "rpm": rpm,
+                    "rpd": limits.rpd if limits else None,
+                    "calls_today": daily["calls"],
+                    "minutes_at_rpm": round(calls / rpm, 1) if rpm else None,
+                }
+            )
+        print(json.dumps(plan, indent=1))
+        return
+
     budget = RunBudget(args.max_calls, args.max_usd)
     TRACES.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
+    previous_models = (bundle["run"].get("eval") or {}).get("models") or []
+    previous_baselines = (bundle["run"].get("eval") or {}).get("baselines") or []
+    suffix = "__sealed" if args.sealed else ""
+    if args.sealed:
+        previous_models = (
+            ((bundle["run"].get("eval") or {}).get("sealed") or {}).get("models") or []
+        )
+    # A free tier takes several days to finish a pack. Each invocation adds the
+    # rows it scored; an earlier row for the same endpoint is replaced, never
+    # duplicated, so the finished report carries every model that was measured.
+    merged = merge_model_rows(previous_models)
 
     for endpoint in endpoints:
         key = providers.key_for(endpoint)
-        limits = (
-            providers.Limits(
-                rpm=args.rpm or None, rpd=args.rpd or None, tpm=args.tpm or None
-            )
-            if args.rpm or args.rpd or args.tpm
-            else providers.DEFAULT_LIMITS.get(endpoint.provider)
-        )
+        limits = limits_for(args, endpoint)
         daily = ledger.today(endpoint.key)
         print(
             f"evaluating {endpoint.provider}/{endpoint.model} on {len(tasks)} tasks "
@@ -949,42 +1128,56 @@ def main() -> None:
             prices=prices,
             trace=Trace(TRACES / f"{pack_id}__{endpoint.slug}__{PROMPT_VERSION}.jsonl"),
             budget=budget,
-            prior=prior_results(latest_result(pack_id, endpoint), "image")
+            prior=prior_results(latest_result(pack_id, endpoint, suffix=suffix), "image")
             if args.resume
             else None,
         )
-        res["pairs"] = pair_stats(res, bundle)
-        res["abstain_quadrant"] = abstain_quadrant(res, bundle)
-        res["abstain"] = abstain_units(res)
-        res["samples_by_task"] = {
-            tid: r.get("samples_correct", []) for tid, r in res["results"].items()
-        }
-        res["answers"] = {
-            tid: {
-                "given": r["parsed"],
-                "correct": r["correct"],
-                "pass1": r.get("pass1"),
-                "maj_correct": r.get("maj_correct"),
-                "parse_failure": r["parse_failure"],
-                "transport_failure": r["status"] != 200,
-            }
-            for tid, r in res["results"].items()
-        }
+        if args.sealed:
+            res["sealed"] = True
+        else:
+            res["pairs"] = pair_stats(res, bundle)
+            res["abstain_quadrant"] = abstain_quadrant(res, bundle)
+            res["abstain"] = abstain_units(res)
         res.pop("results", None)
         results.append(res)
-        if len(results) == 1:
+        if (res.get("n") or 0) > 0:
+            merged[row_key(res)] = res
+        else:
+            print(f"  {res['model']}: no answered item, not recorded as a measurement")
+        if len(results) == 1 and not args.sealed:
             calibrate_items(bundle, res)
-        bundle["run"]["eval"] = {
-            "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "prompt_version": PROMPT_VERSION,
-            "sample_n": len(tasks),
-            "samples": args.samples,
-            "temperature": 0.7 if args.samples > 1 else 0.0,
-            "models": list(results),
-            "limits": LIMITS,
-        }
+        if args.sealed:
+            # A holdout score is recorded beside the public one, never in it:
+            # merging the two would let sealed items enter the headline, the
+            # per-split rates and the shipping gate.
+            sealed = bundle["run"].setdefault("eval", {}).setdefault("sealed", {})
+            sealed.update(
+                {
+                    "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "prompt_version": PROMPT_VERSION,
+                    "items": len(tasks),
+                    "samples": args.samples,
+                    "models": list(merged.values()),
+                    "accuracy_floor": SHIP_MIN_ACCURACY,
+                    "clears_accuracy_floor": bool(
+                        (res.get("n") or 0) and res["accuracy"] >= SHIP_MIN_ACCURACY
+                    ),
+                }
+            )
+        else:
+            bundle["run"]["eval"] = {
+                "evaluated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                "prompt_version": PROMPT_VERSION,
+                "sample_n": len(tasks),
+                "samples": args.samples,
+                "temperature": 0.7 if args.samples > 1 else 0.0,
+                "models": list(merged.values()),
+                "limits": LIMITS,
+            }
+        if previous_baselines and not args.sealed:
+            bundle["run"]["eval"]["baselines"] = previous_baselines
         bundle_path.write_text(json.dumps(bundle, indent=1))
-        path = write_result(pack_id, endpoint, "image", res, len(tasks))
+        path = write_result(pack_id, endpoint, "image", res, len(tasks), suffix=suffix)
         print(
             f"  accuracy {res['accuracy']} ({res['correct']}/{res['n']}), "
             f"skipped {res.get('skipped', 0)}, tokens {res.get('tokens_in', 0)}/"
@@ -996,7 +1189,7 @@ def main() -> None:
             print("  run budget spent; stopping here", flush=True)
             break
 
-    if args.baseline and endpoints:
+    if args.baseline and endpoints and not args.sealed:
         endpoint = endpoints[-1]
         key = providers.key_for(endpoint)
         limits = providers.DEFAULT_LIMITS.get(endpoint.provider)
@@ -1022,7 +1215,18 @@ def main() -> None:
         base["abstain"] = abstain_units(base)
         base.pop("results", None)
         base.pop("failures", None)
-        bundle["run"]["baseline"] = base
+        baselines = {
+            b.get("label"): b
+            for b in previous_baselines
+            if b.get("prompt_version") == PROMPT_VERSION
+        }
+        baselines[base["label"]] = base
+        bundle["run"]["eval"]["baselines"] = list(baselines.values())
+        # The ceiling is about the pack, not one model: keep the highest text-only
+        # accuracy on record, so no measured model can slip under the gate.
+        bundle["run"]["baseline"] = max(
+            baselines.values(), key=lambda b: b.get("accuracy") or 0.0
+        )
         bundle["run"]["eval"]["baseline_note"] = (
             "Text-only prompt: the same questions with no image. Accuracy near chance "
             "means the answers are not recoverable from surface wording alone."
@@ -1032,8 +1236,24 @@ def main() -> None:
     bundle_path.write_text(json.dumps(bundle, indent=1))
     print("wrote", bundle_path)
 
-    validity = validity_gate(results, bundle["run"].get("baseline"))
-    headroom = headroom_gate(results)
+    if args.sealed:
+        # The public gate compares an image arm against a text-only arm on the
+        # same public items. The holdout has no matching baseline arm, so a
+        # sealed run reports its own accuracy against the floor and leaves
+        # ``shipping_gate`` to the public run it does not measure.
+        sealed = (bundle["run"].get("eval") or {}).get("sealed") or {}
+        for row in sealed.get("models") or []:
+            print(
+                f"sealed {row['model']}: accuracy {row['accuracy']} "
+                f"({row['correct']}/{row['n']}), floor {SHIP_MIN_ACCURACY:.2f}"
+            )
+        if args.baseline:
+            print("--baseline is not run on the sealed arm: no sealed text-only control exists")
+        return
+
+    models = list(merged.values())
+    validity = validity_gate(models, bundle["run"].get("baseline"))
+    headroom = headroom_gate(models)
     blocked = validity + headroom
     bundle["run"]["eval"]["shipping_gate"] = {
         "min_accuracy": SHIP_MIN_ACCURACY,

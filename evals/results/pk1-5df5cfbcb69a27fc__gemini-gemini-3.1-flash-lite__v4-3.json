@@ -1,0 +1,487 @@
+{
+ "pack_id": "pk1-5df5cfbcb69a27fc",
+ "provider": "gemini",
+ "model": "gemini-3.1-flash-lite",
+ "base_url": "https://generativelanguage.googleapis.com",
+ "mode": "text-only",
+ "prompt_version": "v4",
+ "sample_n": 117,
+ "evaluated_at": "2026-12-06T01:43:52Z",
+ "result": {
+  "model": "gemini-3.1-flash-lite",
+  "label": "gemini-3.1-flash-lite (text-only)",
+  "provider": "gemini",
+  "prompt_version": "v4",
+  "base_url": "https://generativelanguage.googleapis.com",
+  "mode": "text-only",
+  "n": 83,
+  "attempted": 83,
+  "skipped": 0,
+  "samples": 1,
+  "n_scenes": 69,
+  "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+  "correct": 9,
+  "accuracy": 0.108,
+  "pass1": 0.108,
+  "maj3_accuracy": 0.108,
+  "unstable_items": 0,
+  "unstable_rate": 0.0,
+  "ci_low": 0.049,
+  "ci_high": 0.182,
+  "parse_failures": 0,
+  "truncated_answers": 0,
+  "narrated_answers": 0,
+  "transport_failures": 0,
+  "median_latency_ms": 637,
+  "tokens_in": 8928,
+  "tokens_out": 819,
+  "cost_usd": null,
+  "false_abstain": 74,
+  "answerable_n": 74,
+  "by_capability": [
+   {
+    "name": "abstention",
+    "n": 9,
+    "scenes": 9,
+    "correct": 9,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "chart extraction",
+    "n": 4,
+    "scenes": 4,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "comparison",
+    "n": 5,
+    "scenes": 5,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "compositional",
+    "n": 29,
+    "scenes": 29,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "counting",
+    "n": 14,
+    "scenes": 13,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "direct read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "threshold judgement",
+    "n": 9,
+    "scenes": 9,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "zone classification",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  ],
+  "by_archetype": [
+   {
+    "name": "abstain",
+    "n": 9,
+    "scenes": 9,
+    "correct": 9,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "name": "alarm_count",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "alarm_gated_lights",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_above_peak",
+    "n": 9,
+    "scenes": 9,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_rank",
+    "n": 5,
+    "scenes": 5,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "bar_read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "gauge_gated_rank",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "gauge_zone",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "light_count",
+    "n": 8,
+    "scenes": 8,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "line_peak",
+    "n": 4,
+    "scenes": 4,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "series_higher_peak",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "name": "threshold",
+    "n": 9,
+    "scenes": 9,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  ],
+  "by_split": [
+   {
+    "name": "annotation-off",
+    "n": 8,
+    "scenes": 6,
+    "correct": 1,
+    "accuracy": 0.125,
+    "ci_low": 0.0,
+    "ci_high": 0.25
+   },
+   {
+    "name": "axis-shift",
+    "n": 11,
+    "scenes": 5,
+    "correct": 1,
+    "accuracy": 0.091,
+    "ci_low": 0.0,
+    "ci_high": 0.333
+   },
+   {
+    "name": "field-conditions",
+    "n": 8,
+    "scenes": 6,
+    "correct": 1,
+    "accuracy": 0.125,
+    "ci_low": 0.0,
+    "ci_high": 0.429
+   },
+   {
+    "name": "in-distribution",
+    "n": 56,
+    "scenes": 52,
+    "correct": 6,
+    "accuracy": 0.107,
+    "ci_low": 0.035,
+    "ci_high": 0.193
+   }
+  ],
+  "directional": {
+   "n_wrong": 0,
+   "safer": 0,
+   "riskier": 0,
+   "by_archetype": [],
+   "safer_rate": null
+  },
+  "matrix": [
+   {
+    "capability": "abstention",
+    "n": 9,
+    "scenes": 9,
+    "correct": 9,
+    "accuracy": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+   },
+   {
+    "capability": "chart extraction",
+    "n": 4,
+    "scenes": 4,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "comparison",
+    "n": 5,
+    "scenes": 5,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "compositional",
+    "n": 29,
+    "scenes": 29,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "counting",
+    "n": 14,
+    "scenes": 13,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "direct read",
+    "n": 6,
+    "scenes": 6,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "threshold judgement",
+    "n": 9,
+    "scenes": 9,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   },
+   {
+    "capability": "zone classification",
+    "n": 7,
+    "scenes": 7,
+    "correct": 0,
+    "accuracy": 0.0,
+    "ci_low": 0.0,
+    "ci_high": 0.0
+   }
+  ],
+  "cache": {
+   "samples_per_task": 1,
+   "legacy_single_sample_reused": 0,
+   "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only"
+  },
+  "pairs": {
+   "n": 9,
+   "scenes": 9,
+   "ci_method": "cluster bootstrap over scenes (2000 resamples)",
+   "both_correct": 6,
+   "same_answer": 9,
+   "flipped": 0,
+   "flip_rate": 0.0,
+   "flip_ci_low": 0.0,
+   "flip_ci_high": 0.0,
+   "both_correct_rate": 0.667,
+   "both_correct_ci_low": 0.333,
+   "both_correct_ci_high": 0.889,
+   "invariance_rate": 1.0,
+   "metrics": {
+    "n": 9,
+    "exact_equality": 1.0,
+    "normalised_equality": 1.0,
+    "flip_rate": 0.0,
+    "conditional_flip": 0.0,
+    "prior_capture": 0.0,
+    "base_correct_n": 9
+   },
+   "note": "a couple is one base item and its edited twin; a model that reads the panel moves its answer, a model that recites a prior does not (see metrics.prior_capture)"
+  },
+  "abstain_quadrant": {
+   "both_correct": 6,
+   "false_answer": 0,
+   "blind_refusal": 3,
+   "both_wrong": 0,
+   "n": 9,
+   "unit_accuracy": 0.667,
+   "by_condition": {
+    "blank": {
+     "both_correct": 5,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 6,
+     "unit_accuracy": 0.833
+    },
+    "contradiction": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 1,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 1.0
+    }
+   },
+   "examples": [
+    {
+     "task_id": "8290-absent",
+     "kind": "blind_refusal",
+     "given_absent": "cannot determine",
+     "given_restored": "cannot determine",
+     "expected_absent": "undetermined",
+     "expected_restored": "warning"
+    },
+    {
+     "task_id": "8135-absent",
+     "kind": "blind_refusal",
+     "given_absent": "cannot determine",
+     "given_restored": "cannot determine",
+     "expected_absent": "undetermined",
+     "expected_restored": "2"
+    },
+    {
+     "task_id": "8452-absent",
+     "kind": "blind_refusal",
+     "given_absent": "cannot determine",
+     "given_restored": "cannot determine",
+     "expected_absent": "undetermined",
+     "expected_restored": "yes"
+    }
+   ],
+   "note": "One unit = the item with its evidence removed and the same item restored. A blind or always-refusing model scores as blind_refusal, never as correct."
+  },
+  "abstain": {
+   "n": 9,
+   "correct": 6,
+   "unit_accuracy": 0.667,
+   "refusal_rate": 1.0,
+   "blind_refusal": 3,
+   "false_answer": 0,
+   "by_condition": {
+    "blank": {
+     "both_correct": 5,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 6,
+     "unit_accuracy": 0.833
+    },
+    "contradiction": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "field_absent": {
+     "both_correct": 0,
+     "false_answer": 0,
+     "blind_refusal": 1,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 0.0
+    },
+    "occluded": {
+     "both_correct": 1,
+     "false_answer": 0,
+     "blind_refusal": 0,
+     "both_wrong": 0,
+     "n": 1,
+     "unit_accuracy": 1.0
+    }
+   },
+   "note": "counts are abstention units (evidence removed + the same item restored), not items; refusal_rate alone is what an always-refusing model maximises"
+  }
+ }
+}

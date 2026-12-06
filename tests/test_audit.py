@@ -24,6 +24,24 @@ def test_the_key_is_written_outside_the_served_directory(tmp_path) -> None:
     assert info["key"].endswith("audit-key.json")
 
 
+def test_the_shipped_sheet_is_the_one_the_generator_seals_today(tmp_path) -> None:
+    """Regression: the served sheet and the sealed key drifted apart (10 run-07
+    ids against 30 run-08 rows), so a finished audit graded against nothing.
+
+    The key is generated, never committed; the sheet is shipped. So the check
+    re-derives the key from the shipped pack and compares the sets.
+    """
+    served = json.loads((ROOT / "public/data/audit/audit-sheet.json").read_text())["items"]
+    assert served, "no audit sheet is shipped"
+    info = audit_sheet(bundle(), tmp_path / "public", key_dir=tmp_path / "secret")
+    sealed = json.loads((tmp_path / "secret/audit-key.json").read_text())["items"]
+    sheet_ids = sorted(item["id"] for item in served)
+    assert sheet_ids == sorted(sealed), "the shipped sheet is not the one this pack seals"
+    published = {t["id"] for t in bundle()["tasks"] if t.get("pair_role") != "twin"}
+    assert set(sheet_ids) <= published, "the audit sheet names an item the shipped pack dropped"
+    assert bundle()["run"]["audit"]["n"] == len(sheet_ids) == info["n"]
+
+
 def test_the_sheet_carries_no_answer(tmp_path) -> None:
     public = tmp_path / "public"
     audit_sheet(bundle(), public, n=6, seed=3, key_dir=tmp_path / "secret")

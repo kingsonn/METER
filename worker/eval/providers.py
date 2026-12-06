@@ -75,10 +75,10 @@ CATALOG: tuple[Endpoint, ...] = (
     ),
     Endpoint(
         "groq",
-        "qwen/qwen3-vl-32b-instruct",
+        "qwen/qwen3.8-27b",
         "https://api.groq.com/openai/v1",
         "GROQ_API_KEY",
-        "Qwen3-VL 32B (Groq)",
+        "Qwen 3.8 27B (Groq)",
     ),
 )
 
@@ -130,13 +130,17 @@ class Limits:
     rpm: int | None = None
     tpm: int | None = None
     rpd: int | None = None
+    tpd: int | None = None
 
 
 # Free-tier defaults for the endpoints this workspace actually reaches. They are
 # starting points the limiter corrects from response headers, not guarantees.
 DEFAULT_LIMITS = {
     "gemini": Limits(rpm=10, rpd=250),
-    "groq": Limits(rpm=30, rpd=1000),
+    # Measured on the free tier 2026-12-06: 8k tokens/minute and 200k tokens/day
+    # are what actually bind — 1000 requests/day would never be reached, because
+    # a dashboard image costs ~2k input tokens.
+    "groq": Limits(rpm=30, tpm=8_000, rpd=1_000, tpd=200_000),
     "anthropic": Limits(rpm=50),
     "openai": Limits(rpm=60),
 }
@@ -176,13 +180,33 @@ def _duration(text: str | None) -> float | None:
 
 
 def _retry_delay(headers: Mapping[str, str], body: str) -> float | None:
-    for name in ("retry-after", "x-ratelimit-reset-requests", "x-ratelimit-reset-tokens"):
-        wait = _duration(headers.get(name))
-        if wait is not None:
-            return wait
-    # Gemini reports the reset inside the error body as "retryDelay": "12s".
-    found = re.search(r'"retryDelay"\s*:\s*"([^"]+)"', body or "")
-    return _duration(found.group(1)) if found else None
+    """Seconds until the provider will take the next call.
+
+    An explicit ``retry-after`` wins. Then the provider's own hint in the error
+    body (Gemini's ``retryDelay``, Groq's "Please try again in 18.55s"). Only
+    then the window resets, earliest first: Groq sends a four-minute
+    *requests* reset beside a twenty-second *tokens* reset, and the token
+    window is the one a vision call exhausts — parking on the requests reset
+    turned a 78-item arm into hours of sleep.
+    """
+    wait = _duration(headers.get("retry-after"))
+    if wait is not None:
+        return wait
+    for pattern in (
+        r'"retryDelay"\s*:\s*"([^"]+)"',
+        r"try again in\s+([0-9.]+\s*(?:ms|h|m|s))",
+    ):
+        found = re.search(pattern, body or "", re.I)
+        if found:
+            hinted = _duration(found.group(1))
+            if hinted is not None:
+                return hinted
+    resets = [
+        _duration(headers.get(name))
+        for name in ("x-ratelimit-reset-requests", "x-ratelimit-reset-tokens")
+    ]
+    known = [r for r in resets if r is not None]
+    return min(known) if known else None
 
 
 class Ledger:
@@ -274,6 +298,15 @@ class Limiter:
                 raise BudgetExceeded(
                     f"{self.key}: daily quota spent ({used}/{self.limits.rpd})"
                 )
+        if self.limits.tpd is not None:
+            # A vision call is ~2k tokens, so Groq's 200k tokens-per-day binds
+            # long before its 1000 requests-per-day does.
+            row = self.ledger.today(self.key)
+            spent = row["tokens_in"] + row["tokens_out"]
+            if est_tokens and spent + est_tokens > self.limits.tpd:
+                raise BudgetExceeded(
+                    f"{self.key}: daily token budget spent ({spent}/{self.limits.tpd})"
+                )
         now = self._clock()
         if self._blocked_until > now:
             self._wait(self._blocked_until - now)
@@ -283,13 +316,15 @@ class Limiter:
             self._wait(max(0.0, 60.0 - (self._clock() - oldest)) + 0.05)
             self._window()
         token_load = sum(n for _, n in self._tokens)
-        if (
+        while (
             self.limits.tpm is not None
-            and est_tokens
+            and self._tokens
             and token_load + est_tokens > self.limits.tpm
         ):
-            oldest = self._tokens[0][0] if self._tokens else self._clock()
+            oldest = self._tokens[0][0]
             self._wait(max(0.0, 60.0 - (self._clock() - oldest)) + 0.05)
+            self._window()
+            token_load = sum(n for _, n in self._tokens)
         # Reserve the slot now so a burst cannot overrun the window.
         self._calls.append(self._clock())
         if est_tokens:
@@ -299,15 +334,22 @@ class Limiter:
         """Learn the provider's real window; park until a 429's reset."""
         lower = {str(k).lower(): str(v) for k, v in headers.items()}
         limit = _duration(lower.get("x-ratelimit-limit-requests"))
-        if limit and limit >= 1:
-            self.limits = Limits(
-                rpm=int(limit), tpm=self.limits.tpm, rpd=self.limits.rpd
-            )
-        remaining = lower.get("x-ratelimit-remaining-requests")
-        if remaining == "0":
-            reset = _retry_delay(lower, "")
-            if reset:
-                self._blocked_until = max(self._blocked_until, self._clock() + reset)
+        tokens_limit = _duration(lower.get("x-ratelimit-limit-tokens"))
+        self.limits = Limits(
+            rpm=int(limit) if limit and limit >= 1 else self.limits.rpm,
+            tpm=int(tokens_limit) if tokens_limit and tokens_limit >= 1 else self.limits.tpm,
+            rpd=self.limits.rpd,
+            tpd=self.limits.tpd,
+        )
+        for remaining in (
+            "x-ratelimit-remaining-requests",
+            "x-ratelimit-remaining-tokens",
+        ):
+            if lower.get(remaining) == "0":
+                reset = _retry_delay(lower, "")
+                if reset:
+                    self._blocked_until = max(self._blocked_until, self._clock() + reset)
+                break
 
     def park(self, headers: Mapping[str, str], body: str) -> float:
         """A 429 was returned: block this endpoint until its stated reset."""
@@ -319,6 +361,10 @@ class Limiter:
 
     def record(self, tokens_in: int, tokens_out: int, cost: float | None) -> None:
         self.ledger.add(self.key, tokens_in, tokens_out, cost)
+        # What the call actually cost joins the pacing window, so the limiter
+        # paces on tokens (a vision call is ~2k against a 7k ITPM) instead of
+        # firing 30 requests a minute into a token wall.
+        self._tokens.append((self._clock(), max(0, tokens_in) + max(0, tokens_out)))
 
 
 @dataclass(frozen=True)
@@ -344,7 +390,13 @@ def _request(
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", **headers},
+        headers={
+            "Content-Type": "application/json",
+            # Groq sits behind Cloudflare, which answers a bare urllib agent with
+            # 403 error code 1010 before the request ever reaches the API.
+            "User-Agent": "METER-eval/1.0 (+https://github.com/kingsonn/METER)",
+            **headers,
+        },
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -473,8 +525,9 @@ def chat(
 ) -> CallResult:
     """One completion, paced by ``limiter``. A 429 waits for the reset."""
     url, headers, payload = build(endpoint, prompt, image_b64, key)
-    payload["generationConfig"]["temperature"] = temperature if endpoint.provider == "gemini" else temperature
-    if endpoint.provider in OPENAI_COMPATIBLE:
+    if endpoint.provider == "gemini":
+        payload["generationConfig"]["temperature"] = temperature
+    else:
         payload["temperature"] = temperature
     delay = 3.0
     last: Exception | None = None

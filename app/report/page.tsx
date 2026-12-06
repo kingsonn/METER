@@ -57,6 +57,9 @@ function Report({ data }: { data: RunBundle }) {
   const evalData = data.run.eval;
   const models = evalData?.models ?? [];
   const baseline = data.run.baseline;
+  // One baseline row per measured model: a free-tier run scores each model on a
+  // different task subset, so a single "the" baseline would hide the other one.
+  const baselines = evalData?.baselines?.length ? evalData.baselines : baseline ? [baseline] : [];
   const holdout = data.run.holdout;
   const [ceiling, setCeiling] = useState<number | null>(null);
   const [said, setSaid] = useState("");
@@ -148,7 +151,9 @@ function Report({ data }: { data: RunBundle }) {
         <div className="hero-actions">
           <Pill tone={evalData ? "ok" : "warn"}>
             {evalData
-              ? `${evalData.models[0]?.n ?? 0} of ${evalData.sample_n} answered`
+              ? `${models.reduce((sum, m) => sum + m.n, 0)} answers from ${models.length} model${
+                  models.length === 1 ? "" : "s"
+                }`
               : "no eval yet"}
           </Pill>
           <Pill>{data.pairs.length} pairs</Pill>
@@ -251,7 +256,13 @@ function Report({ data }: { data: RunBundle }) {
           <Panel
             index="01"
             title="Model summary"
-            meta={`${evalData.sample_n} tasks each`}
+            meta={
+              models.length && models.every((m) => m.n === models[0].n)
+                ? `${models[0].n} answers each`
+                : `${Math.min(...models.map((m) => m.n))}–${Math.max(
+                    ...models.map((m) => m.n),
+                  )} answers per model`
+            }
             footer={`Prompt ${evalData.prompt_version} · ${evalData.samples ?? 1} response${(evalData.samples ?? 1) === 1 ? "" : "s"} per task at temperature ${evalData.temperature ?? 0}. Parse failures are counted separately from wrong answers. Human ceiling from the blind audit: ${ceiling === null ? "not graded yet" : pct(ceiling, 1)}.`}
           >
             <div className="table-scroll">
@@ -284,29 +295,29 @@ function Report({ data }: { data: RunBundle }) {
                   {models.map((m) => (
                     <ModelRow key={m.model} m={m} />
                   ))}
-                  {baseline ? (
-                    <tr>
+                  {baselines.map((b) => (
+                    <tr key={b.label}>
                       <td>
-                        {baseline.label}
+                        {b.label}
                         <span className="small muted" style={{ display: "block" }}>
                           control condition
                         </span>
                       </td>
-                      <td className="right num">{baseline.n}</td>
-                      <td className="right num">{baseline.correct}</td>
-                      <td className="right num">{pct(baseline.accuracy, 1)}</td>
+                      <td className="right num">{b.n}</td>
+                      <td className="right num">{b.correct}</td>
+                      <td className="right num">{pct(b.accuracy, 1)}</td>
                       <td>
-                        <CiBar b={baseline} />
+                        <CiBar b={b} />
                       </td>
-                      <td className="right num">{baseline.parse_failures}</td>
-                      <td className="right num">{baseline.median_latency_ms ?? "—"}</td>
+                      <td className="right num">{b.parse_failures}</td>
+                      <td className="right num">{b.median_latency_ms ?? "—"}</td>
                       <td className="right num">
-                        {baseline.cost_usd === null || baseline.cost_usd === undefined
+                        {b.cost_usd === null || b.cost_usd === undefined
                           ? "—"
-                          : `$${baseline.cost_usd.toFixed(4)}`}
+                          : `$${b.cost_usd.toFixed(4)}`}
                       </td>
                     </tr>
-                  ) : null}
+                  ))}
                 </tbody>
               </table>
             </div>
