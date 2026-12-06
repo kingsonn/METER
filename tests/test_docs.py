@@ -50,12 +50,19 @@ def test_the_readme_headline_counts_are_the_bundle_counts() -> None:
     assert scenes == run["scenes"]["n"]
     assert pairs == run["pairs"]
     assert run["pack"]["id"] in readme
+    match = re.search(r"\| admitted \| ([\d,]+) \| ([\d,]+) \|", readme)
+    assert match, "README funnel no longer states the admitted count"
+    assert int(match.group(2).replace(",", "")) == len(data["tasks"])
 
 
 def test_the_case_list_count_matches_the_bundle() -> None:
     data = bundle()
+    cases = len(data["tasks"])
     lines = (ROOT / "evals" / "meter-eval.jsonl").read_text().strip().splitlines()
-    assert len(lines) == len(data["tasks"])
+    assert len(lines) == cases
+    readme = (ROOT / "README.md").read_text()
+    assert "`evals/meter-eval.jsonl`" in readme, "README no longer names the case list"
+    assert f"{cases:,}" in readme, "README no longer states the case count"
 
 
 def test_the_dataset_card_names_the_shipped_pack_and_gate() -> None:
