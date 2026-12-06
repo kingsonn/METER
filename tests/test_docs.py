@@ -18,12 +18,21 @@ def numbers(text: str) -> set[str]:
 
 
 def test_readme_holdout_size_matches_the_sealed_index() -> None:
-    index = json.loads((ROOT / "worker" / "holdout" / "index.json").read_text())
-    sealed = len(index["items"])
+    """The README's sealed count is the bundle's; the index must agree with it.
+
+    The sealed index carries the answers and is kept out of git, so CI reads the
+    count from the published bundle and only cross-checks the index where a pack
+    build left one.
+    """
+    sealed = bundle()["run"]["holdout"]["n_items"]
     readme = (ROOT / "README.md").read_text()
     match = re.search(r"sealed (\d[\d,]*) items", readme)
     assert match, "README no longer states the sealed item count"
     assert int(match.group(1).replace(",", "")) == sealed
+
+    index_path = ROOT / "worker" / "holdout" / "index.json"
+    if index_path.exists():
+        assert len(json.loads(index_path.read_text())["items"]) == sealed
 
 
 def test_plan_publishes_the_bundle_counts() -> None:

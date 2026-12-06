@@ -178,16 +178,22 @@ def image_path(task: dict[str, Any]) -> Path:
     return PUBLIC / task["image"].lstrip("/")
 
 
-def sealed_tasks(bundle: dict[str, Any]) -> list[dict[str, Any]]:
+def sealed_tasks(
+    bundle: dict[str, Any], holdout: Path | None = None
+) -> list[dict[str, Any]]:
     """The sealed arm's items, read from the holdout index and pointed at its images.
 
     The holdout carries its own images under ``worker/holdout`` and predates the
     public task schema, so the answer type is inferred from the answer and the
     capability is taken from the archetype the public pack uses for it.
+
+    ``holdout`` exists because the sealed index holds the answers and is kept out
+    of git: a test can exercise this against a synthetic index anywhere.
     """
-    index_path = HOLDOUT / "index.json"
+    home = holdout or HOLDOUT
+    index_path = home / "index.json"
     if not index_path.exists():
-        raise SystemExit(f"no sealed index at {index_path.relative_to(ROOT)}")
+        raise SystemExit(f"no sealed index at {index_path}")
     index = json.loads(index_path.read_text())
     capability = {t["archetype"]: t.get("capability") for t in bundle["tasks"]}
     tasks: list[dict[str, Any]] = []
@@ -215,7 +221,7 @@ def sealed_tasks(bundle: dict[str, Any]) -> list[dict[str, Any]]:
                 "answer": answer,
                 "answer_type": kind,
                 "tolerance": item.get("tolerance"),
-                "image": str(HOLDOUT / item["image"]),
+                "image": str(home / item["image"]),
                 "pair_id": item["id"],
             }
         )

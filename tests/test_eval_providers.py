@@ -364,31 +364,54 @@ def test_trace_lines_are_json_and_append(tmp_path) -> None:
     assert trace is providers
 
 
-def test_the_sealed_arm_reads_the_holdout_and_keeps_the_public_gate(monkeypatch) -> None:
+def test_the_sealed_arm_reads_the_holdout_and_keeps_the_public_gate(
+    monkeypatch, tmp_path: Path
+) -> None:
     """Regression: the holdout was never scored because the harness only read the public pack.
 
-    A sealed run must read ``worker/holdout/index.json``, point each item at its
-    held-out image, and record its rows beside the public ones — the public
+    A sealed run must read ``index.json`` beside its images, point each item at
+    its held-out image, and record its rows beside the public ones — the public
     headline and shipping gate describe the public pack only.
+
+    The real index holds the answers and is kept out of git, so the behaviour is
+    pinned on a synthetic holdout and the shipped one is checked where it exists.
     """
     bundle = json.loads((run.PUBLIC / "data" / "run.json").read_text())
-    tasks = run.sealed_tasks(bundle)
+    home = tmp_path / "holdout"
+    home.mkdir()
+    source = run.image_path(bundle["tasks"][0])
+    items = [
+        {"id": "9001-gauge", "archetype": "gauge_zone", "question": "q", "answer": "3.5", "image": "9001.png"},
+        {"id": "9002-peak", "archetype": "line_peak", "question": "q", "answer": "peak", "image": "9002.png"},
+        {"id": "9003-absent", "archetype": "bar_read", "question": "q", "answer": "undetermined", "image": "9003.png"},
+    ]
+    for item in items:
+        (home / item["image"]).write_bytes(source.read_bytes())
+    (home / "index.json").write_text(json.dumps({"items": items, "hashes": {}}))
 
-    assert len(tasks) == 267
+    tasks = run.sealed_tasks(bundle, holdout=home)
+
+    assert len(tasks) == len(items)
     public_ids = {t["id"] for t in bundle["tasks"]}
     assert not (set(t["id"] for t in tasks) & public_ids)
     for task in tasks:
         image = Path(task["image"])
         assert image.is_absolute() and image.exists(), task["id"]
         assert image.parent.name == "holdout"
-        assert task["answer_type"] in {"number", "string", "abstain"}
         assert task["capability"] != "unknown"
+    assert [t["answer_type"] for t in tasks] == ["number", "string", "abstain"]
 
     # The public gate is written by the public run; a sealed row lands elsewhere.
     assert run.result_path("pk1-x", providers.resolve("gemini", "m"), suffix="__sealed").name.endswith(
         "__v4__sealed.json"
     )
     assert run.latest_result  # the suffix is threaded through the resume lookup
+
+    shipped = run.HOLDOUT / "index.json"
+    if shipped.exists():
+        real = run.sealed_tasks(bundle)
+        assert len(real) == bundle["run"]["holdout"]["n_items"]
+        assert all(run.image_path(t).exists() for t in real)
 
 
 def test_every_published_task_resolves_to_a_readable_image() -> None:
