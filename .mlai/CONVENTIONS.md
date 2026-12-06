@@ -6,3 +6,5 @@
 - Do not judge phone overflow by eye from a screenshot. A table inside a `.table-scroll` is clipped at the card edge by design; page overflow shows as content past the card border. Measure it (find the card's border columns and the maximum ink x in the PNG) before claiming either.
 - The built-in browser tool cannot load this app here: the egress proxy answers `preview-check.vercel.run:3000` with 403. Verify with `browser_pane` against `http://127.0.0.1:3000` and say which browser was used.
 - Fix overflow, clipped text, overlap and low contrast that the browser check reports before calling UI work done.
+- Never hand-edit a number in `README.md` or `docs/`: every table is generated from `public/data/run.json` by `scripts/docs_numbers.py`, and `docs/reference/cli.md` from `--help` by `scripts/docs_reference.py`. After a rebuild run both with `--write`; `--check` fails CI on drift.
+- `npm run build` needs the preview stopped first: kill the process on port 3000, `rm -rf .next`, build, then restart with the preview tool.

@@ -76,3 +76,14 @@ was dropped, while minimal edits ran to 42. At 16x16 a re-render is distance 0 a
 clean renders never came closer than 17 on run-08. Twins, restored abstention twins and every
 variant render are derived views of a scene: 44 of the 61 scene removals in the run-08 bundle were
 caused by one of them, which is why the rebuild is expected to restore those scenes.
+
+## Docs are plain Markdown with generated numbers, no docs site
+`docs/` follows Diataxis (index, explanation, how-to, reference) and is read on GitHub and inside
+the tarball, so there is no Docusaurus/MkDocs build or publish step. No number is typed by hand:
+`scripts/docs_numbers.py` renders 12 blocks (headline, pack, funnel, gates, mix, archetypes,
+measurement, capability, splits, pairs, abstain, verification) into `README.md` and `docs/*.md`
+between `<!-- generated:NAME -->` markers, and `scripts/docs_reference.py` renders
+`docs/reference/cli.md` from each `--help`. `tests/test_docs_links.py` fails on a stale block, a
+stale CLI page, a broken relative link, or a docs page missing from the index; `.github/workflows/
+checks.yml` runs both `--check` scripts as their own step. Reason: the counts a lab trusts most
+move on every rebuild, and a stale table reads exactly like a wrong one.
