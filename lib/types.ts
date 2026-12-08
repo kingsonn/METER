@@ -157,6 +157,7 @@ export type ModelResult = {
   cost_usd?: number | null;
   skipped?: number;
   base_url?: string;
+  tier?: "free" | "metered";
   abstain: {
     n: number;
     correct: number;

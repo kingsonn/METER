@@ -554,6 +554,7 @@
      "matrix": [
       {
        "capability": "abstention",
+       "depth": 1,
        "n": 9,
        "scenes": 9,
        "correct": 6,
@@ -563,6 +564,7 @@
       },
       {
        "capability": "chart extraction",
+       "depth": 1,
        "n": 4,
        "scenes": 4,
        "correct": 2,
@@ -572,6 +574,7 @@
       },
       {
        "capability": "comparison",
+       "depth": 1,
        "n": 5,
        "scenes": 5,
        "correct": 5,
@@ -581,15 +584,27 @@
       },
       {
        "capability": "compositional",
-       "n": 29,
-       "scenes": 29,
-       "correct": 17,
-       "accuracy": 0.586,
-       "ci_low": 0.379,
-       "ci_high": 0.759
+       "depth": 2,
+       "n": 9,
+       "scenes": 9,
+       "correct": 5,
+       "accuracy": 0.556,
+       "ci_low": 0.222,
+       "ci_high": 0.889
+      },
+      {
+       "capability": "compositional",
+       "depth": 3,
+       "n": 20,
+       "scenes": 20,
+       "correct": 12,
+       "accuracy": 0.6,
+       "ci_low": 0.4,
+       "ci_high": 0.8
       },
       {
        "capability": "counting",
+       "depth": 1,
        "n": 14,
        "scenes": 13,
        "correct": 13,
@@ -599,6 +614,7 @@
       },
       {
        "capability": "direct read",
+       "depth": 1,
        "n": 6,
        "scenes": 6,
        "correct": 6,
@@ -608,6 +624,7 @@
       },
       {
        "capability": "threshold judgement",
+       "depth": 1,
        "n": 9,
        "scenes": 9,
        "correct": 8,
@@ -617,6 +634,7 @@
       },
       {
        "capability": "zone classification",
+       "depth": 1,
        "n": 7,
        "scenes": 7,
        "correct": 4,
@@ -1979,7 +1997,8 @@
        "parse_failure": false,
        "transport_failure": false
       }
-     }
+     },
+     "tier": "free"
     }
    ],
    "limits": [

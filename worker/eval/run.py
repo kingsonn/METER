@@ -993,6 +993,9 @@ def main() -> None:
             res["pairs"] = pair_stats(res, bundle)
             res["abstain_quadrant"] = abstain_quadrant(res, bundle)
             res["abstain"] = abstain_units(res)
+        # A price on file means someone was billed; no price means the provider's
+        # free quota carried the arm, which the report states next to the score.
+        res["tier"] = "free" if prices.cost(1, 1) is None else "metered"
         res.pop("results", None)
         results.append(res)
         if (res.get("n") or 0) > 0:

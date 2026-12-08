@@ -441,6 +441,10 @@ h3 {
   margin-top: 0;
 }
 
+.metrics-conditions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .metric {
   padding: 18px 16px 16px;
   border-right: 1px solid var(--line);

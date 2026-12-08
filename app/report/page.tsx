@@ -123,8 +123,10 @@ function Report({ data }: { data: RunBundle }) {
   const matrix = useMemo(() => {
     if (!models.length) return null;
     const caps = Array.from(new Set(models.flatMap((m) => m.by_capability.map((c) => c.name))));
-    const diffs = ["1-hop", "2-hop"];
-    return { caps, diffs };
+    const depths = Array.from(new Set(models[0].matrix.map((c) => c.depth ?? 1))).sort(
+      (a, b) => a - b
+    );
+    return { caps, depths: depths.length ? depths : [1] };
   }, [models]);
 
   const splits = useMemo(
@@ -174,6 +176,7 @@ function Report({ data }: { data: RunBundle }) {
           <Pill tone={ceiling === null ? "warn" : "ok"}>
             {ceiling === null ? "human ceiling not graded" : `human ceiling ${pct(ceiling, 1)}`}
           </Pill>
+          {models[0]?.tier === "free" ? <Pill>free-tier run</Pill> : null}
         </div>
         <div className="hero-actions" style={{ marginTop: 12 }}>
           <button className="btn" type="button" onClick={exportJson} disabled={!evalData}>
@@ -192,6 +195,126 @@ function Report({ data }: { data: RunBundle }) {
       </section>
 
       <div style={{ paddingTop: 24 }}>
+        <Panel
+          index="R"
+          title="Run conditions"
+          meta={
+            models[0]
+              ? `${models[0].provider} · ${models[0].tier === "free" ? "free tier" : models[0].tier ?? "tier not recorded"}`
+              : "awaiting model run"
+          }
+          footer="A free tier caps requests per minute and per day, so the arm was scored on the sample above rather than the whole pack. Every interval on this page is scene-clustered: frames of one dashboard count once, so a large picture set cannot narrow the interval by itself."
+        >
+          <div className="panel-body">
+            {models[0] ? (
+              <>
+                <p className="small" style={{ marginTop: 0, maxWidth: "68ch" }}>
+                  {models[0].tier === "free" ? (
+                    <>
+                      These results come from a <strong>free-tier run</strong> of{" "}
+                      <code>{models[0].label}</code> over{" "}
+                      <code>{models[0].base_url ?? models[0].provider}</code>. The provider&apos;s
+                      free quota paid for every call, no paid credits were spent, and the sample is
+                      bounded by that quota rather than by the pack.
+                    </>
+                  ) : (
+                    <>
+                      Results for <code>{models[0].label}</code> over{" "}
+                      <code>{models[0].base_url ?? models[0].provider}</code>.
+                    </>
+                  )}
+                </p>
+                <div className="metrics metrics-conditions" style={{ marginTop: 14 }}>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone="ok" aria-hidden="true" />
+                      images seen
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">{models[0].n_scenes ?? "—"}</span>
+                    </div>
+                    <div className="metric-note">distinct renders sent, one request each</div>
+                  </div>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone="ok" aria-hidden="true" />
+                      items graded
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">{models[0].n}</span>
+                      <span className="unit">{" "}of {data.run.admitted.toLocaleString("en-US")}</span>
+                    </div>
+                    <div className="metric-note">
+                      {models[0].skipped ? `${models[0].skipped} skipped` : "every question answered"}
+                    </div>
+                  </div>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone="ok" aria-hidden="true" />
+                      tokens
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">
+                        {(models[0].tokens_in ?? 0).toLocaleString("en-US")}
+                      </span>
+                      <span className="unit">{" "}in</span>
+                    </div>
+                    <div className="metric-note">
+                      {(models[0].tokens_out ?? 0).toLocaleString("en-US")} out · image tokens
+                      dominate the input
+                    </div>
+                  </div>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone="ok" aria-hidden="true" />
+                      median latency
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">
+                        {models[0].median_latency_ms
+                          ? (models[0].median_latency_ms / 1000).toFixed(1)
+                          : "—"}
+                      </span>
+                      <span className="unit">s</span>
+                    </div>
+                    <div className="metric-note">queue waits from the free-tier rate limit included</div>
+                  </div>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone={models[0].transport_failures ? "warn" : "ok"} aria-hidden="true" />
+                      transport failures
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">{models[0].transport_failures ?? 0}</span>
+                    </div>
+                    <div className="metric-note">
+                      retried, then dropped, never counted as a wrong answer
+                    </div>
+                  </div>
+                  <div className="metric">
+                    <div className="metric-label">
+                      <span className="dot" data-tone="ok" aria-hidden="true" />
+                      spend
+                    </div>
+                    <div className="metric-value">
+                      <span className="num">
+                        {models[0].tier === "free" ? "$0.00" : `$${(models[0].cost_usd ?? 0).toFixed(2)}`}
+                      </span>
+                    </div>
+                    <div className="metric-note">
+                      {models[0].tier === "free" ? "free quota, no billing" : "provider billing at list price"}
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <p className="small muted" style={{ margin: 0 }}>
+                No model run recorded, so there are no run conditions to report.
+              </p>
+            )}
+          </div>
+        </Panel>
+
         <Panel
           index="S"
           title="Sealed holdout"
@@ -516,7 +639,7 @@ function Report({ data }: { data: RunBundle }) {
             index="05"
             title="Capability × depth"
             meta={models[0]?.label ?? ""}
-            footer="Cells link to the task explorer. Hover or focus a cell for the interval."
+            footer={`Cells link to the task explorer; hover or focus one for its interval. A depth with no sampled item shows —: the run graded ${models[0]?.n ?? 0} of ${data.run.admitted} items over ${models[0]?.n_scenes ?? 0} images.`}
           >
             <div className="panel-body">
               {matrix ? (
@@ -527,9 +650,9 @@ function Report({ data }: { data: RunBundle }) {
                         <th className="rowhead" scope="col">
                           Capability
                         </th>
-                        {matrix.diffs.map((d) => (
+                        {matrix.depths.map((d) => (
                           <th key={d} scope="col">
-                            {d}
+                            {d}-hop
                           </th>
                         ))}
                       </tr>
@@ -540,9 +663,9 @@ function Report({ data }: { data: RunBundle }) {
                           <th className="rowhead" scope="row">
                             {cap}
                           </th>
-                          {matrix.diffs.map((d) => {
+                          {matrix.depths.map((d) => {
                             const b = models[0].matrix.find(
-                              (x) => x.capability === cap && `${x.depth}-hop` === d
+                              (x) => x.capability === cap && (x.depth ?? 1) === d
                             );
                             if (!b) {
                               return (
@@ -556,7 +679,7 @@ function Report({ data }: { data: RunBundle }) {
                                 <Link
                                   className="cell"
                                   href={`/tasks?q=${encodeURIComponent(cap)}`}
-                                  title={`${cap} · ${d}: ${b.correct}/${b.n} correct, CI ${pct(
+                                  title={`${cap} · ${d}-hop: ${b.correct}/${b.n} correct, CI ${pct(
                                     b.ci_low,
                                     0
                                   )}–${pct(b.ci_high, 0)}`}

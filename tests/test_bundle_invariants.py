@@ -355,3 +355,39 @@ def test_generation_is_deterministic_across_processes(tmp_path: Path) -> None:
         )
     assert built[0][0] == built[1][0]
     assert built[0][1] == built[1][1]
+
+
+def test_the_depth_matrix_splits_each_capability_by_the_depth_it_was_scored_at() -> None:
+    """The report's capability x depth table needs a depth on every cell.
+
+    Without it every lookup in the heat table missed and the panel rendered as
+    dashes while the answers behind it were fine. Each depth row must also add up
+    to the capability figure it came from, so the split cannot invent items.
+    """
+    ev = RUN["run"].get("eval")
+    if not ev or not ev.get("models"):
+        return
+    tasks = {t["id"]: t for t in RUN["tasks"]}
+    for res in ev["models"]:
+        cells = res["matrix"]
+        assert cells, "the evaluation recorded no matrix cells"
+        expected: dict[tuple[str, int], tuple[int, int]] = {}
+        for tid, answer in res["answers"].items():
+            if answer.get("transport_failure"):
+                continue
+            task = tasks[tid]
+            key = (task["capability"], int(task.get("depth") or 1))
+            n, ok = expected.get(key, (0, 0))
+            expected[key] = (n + 1, ok + int(bool(answer["correct"])))
+        for cell in cells:
+            assert isinstance(cell.get("depth"), int), (cell["capability"], cell)
+        assert {(c["capability"], c["depth"]) for c in cells} == set(expected)
+        for cell in cells:
+            assert (cell["n"], cell["correct"]) == expected[(cell["capability"], cell["depth"])], (
+                cell["capability"],
+                cell["depth"],
+            )
+        for cap in res["by_capability"]:
+            parts = [c for c in cells if c["capability"] == cap["name"]]
+            assert sum(c["n"] for c in parts) == cap["n"], cap["name"]
+            assert sum(c["correct"] for c in parts) == cap["correct"], cap["name"]

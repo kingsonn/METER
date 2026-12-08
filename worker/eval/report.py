@@ -108,17 +108,20 @@ def score(
             )
         return out
 
-    caps = sorted({t["capability"] for t in scored})
+    cells: dict[tuple[str, int], list[tuple[str | int | None, bool]]] = {}
+    for t in scored:
+        depth = int(t.get("depth") or 1)
+        cells.setdefault((t["capability"], depth), []).append(
+            (t.get("scene_id"), results[t["id"]]["correct"])
+        )
     matrix = []
-    for cap in caps:
-        rows = [(t.get("scene_id"), results[t["id"]]["correct"]) for t in scored if t["capability"] == cap]
-        if not rows:
-            continue
+    for (cap, depth), rows in sorted(cells.items()):
         ok = sum(1 for _, correct_ in rows if correct_)
         lo, hi, scenes = scene_interval(rows)
         matrix.append(
             {
                 "capability": cap,
+                "depth": depth,
                 "n": len(rows),
                 "scenes": scenes,
                 "correct": ok,
