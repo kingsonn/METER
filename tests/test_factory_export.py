@@ -183,9 +183,13 @@ def test_the_token_parser_is_the_live_parser(pack: Path) -> None:
 def test_the_shipped_row_recomputes_from_its_answers() -> None:
     """The report a lab reads has to follow from the answers in it, not from the runner."""
     bundle, _ = loading.load()
-    models = (bundle.get("run", {}).get("eval") or {}).get("models") or []
+    eval_record = bundle.get("run", {}).get("eval") or {}
+    models = eval_record.get("models") or []
     if not models:
-        pytest.skip("the shipped pack carries no model result yet")
+        # A pack nobody has measured is blocked, not passed: if this ever fires,
+        # the shipped bundle lost its evaluation and the release gate must say so.
+        assert eval_record.get("shipping_gate"), "a pack with no model result must record that it is blocked"
+        return
     for recorded in models:
         answers = recorded["answers"]
         predictions = {tid: [row["given"] or ""] for tid, row in answers.items()}
