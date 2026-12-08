@@ -69,6 +69,19 @@ sha256sum dist/meter-1.tar.gz
 A lab should be able to take the archive, compute that hash, unpack it, score with the
 recorded prompt version and land on the same numbers. Anything less is not reproducible.
 
+## 6. Publish the copies the console serves
+
+```bash
+make downloads
+```
+
+Copies the case list, the manifest, the card, the citation and the licence into
+`public/downloads/`, which the console serves at `/downloads/…` and which is committed with the
+tree, so a lab can download them from the deployed site without a clone. The archive itself
+stays in `dist/`: it is a build of what is already here, and the page states its size and
+points at its sha256 in `manifest.json`. `tests/test_packaging.py` fails when a published copy
+stops matching the source it stands for.
+
 ## What is deliberately not in the archive
 
 | Excluded | Why |

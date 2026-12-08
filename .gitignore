@@ -49,3 +49,6 @@ demo_visuals/
 
 # Added by ML AI Code: build output and caches
 .pytest_cache/
+
+# deck raster previews (local layout checks, not part of the shipped deck)
+.mlai/deck-preview/

@@ -11,7 +11,7 @@ PACK ?= $(FACTORY)
 PREDICTIONS ?=
 OUT ?=
 
-.PHONY: bench pack check test factory grade
+.PHONY: bench pack check test factory grade downloads
 
 # One command a lab runs. Any OpenAI-compatible server works through BASE_URL.
 bench:
@@ -32,6 +32,15 @@ factory:
 grade:
 	@test -n "$(PREDICTIONS)" || { echo "usage: make grade PREDICTIONS=<file> [PACK=factory/run-09] [OUT=score.json]"; exit 1; }
 	python3 -m worker.grade --bundle "$(PACK)" --predictions "$(PREDICTIONS)" $(if $(OUT),--out "$(OUT)")
+
+# Publish the files the console offers for download: the case list, the manifest of the
+# archive, and the card, citation and licence. The 64.6 MiB archive itself stays in dist/.
+downloads: pack
+	@mkdir -p public/downloads
+	cp evals/meter-eval.jsonl public/downloads/meter-eval.jsonl
+	cp dist/manifest.json public/downloads/manifest.json
+	cp DATASET_CARD.md CITATION.cff LICENSE public/downloads/
+	@ls -l public/downloads
 
 check:
 	python3 scripts/package.py --check

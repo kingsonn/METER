@@ -1517,6 +1517,147 @@ select.control {
   }
 }
 
+/* ---------- for labs ---------- */
+
+.labs {
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+  border-radius: var(--radius);
+  padding: 16px 18px 18px;
+  margin: 20px 0 24px;
+}
+
+.labs-head {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.labs-title {
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.labs-lede {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+  max-width: 72ch;
+}
+
+.labs-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 14px;
+}
+
+.labs-col {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+}
+
+.labs-col p {
+  margin: 0;
+}
+
+.labs-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.labs-num {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+
+.labs-links {
+  display: grid;
+  gap: 5px;
+  font-size: 12.5px;
+}
+
+.labs-links a {
+  justify-self: start;
+  text-decoration: none;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.labs-links a:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.labs-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.labs-files li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px 10px;
+  align-items: baseline;
+}
+
+.labs-files a {
+  justify-self: start;
+  font-size: 12.5px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--accent);
+  color: var(--accent-ink);
+  overflow-wrap: anywhere;
+}
+
+.labs-size {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.labs-col p code {
+  white-space: nowrap;
+}
+
+.labs-what {
+  grid-column: 1 / -1;
+  font-size: 11px;
+}
+
+.labs .audit-cmd {
+  margin: 0;
+}
+
+.labs .audit-cmd,
+.labs .audit-cmd code {
+  font-size: 11px;
+}
+
+@media (max-width: 900px) {
+  .labs-body {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
 /* ---------- skip link ---------- */
 
 .skip {

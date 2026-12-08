@@ -81,6 +81,32 @@ def test_a_stale_case_list_stops_the_build(tmp_path: Path) -> None:
     assert packager.stale_inputs(bundle, tmp_path / "absent.jsonl")
 
 
+def test_the_downloads_are_the_files_they_claim_to_be() -> None:
+    """The console serves public/downloads; each copy is the source it stands for."""
+    copies = (
+        ("meter-eval.jsonl", ROOT / "evals/meter-eval.jsonl"),
+        ("manifest.json", ROOT / "dist/manifest.json"),
+        ("DATASET_CARD.md", ROOT / "DATASET_CARD.md"),
+        ("CITATION.cff", ROOT / "CITATION.cff"),
+        ("LICENSE", ROOT / "LICENSE"),
+    )
+    for name, source in copies:
+        if not source.exists():
+            continue  # dist/ is a build output; the rest are committed with the tree
+        published = ROOT / "public" / "downloads" / name
+        assert published.exists(), f"public/downloads/{name} is missing: run make downloads"
+        assert published.read_bytes() == source.read_bytes(), (
+            f"public/downloads/{name} is stale: run make downloads"
+        )
+
+    archive = ROOT / "dist" / "meter-1.tar.gz"
+    if archive.exists():
+        record = json.loads((ROOT / "public/downloads/manifest.json").read_text())
+        published = (ROOT / "public" / "downloads" / "manifest.json").read_bytes()
+        assert published == (ROOT / "dist" / "manifest.json").read_bytes()
+        assert record["archive"]["bytes"] == archive.stat().st_size
+
+
 def test_the_shipped_case_list_is_accepted() -> None:
     packager = load_packager()
     bundle = json.loads((ROOT / "public/data/run.json").read_text())

@@ -12,6 +12,66 @@ METER is not a photo album of dashboards. It is the factory that makes them, the
 that prove the answers, and the scorer that measures whether a model can read an
 operations screen — or only the text printed on it.
 
+## If you are here to score a model, start here
+
+Three steps, in this order. Nothing below needs an account, an API key or a network call
+until step 3 calls a model: the pack, its answers and the grader are all in this repository.
+
+**1. Look at what you would be scoring.** The shipped pack is `pk1-5df5cfbcb69a27fc`: 2,502
+items over 384 dashboards, each item a real question with an answer proven from the pixels.
+`/tasks` shows every item with its image, question, accepted answer and tolerance; `/report`
+shows the measurement, the intervals and where models break; `/audit` is the blind human
+sheet. Run the console from a clone with `npm install && npm run dev`, or open the deployed
+build.
+
+**2. Take the files you need.** Every artifact is served by the console at the path in the
+first column, and is also in the repository at the same path:
+
+| File | Size | What it is |
+|---|---|---|
+| [`public/downloads/meter-eval.jsonl`](public/downloads/meter-eval.jsonl) | 763 KiB | the 2,502 cases: id, image path, question, answer, tolerance |
+| [`public/downloads/manifest.json`](public/downloads/manifest.json) | 246 KiB | sha256 and size of every file in the archive, plus the pack id |
+| [`public/data/run.json`](public/data/run.json) | 3.8 MiB | the bundle the console reads: items, twin pairs, gates, eval record |
+| [`public/data/audit/audit-sheet.csv`](public/data/audit/audit-sheet.csv) | 3.2 KiB | the blind human sample, 30 items, no answers |
+| [`public/downloads/DATASET_CARD.md`](public/downloads/DATASET_CARD.md) | 2.0 KiB | what the pack is, what it is not, and how it was made |
+| [`public/downloads/CITATION.cff`](public/downloads/CITATION.cff) · [`LICENSE`](public/downloads/LICENSE) | 1.6 KiB | how to cite it, and what you may do with it |
+
+The whole pack as one file — every PNG, the bundle, the grader, the card — is
+`dist/meter-1.tar.gz`, 64.6 MiB (67.7 MB). It is not committed, because it is a build of what
+is already here: `make pack` writes it and `make check` proves two builds agree. Its sha256,
+size and per-file hashes are in `manifest.json` under `archive` and `files`; check a download
+against them with `sha256sum dist/meter-1.tar.gz`. The console serves the same 1,551 images
+from `public/runs/run-08/`.
+
+**3. Score your model.** One command, any provider, any OpenAI-compatible server reached
+with `BASE_URL`:
+
+```bash
+make bench MODEL=gemini-3.1-flash-lite ARGS='--dry-run'   # build the requests, call nothing
+make bench MODEL=gemini-3.1-flash-lite PROVIDER=gemini    # call the model on the whole pack
+```
+
+The key comes from the environment (`GEMINI_API_KEY`, `GROQ_API_KEY`, …), never from a flag.
+A run publishes its record into the bundle it read, so scoring the shipped pack replaces the
+record in `public/data/run.json`, even with `--limit 3`; `git checkout public/data/run.json`
+puts the shipped one back, and `make factory` gives you a pack of your own to score instead.
+A run keeps inside a quota: `--sample 12` caps items per archetype, `--limit 40` caps calls,
+`--rpm`/`--rpd`/`--tpm` cap the rate, `--max-calls` stops hard, and `--concurrency` is the
+parallelism. Each run writes a record with the accuracy, its scene-clustered interval, the
+per-capability split, the abstention-unit score, the twin flip rate, and parse and transport
+failures counted apart from a wrong answer.
+
+Answers produced anywhere else are graded without calling a model:
+
+```bash
+python3 -m worker.grade --bundle public/data/run.json --predictions answers.jsonl
+```
+
+`answers.jsonl` is one `{"id": "<task id>", "answer": "<string>"}` per line. The full walkthrough
+is [docs/how-to/score-your-model.md](docs/how-to/score-your-model.md); what a score means is
+[docs/explanation/measurement.md](docs/explanation/measurement.md); shipping the pack to a lab
+is [docs/how-to/package-and-ship.md](docs/how-to/package-and-ship.md).
+
 ## What METER is for
 
 A multimodal model that scores well on chart benchmarks usually has one trick: read the

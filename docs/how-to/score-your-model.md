@@ -65,6 +65,10 @@ What happens, in order:
 5. accuracy is recomputed with a cluster bootstrap over scenes;
 6. the shipping gate is applied, and the arm is written into `public/data/run.json`.
 
+That last step is a write to the bundle the run read: scoring the shipped pack replaces its
+record, even a `--limit 3` smoke run. `git checkout public/data/run.json` restores the shipped
+record; `make factory` builds a pack of your own to score instead.
+
 ## 3. Score the control on the same items
 
 ```bash

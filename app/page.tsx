@@ -15,13 +15,146 @@ const PIPELINE = [
   { key: "eval", name: "Model eval", detail: "frontier multimodal + baseline" },
 ];
 
+const DOWNLOADS = [
+  {
+    href: "/downloads/meter-eval.jsonl",
+    name: "meter-eval.jsonl",
+    size: "763 KiB",
+    what: "2,502 cases: id, image, question, answer, tolerance",
+  },
+  {
+    href: "/downloads/manifest.json",
+    name: "manifest.json",
+    size: "246 KiB",
+    what: "sha256 and size of every file in the pack",
+  },
+  {
+    href: "/data/run.json",
+    name: "run.json",
+    size: "3.8 MiB",
+    what: "the bundle this board reads",
+  },
+  {
+    href: "/data/audit/audit-sheet.csv",
+    name: "audit-sheet.csv",
+    size: "3.2 KiB",
+    what: "the blind human sample, 30 items",
+  },
+  {
+    href: "/downloads/DATASET_CARD.md",
+    name: "DATASET_CARD.md",
+    size: "2.0 KiB",
+    what: "what the pack is, and what it is not",
+  },
+  {
+    href: "/downloads/LICENSE",
+    name: "LICENSE",
+    size: "1.1 KiB",
+    what: "MIT for the code, CC BY 4.0 for the images",
+  },
+];
+
 export default function HealthBoard() {
   const run = useRun();
 
-  if (run.status === "loading") return <SkeletonBoard />;
-  if (run.status === "error") return <ErrorState message={run.message} onRetry={run.retry} />;
+  if (run.status === "loading")
+    return (
+      <>
+        <div className="wrap" style={{ paddingBottom: 0 }}>
+          <LabsBand />
+        </div>
+        <SkeletonBoard />
+      </>
+    );
+  if (run.status === "error")
+    return (
+      <>
+        <div className="wrap" style={{ paddingBottom: 0 }}>
+          <LabsBand />
+        </div>
+        <ErrorState message={run.message} onRetry={run.retry} />
+      </>
+    );
 
   return <Board data={run.data} />;
+}
+
+function LabsBand() {
+  return (
+    <section className="labs" aria-labelledby="labs-title">
+      <div className="labs-head">
+        <p className="eyebrow">
+          <span>For labs</span>
+          <span className="sep">/</span>
+          <span>pack pk1-5df5cfbcb69a27fc</span>
+        </p>
+        <h2 className="labs-title" id="labs-title">
+          Scoring a model? Start here.
+        </h2>
+        <p className="labs-lede">
+          Look at the pack, download the files, run one command. No account and no API key until
+          step 3 calls a model.
+        </p>
+      </div>
+
+      <div className="labs-body">
+        <div className="labs-col">
+          <p className="labs-step">
+            <span className="labs-num">1</span> Look at the pack
+          </p>
+          <p className="small muted">
+            2,502 items over 384 dashboards. Every answer was re-derived from the rendered pixels
+            before the item shipped.
+          </p>
+          <div className="labs-links">
+            <Link href="/tasks">All 2,502 items →</Link>
+            <Link href="/report">Measurement and failure modes →</Link>
+            <Link href="/audit">Blind audit sheet →</Link>
+          </div>
+        </div>
+
+        <div className="labs-col">
+          <p className="labs-step">
+            <span className="labs-num">2</span> Download it
+          </p>
+          <ul className="labs-files">
+            {DOWNLOADS.map((file) => (
+              <li key={file.href}>
+                <a href={file.href} download>
+                  {file.name}
+                </a>
+                <span className="labs-size">{file.size}</span>
+                <span className="small muted labs-what">{file.what}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="small muted">
+            The whole pack as one file is <code>dist/meter-1.tar.gz</code>, 64.6 MiB, written by{" "}
+            <code>make pack</code>; its sha256 is in <code>manifest.json</code> under{" "}
+            <code>archive</code>.
+          </p>
+        </div>
+
+        <div className="labs-col">
+          <p className="labs-step">
+            <span className="labs-num">3</span> Score your model
+          </p>
+          <pre className="audit-cmd">
+            <code>make bench MODEL=&lt;model&gt; PROVIDER=gemini</code>
+          </pre>
+          <pre className="audit-cmd">
+            <code>
+              python3 -m worker.grade --bundle public/data/run.json --predictions answers.jsonl
+            </code>
+          </pre>
+          <p className="small muted">
+            The key comes from the environment, never a flag. Answers produced anywhere else are
+            graded by the second command, without calling a model.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 function Board({ data }: { data: import("@/lib/types").RunBundle }) {
@@ -51,6 +184,7 @@ function Board({ data }: { data: import("@/lib/types").RunBundle }) {
 
   return (
     <div className="wrap">
+      <LabsBand />
       <section className="hero">
         <div>
           <p className="eyebrow">
