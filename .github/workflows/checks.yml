@@ -15,15 +15,32 @@ jobs:
           python-version: "3.11"
       - run: pip install -r requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y zstd
-<<<<<<< HEAD
       - name: docs (generated numbers, CLI reference, links)
         run: |
           python scripts/docs_numbers.py --check
           python scripts/docs_reference.py --check
           python -m pytest tests/test_docs.py tests/test_docs_links.py -q
-=======
->>>>>>> f853a46b1d52c63d05ae7bbc25310cc4a3f7d35d
       - run: python -m pytest -q
+      - name: factory smoke (build a pack, export it, grade an oracle file)
+        run: |
+          make factory RUN=run-ci SPECS=16 SEED=9 FACTORY=/tmp/factory-ci
+          test -s /tmp/factory-ci/items.jsonl
+          python - <<'PY'
+          import json, pathlib
+          bundle = json.load(open("/tmp/factory-ci/run.json"))
+          pathlib.Path("/tmp/factory-ci/answers.jsonl").write_text(
+              "\n".join(json.dumps({"id": t["id"], "answer": t["answer"]}) for t in bundle["tasks"])
+          )
+          PY
+          python -m worker.grade --bundle /tmp/factory-ci \
+            --predictions /tmp/factory-ci/answers.jsonl --label oracle-ci --out /tmp/factory-ci/score.json
+          python - <<'PY'
+          import json
+          score = json.load(open("/tmp/factory-ci/score.json"))
+          assert score["accuracy"] == 1.0, score["accuracy"]
+          assert score["unanswered"] == 0, score["unanswered"]
+          print("factory ok:", score["correct"], "of", score["n"], "scenes", score["n_scenes"])
+          PY
       - run: python scripts/package.py --check
 
   web:

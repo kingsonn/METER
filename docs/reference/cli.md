@@ -70,7 +70,9 @@ usage: run.py [-h] [--models MODELS] [--provider PROVIDER] [--model MODEL]
               [--samples SAMPLES] [--baseline] [--sealed] [--rpm RPM]
               [--rpd RPD] [--tpm TPM] [--max-calls MAX_CALLS]
               [--max-usd MAX_USD] [--usd-in USD_IN] [--usd-out USD_OUT]
-              [--resume] [--dry-run]
+              [--resume] [--dry-run] [--bundle BUNDLE]
+              [--images-root IMAGES_ROOT] [--predictions PREDICTIONS]
+              [--out OUT] [--record]
 
 Score a model on the METER pack.
 
@@ -102,6 +104,69 @@ options:
                         instead of starting over
   --dry-run             print the plan and the quota it needs, then stop
                         without calling a model
+  --bundle BUNDLE       pack directory or bundle JSON to score against
+                        (default: the shipped pack)
+  --images-root IMAGES_ROOT
+                        directory the pack's /runs/... paths resolve against
+                        (default: derived from the bundle)
+  --predictions PREDICTIONS
+                        grade this file of answers instead of calling a model;
+                        no network is used
+  --out OUT             with --predictions: write the score row here
+  --record              with --predictions: add the row to the pack's own eval
+                        record
+```
+
+## Grade a predictions file
+
+score answers a lab produced itself, without calling a model.
+
+```bash
+python3 -m worker.grade --help
+```
+
+```
+usage: grade.py [-h] [--bundle BUNDLE] --predictions PREDICTIONS
+                [--label LABEL] [--model MODEL] [--mode {image,text-only}]
+                [--samples SAMPLES] [--out OUT] [--keep-results]
+
+Grade a predictions file against a METER pack.
+
+options:
+  -h, --help            show this help message and exit
+  --bundle BUNDLE       pack directory or bundle JSON
+  --predictions PREDICTIONS
+                        JSONL or JSON of {id, answer|answers}
+  --label LABEL         name this model in the report
+  --model MODEL         model id behind the file
+  --mode {image,text-only}
+  --samples SAMPLES     k samples per item; inferred from the file
+  --out OUT             write the score row here
+  --keep-results        include every per-item record
+```
+
+## Export a dataset
+
+write a build as items.jsonl, a manifest and a dataset card.
+
+```bash
+python3 -m worker.export --help
+```
+
+```
+usage: export.py [-h] [--bundle BUNDLE] --out OUT [--images-root IMAGES_ROOT]
+                 [--version VERSION] [--no-hashes]
+
+Export a METER build as a dataset directory.
+
+options:
+  -h, --help            show this help message and exit
+  --bundle BUNDLE       pack directory or bundle JSON
+  --out OUT             directory to write items.jsonl, manifest and card into
+  --images-root IMAGES_ROOT
+                        directory the bundle's /runs/... paths resolve against
+  --version VERSION
+  --no-hashes           skip the per-image sha256 (faster)
 ```
 
 ## Package the distributable

@@ -3,8 +3,15 @@ MODEL ?=
 PROVIDER ?= gemini
 BASE_URL ?=
 ARGS ?=
+RUN ?= run-09
+SPECS ?= 480
+SEED ?= 9
+FACTORY ?= factory/$(RUN)
+PACK ?= $(FACTORY)
+PREDICTIONS ?=
+OUT ?=
 
-.PHONY: bench pack check test
+.PHONY: bench pack check test factory grade
 
 # One command a lab runs. Any OpenAI-compatible server works through BASE_URL.
 bench:
@@ -13,6 +20,18 @@ bench:
 
 pack:
 	python3 scripts/package.py
+
+# The factory: draw a fresh pack, then write it out as a dataset a lab can score.
+# The same seed and spec count give the same pack id and the same images.
+factory:
+	python3 -m worker.cli build --run-id "$(RUN)" --specs $(SPECS) --seed $(SEED) --out "$(FACTORY)/run.json" --images-dir "$(FACTORY)/runs"
+	python3 -m worker.export --bundle "$(FACTORY)/run.json" --out "$(FACTORY)"
+	@echo "pack $(RUN): $(FACTORY)/items.jsonl, $(FACTORY)/runs, $(FACTORY)/manifest.json, $(FACTORY)/DATASET_CARD.md"
+
+# Score a file of answers without calling a model: make grade PREDICTIONS=answers.jsonl
+grade:
+	@test -n "$(PREDICTIONS)" || { echo "usage: make grade PREDICTIONS=<file> [PACK=factory/run-09] [OUT=score.json]"; exit 1; }
+	python3 -m worker.grade --bundle "$(PACK)" --predictions "$(PREDICTIONS)" $(if $(OUT),--out "$(OUT)")
 
 check:
 	python3 scripts/package.py --check

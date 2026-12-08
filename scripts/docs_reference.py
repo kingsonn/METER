@@ -17,6 +17,8 @@ ENTRY_POINTS: list[tuple[str, str, str]] = [
     ("Build a pack", "python3 -m worker.cli build --help", "specs to renders to gates to the bundle and its images"),
     ("Grade a human audit sheet", "python3 -m worker.cli audit-grade --help", "score a filled audit sheet against the hidden key"),
     ("Score a model", "python3 -m worker.eval.run --help", "ask a model the pack's questions and record the result"),
+    ("Grade a predictions file", "python3 -m worker.grade --help", "score answers a lab produced itself, without calling a model"),
+    ("Export a dataset", "python3 -m worker.export --help", "write a build as items.jsonl, a manifest and a dataset card"),
     ("Package the distributable", "python3 scripts/package.py --help", "build the tarball and its manifest"),
 ]
 

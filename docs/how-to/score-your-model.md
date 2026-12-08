@@ -134,6 +134,21 @@ recorded under `run.eval.sealed` and never enters the public headline or the gat
 after the public arm, and compare the two: a large gap is the overfitting signal a reviewer
 looks for.
 
+## 8. Score a file instead of an endpoint
+
+A lab that will not hand METER an API key runs its own inference and brings the answers back:
+
+```bash
+python3 -m worker.eval.run --predictions answers.jsonl --label <model> --out score.json
+```
+
+One line per item, `{"id": "...", "answer": "..."}` or `{"id": "...", "answers": ["...", "..."]}`
+for k samples. Nothing is sent anywhere. Both this path and the live one grade with
+`worker.eval.report.score`, so the interval, the per-capability rows and the pair metrics are
+the same computation — see [factory.md](factory.md) for the file format in full and
+`worker.grade` for the standalone entry point. `--bundle` and `--images-root` point either
+path at a pack other than the committed one.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |

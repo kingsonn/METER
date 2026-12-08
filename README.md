@@ -564,11 +564,16 @@ the reason, not just the number.
 | `python3 -m worker.eval.run --provider X --model Y` | score a model on the public pack |
 | `python3 -m worker.eval.run --sealed` | score the sealed holdout, recorded apart |
 | `python3 -m worker.eval.run --dry-run` | print the plan and the quota it needs, call nothing |
+| `python3 -m worker.eval.run --predictions FILE` | grade a file of answers, no network |
+| `python3 -m worker.export --bundle DIR --out DIR` | write a build as `items.jsonl` + manifest + card |
+| `python3 -m worker.grade --predictions FILE` | score a file of answers against a pack |
+| `make factory RUN=<id> SPECS=<n> SEED=<s>` | draw a pack and export it as a dataset |
 | `python3 scripts/export_eval.py` | regenerate `evals/meter-eval.jsonl` from the bundle |
 | `python3 scripts/package.py` | build `dist/meter-1.tar.gz` and `dist/manifest.json` |
 | `python3 scripts/package.py --check` | build twice, assert the manifests agree |
 | `python3 scripts/docs_numbers.py --check` | fail if any number in the docs drifted from the bundle |
 | `make bench MODEL=<id> [PROVIDER=groq]` | the one command a lab runs |
+| `make grade PREDICTIONS=<file>` | score a lab's own answers file against a pack |
 | `make test` | `pytest` |
 
 Full flag reference: [`docs/reference/cli.md`](docs/reference/cli.md).
@@ -626,6 +631,7 @@ and `--rpm`, `--rpd`, `--tpm`, `--max-calls`, `--max-usd` bound what a run may s
 | [`docs/explanation/decisions.md`](docs/explanation/decisions.md) | explanation | every decision with its cost and its reason |
 | [`docs/how-to/build-a-pack.md`](docs/how-to/build-a-pack.md) | how-to | build, verify and publish a pack |
 | [`docs/how-to/score-your-model.md`](docs/how-to/score-your-model.md) | how-to | score an endpoint inside a quota |
+| [`docs/how-to/factory.md`](docs/how-to/factory.md) | how-to | draw a pack, export it, grade a predictions file |
 | [`docs/how-to/audit-the-pack.md`](docs/how-to/audit-the-pack.md) | how-to | run the human audit and grade it |
 | [`docs/how-to/package-and-ship.md`](docs/how-to/package-and-ship.md) | how-to | build the distributable a lab downloads |
 | [`docs/reference/cli.md`](docs/reference/cli.md) | reference | every flag, generated from `--help` |

@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
-from worker.eval import providers
+from worker.eval import loading, providers, report
 from worker.eval.answers import failure_kind, grade, parse_response
 from worker.eval.paired import paired_metrics
 from worker.eval.stats import METHOD as CI_METHOD
@@ -164,18 +164,9 @@ def latest_result(
     return found[-1] if found else None
 
 
-def image_path(task: dict[str, Any]) -> Path:
-    """The file behind a task's image.
-
-    A public task carries a site path (``/runs/run-08/8000.png``) that means
-    ``public/`` + that path; the sealed holdout carries a real absolute path.
-    Only an on-disk absolute path is taken as a file, so a site path is never
-    read as ``/runs/...`` and silently sent as a text-only prompt.
-    """
-    location = Path(task["image"])
-    if location.is_absolute() and location.exists():
-        return location
-    return PUBLIC / task["image"].lstrip("/")
+def image_path(task: dict[str, Any], root: Path = PUBLIC) -> Path:
+    """The file behind a task's image, resolved against the pack's own root."""
+    return loading.image_path(task, root)
 
 
 def sealed_tasks(
@@ -242,6 +233,7 @@ def evaluate_model(
     trace: Trace | None = None,
     budget: RunBudget | None = None,
     prior: dict[str, dict[str, Any]] | None = None,
+    root: Path = PUBLIC,
 ) -> dict[str, Any]:
     CACHE.mkdir(parents=True, exist_ok=True)
     results: dict[str, dict[str, Any]] = {}
@@ -254,7 +246,7 @@ def evaluate_model(
         # Key by the pixels, not the task id: an id survives a rebuild while the
         # image under it changes, so an answer recorded against the old image
         # would silently score the new one.
-        img_path = image_path(task)
+        img_path = image_path(task, root)
         digest = hashlib.sha1(img_path.read_bytes()).hexdigest()[:12] if img_path.exists() else "noimg"
         cache_key = f"{stem}|s{s}|{digest}|{task['id']}"
         cache_file = CACHE / (re.sub(r"[^a-zA-Z0-9._-]", "_", cache_key) + ".json")
@@ -420,234 +412,22 @@ def evaluate_model(
             if done % 25 == 0:
                 print(f"  {endpoint.model}{' (text-only)' if baseline else ''}: {done}/{len(tasks)}", flush=True)
 
-    # Twins are the paired panel, not the headline. A couple is measured by its
-    # flip rate; letting both halves into the accuracy double-weights every
-    # edited item and makes the number move with how many twins were sampled.
-    # The abstain unit is a base plus its restored twin scored as one unit, so it
-    # stays in.
-    scored = [t for t in tasks if t.get("pair_role") != "twin" or t["archetype"] == "abstain"]
-    kept = [results[t["id"]] for t in scored]
-    total = len(scored)
-    answered = sum(1 for r in kept if r["status"] == 200)
-    skipped = sum(1 for r in kept if r.get("skipped"))
-    transport_failures = total - answered - skipped
-    correct = sum(1 for r in kept if r["correct"])
-    pass1 = sum(r.get("pass1", 0.0) for r in kept) / max(answered, 1)
-    maj_correct = sum(1 for r in kept if r.get("maj_correct"))
-    unstable = sum(
-        1 for r in kept if 0.0 < sum(r.get("samples_correct") or [0]) < len(r.get("samples_correct") or [0])
+    return report.score(
+        tasks,
+        results,
+        model=endpoint.model,
+        label=endpoint.label,
+        provider=endpoint.provider,
+        prompt_version=PROMPT_VERSION,
+        base_url=endpoint.base_url,
+        mode="text-only" if baseline else "image",
+        samples=samples,
+        legacy_reused=legacy_reused,
     )
-    parse_failures = sum(1 for r in kept if r["parse_failure"] and r["status"] == 200)
-    truncated = sum(1 for r in kept if r.get("failure_kind") == "truncated")
-    narrated = sum(1 for r in kept if r.get("failure_kind") == "narrated")
-    lat = [r["latency_ms"] for r in kept if r["latency_ms"]]
-    tokens_in = sum(int(r.get("tokens_in") or 0) for r in results.values())
-    tokens_out = sum(int(r.get("tokens_out") or 0) for r in results.values())
-    billed = [r.get("cost_usd") for r in results.values() if r.get("cost_usd") is not None]
-    cost_usd = round(sum(float(c) for c in billed), 6) if billed else None
-
-    def bucket(field: str) -> list[dict[str, Any]]:
-        groups: dict[str, list[tuple[Any, bool]]] = {}
-        for t in scored:
-            groups.setdefault(t[field], []).append((t.get("scene_id"), results[t["id"]]["correct"]))
-        out = []
-        for name, rows in sorted(groups.items()):
-            ok = sum(1 for _, correct_ in rows if correct_)
-            lo, hi, scenes = scene_interval(rows)
-            out.append(
-                {
-                    "name": name,
-                    "n": len(rows),
-                    "scenes": scenes,
-                    "correct": ok,
-                    "accuracy": round(ok / len(rows), 3),
-                    "ci_low": lo,
-                    "ci_high": hi,
-                }
-            )
-        return out
-
-    caps = sorted({t["capability"] for t in scored})
-    matrix = []
-    for cap in caps:
-        rows = [(t.get("scene_id"), results[t["id"]]["correct"]) for t in scored if t["capability"] == cap]
-        if not rows:
-            continue
-        ok = sum(1 for _, correct_ in rows if correct_)
-        lo, hi, scenes = scene_interval(rows)
-        matrix.append(
-            {
-                "capability": cap,
-                "n": len(rows),
-                "scenes": scenes,
-                "correct": ok,
-                "accuracy": round(ok / len(rows), 3),
-                "ci_low": lo,
-                "ci_high": hi,
-            }
-        )
-
-    # directional error: a wrong number that lands on the safer side of the truth
-    # (an "above" read of a value that was actually above, etc.) is a different
-    # failure from a random one, and the assessment's headline finding was that
-    # 19 of 20 threshold errors leaned one way.
-    directional = {"n_wrong": 0, "safer": 0, "riskier": 0, "by_archetype": []}
-    per_arch: dict[str, list[int]] = {}
-    for t in scored:
-        r = results[t["id"]]
-        if r["correct"] or not r["parsed"]:
-            continue
-        delta = _direction(t, r["parsed"])
-        if delta is None:
-            continue
-        directional["n_wrong"] += 1
-        key = "safer" if delta > 0 else "riskier" if delta < 0 else "flat"
-        if key == "safer":
-            directional["safer"] += 1
-        elif key == "riskier":
-            directional["riskier"] += 1
-        per_arch.setdefault(t["archetype"], [0, 0])
-        per_arch[t["archetype"]][0 if key == "safer" else 1] += 1
-    directional["by_archetype"] = [
-        {"name": k, "safer": v[0], "riskier": v[1], "n": v[0] + v[1]} for k, v in sorted(per_arch.items())
-    ]
-    directional["safer_rate"] = (
-        round(directional["safer"] / directional["n_wrong"], 3) if directional["n_wrong"] else None
-    )
-
-    abstain_rows = [results[t["id"]] for t in scored if t["archetype"] == "abstain"]
-    answerable = [results[t["id"]] for t in scored if t["archetype"] != "abstain"]
-    false_abstain = sum(
-        1 for t in scored if t["archetype"] != "abstain" and results[t["id"]]["parsed"]
-        and "cannot determine" in (results[t["id"]]["parsed"] or "").lower()
-    )
-
-    by_split: dict[str, list[dict[str, Any]]] = {}
-    for t in scored:
-        by_split.setdefault(t.get("split", "in-distribution"), []).append(results[t["id"]])
-    splits = []
-    for name, rows in sorted(by_split.items()):
-        ok = sum(1 for r in rows if r["correct"])
-        lo, hi, scenes = scene_interval(
-            [
-                (t.get("scene_id"), results[t["id"]]["correct"])
-                for t in scored
-                if t.get("split", "in-distribution") == name
-            ]
-        )
-        splits.append(
-            {
-                "name": name,
-                "n": len(rows),
-                "scenes": scenes,
-                "correct": ok,
-                "accuracy": round(ok / len(rows), 3),
-                "ci_low": lo,
-                "ci_high": hi,
-            }
-        )
-
-    failures = []
-    for t in scored:
-        r = results[t["id"]]
-        if not r["correct"]:
-            failures.append(
-                {
-                    "task_id": t["id"],
-                    "archetype": t["archetype"],
-                    "capability": t["capability"],
-                    "depth": t.get("depth", 1),
-                    "split": t.get("split", "in-distribution"),
-                    "question": t["question"],
-                    "expected": t["answer"],
-                    "given": r["parsed"],
-                    "raw": (r["raw"] or "")[:300],
-                    "image": t["image"],
-                    "why": r["why"],
-                }
-            )
-
-    ci_low, ci_high, n_scenes = scene_interval(
-        [(t.get("scene_id"), results[t["id"]]["correct"]) for t in scored]
-    )
-
-    return {
-        "model": endpoint.model,
-        "label": endpoint.label + (" (text-only)" if baseline else ""),
-        "provider": endpoint.provider,
-        "prompt_version": PROMPT_VERSION,
-        "base_url": endpoint.base_url,
-        "mode": "text-only" if baseline else "image",
-        "n": answered,
-        "attempted": total - skipped,
-        "skipped": skipped,
-        "samples": samples,
-        "n_scenes": n_scenes,
-        "ci_method": CI_METHOD,
-        "correct": correct,
-        "accuracy": round(correct / answered, 3) if answered else 0.0,
-        "pass1": round(pass1, 3),
-        "maj3_accuracy": round(maj_correct / answered, 3) if answered else 0.0,
-        "unstable_items": unstable,
-        "unstable_rate": round(unstable / answered, 3) if answered else 0.0,
-        "ci_low": ci_low,
-        "ci_high": ci_high,
-        "parse_failures": parse_failures,
-        "truncated_answers": truncated,
-        "narrated_answers": narrated,
-        "transport_failures": transport_failures,
-        "median_latency_ms": round(statistics.median(lat)) if lat else None,
-        "tokens_in": tokens_in,
-        "tokens_out": tokens_out,
-        "cost_usd": cost_usd,
-        "false_abstain": false_abstain,
-        "answerable_n": len(answerable),
-        "by_capability": bucket("capability"),
-        "by_archetype": bucket("archetype"),
-        "by_split": splits,
-        "directional": directional,
-        "matrix": matrix,
-        "failures": failures,
-        # Exactly the items n and correct count: a published accuracy has to
-        # recompute from the answers beside it, so twins and resumed extras that
-        # the headline excludes are not in here either.
-        "answers": {
-            r["task_id"]: {
-                "given": r["parsed"],
-                "correct": r["correct"],
-                "pass1": r.get("pass1"),
-                "maj_correct": r.get("maj_correct"),
-                "parse_failure": r["parse_failure"],
-                "transport_failure": r["status"] != 200,
-            }
-            for r in kept
-        },
-        "samples_by_task": {r["task_id"]: r.get("samples_correct", []) for r in kept},
-        "results": results,
-        "cache": {
-            "samples_per_task": samples,
-            "legacy_single_sample_reused": len(set(legacy_reused)),
-            "note": "legacy records are single-sample at temperature 0 and satisfy sample 0 only",
-        },
-    }
 
 
 def _direction(task: dict[str, Any], given: Any) -> int | None:
-    """+1 when a wrong answer is on the safer side of the truth, -1 riskier."""
-    if task.get("answer_type") != "number":
-        return None
-    try:
-        truth = float(str(task["answer"]).replace(",", ""))
-        got = float(str(given).replace(",", "").strip())
-    except (TypeError, ValueError):
-        return None
-    if abs(got - truth) < 1e-9:
-        return 0
-    if task.get("archetype") in ("gauge_zone",):
-        return None
-    # higher reading than truth: for throughput/pressure, overstating risk is the
-    # safer error direction; understating is riskier.
-    return 1 if got > truth else -1
+    return report.direction(task, given)
 
 
 def calibrate_items(bundle: dict[str, Any], model_result: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1035,6 +815,27 @@ def main() -> None:
         action="store_true",
         help="print the plan and the quota it needs, then stop without calling a model",
     )
+    ap.add_argument(
+        "--bundle",
+        default=str(loading.SHIPPED),
+        help="pack directory or bundle JSON to score against (default: the shipped pack)",
+    )
+    ap.add_argument(
+        "--images-root",
+        default="",
+        help="directory the pack's /runs/... paths resolve against (default: derived from the bundle)",
+    )
+    ap.add_argument(
+        "--predictions",
+        default="",
+        help="grade this file of answers instead of calling a model; no network is used",
+    )
+    ap.add_argument("--out", default="", help="with --predictions: write the score row here")
+    ap.add_argument(
+        "--record",
+        action="store_true",
+        help="with --predictions: add the row to the pack's own eval record",
+    )
     args = ap.parse_args()
 
     endpoints = parse_endpoints(args)
@@ -1044,8 +845,8 @@ def main() -> None:
             "--max-usd needs --usd-in and --usd-out: without a declared price the cap cannot be enforced"
         )
 
-    bundle_path = PUBLIC / "data" / "run.json"
-    bundle = json.loads(bundle_path.read_text())
+    bundle, bundle_path = loading.load(args.bundle)
+    root = Path(args.images_root) if args.images_root else loading.pack_root(bundle_path)
     pack_id = (bundle.get("run", {}).get("pack") or {}).get("id", "unpacked")
     tasks = bundle["tasks"]
     if args.sealed:
@@ -1066,6 +867,53 @@ def main() -> None:
             step = max(1, len(group) // args.sample)
             picked.extend(group[::step][: args.sample])
         tasks = picked
+
+    if args.predictions:
+        if args.sealed:
+            raise SystemExit("--predictions grades the public pack; the sealed arm needs its own predictions")
+        from worker import grade as grading
+
+        predictions = grading.read_predictions(args.predictions)
+        cover = grading.coverage(bundle, predictions)
+        print(json.dumps(cover, indent=1))
+        if cover["n_unknown"]:
+            raise SystemExit(
+                f"{cover['n_unknown']} prediction ids are not in this pack (e.g. {cover['unknown_ids'][:3]})"
+            )
+        row = grading.score_file(
+            bundle,
+            predictions,
+            tasks=[t for t in tasks if t["id"] in predictions],
+            label=args.label or Path(args.predictions).stem,
+            model=args.model,
+            samples=args.samples if args.samples and args.samples > 1 else 0,
+        )
+        # Items the file does not answer are reported as coverage, not folded into
+        # the accuracy as failures: a lab scoring one split is measuring that split.
+        row["not_scored"] = cover["n_missing"]
+        row["pairs"] = pair_stats(row, bundle)
+        row["abstain_quadrant"] = abstain_quadrant(row, bundle)
+        row["abstain"] = abstain_units(row)
+        row["pack_id"] = pack_id
+        row["sealed"] = False
+        row.pop("results", None)
+        print(
+            f"{row['label']}: accuracy {row['accuracy']} ({row['correct']}/{row['n']}), "
+            f"CI {row['ci_low']}-{row['ci_high']}, scenes {row['n_scenes']}, "
+            f"parse failures {row['parse_failures']}"
+        )
+        if args.out:
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps(row, indent=1))
+            print("wrote", out)
+        if args.record:
+            bundle.setdefault("run", {}).setdefault("eval", {}).setdefault("models", [])
+            models = [m for m in bundle["run"]["eval"]["models"] if row_key(m) != row_key(row)]
+            bundle["run"]["eval"]["models"] = models + [row]
+            bundle_path.write_text(json.dumps(bundle, indent=1))
+            print("recorded in", bundle_path)
+        return
 
     ledger = providers.Ledger(LEDGER)
     if args.dry_run:
@@ -1137,6 +985,7 @@ def main() -> None:
             prior=prior_results(latest_result(pack_id, endpoint, suffix=suffix), "image")
             if args.resume
             else None,
+            root=root,
         )
         if args.sealed:
             res["sealed"] = True
@@ -1215,6 +1064,7 @@ def main() -> None:
             prior=prior_results(latest_result(pack_id, endpoint), "text-only")
             if args.resume
             else None,
+            root=root,
         )
         base["pairs"] = pair_stats(base, bundle)
         base["abstain_quadrant"] = abstain_quadrant(base, bundle)

@@ -31,8 +31,18 @@ STATIC = (
     "LICENSE",
     "CITATION.cff",
     "requirements.txt",
+    "Makefile",
+    "DATASET_CARD.md",
     "evals/meter-eval.jsonl",
+    "docs/how-to/factory.md",
+    "docs/how-to/score-your-model.md",
+    "docs/reference/bundle.md",
 )
+
+# The grader travels with the pack: a lab that scores a predictions file needs
+# the same parse and the same interval, not a reimplementation of them.
+CODE_DIRS = ("worker",)
+CODE_SKIP = ("holdout", ".cache", "__pycache__")
 
 
 def sha256(path: Path) -> str:
@@ -68,6 +78,11 @@ def entries(bundle: dict[str, Any]) -> list[Path]:
         if p.exists():
             paths.append(p)
     paths.append(BUNDLE)
+    for name in CODE_DIRS:
+        for path in sorted((ROOT / name).rglob("*.py")):
+            if set(path.relative_to(ROOT).parts) & set(CODE_SKIP):
+                continue
+            paths.append(path)
     for image in sorted({t["image"].lstrip("/") for t in bundle["tasks"]}):
         p = ROOT / "public" / image
         if p.exists():

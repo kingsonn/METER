@@ -18,6 +18,7 @@ The pages follow [Diataxis](https://diataxis.fr/): four kinds of page, one job e
 | understand why a choice was made | [explanation/decisions.md](explanation/decisions.md) |
 | build and publish a pack | [how-to/build-a-pack.md](how-to/build-a-pack.md) |
 | score my own model | [how-to/score-your-model.md](how-to/score-your-model.md) |
+| draw a pack and grade a predictions file | [how-to/factory.md](how-to/factory.md) |
 | run and grade the human audit | [how-to/audit-the-pack.md](how-to/audit-the-pack.md) |
 | build the distributable a lab downloads | [how-to/package-and-ship.md](how-to/package-and-ship.md) |
 | look up a flag | [reference/cli.md](reference/cli.md) |
